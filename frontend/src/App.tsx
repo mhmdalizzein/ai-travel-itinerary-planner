@@ -6,8 +6,9 @@ import { AuthPage } from './pages/AuthPage';
 import { Workspace } from './pages/Workspace';
 import { TripDetails } from './pages/TripDetails';
 import { TripReview } from './pages/TripReview';
-import { DemoWorkspace } from './pages/DemoWorkspace';
-import { DemoBanner } from './components/DemoBanner';
+import { GuestWorkspace } from './pages/GuestWorkspace';
+import { GuestAccess } from './pages/GuestAccess';
+import { GuestStart } from './pages/GuestStart';
 import { Generating } from './pages/Generating';
 import { Itinerary } from './pages/Itinerary';
 import { DailyPlan } from './pages/DailyPlan';
@@ -32,7 +33,6 @@ export default function App() {
         Skip to content
       </a>
       <RouteFocus />
-      <DemoBanner />
       <Header />
       <main id="main-content" tabIndex={-1}>
         <Routes>
@@ -41,7 +41,7 @@ export default function App() {
             path="/login"
             element={
               <SessionGate>
-                <AuthPage key="login" mode="login" />
+                {isDemo ? <GuestAccess /> : <AuthPage key="login" mode="login" />}
               </SessionGate>
             }
           />
@@ -49,7 +49,7 @@ export default function App() {
             path="/register"
             element={
               <SessionGate>
-                <AuthPage key="register" mode="register" />
+                {isDemo ? <GuestAccess /> : <AuthPage key="register" mode="register" />}
               </SessionGate>
             }
           />
@@ -71,7 +71,7 @@ export default function App() {
           />
           <Route
             path="/workspace"
-            element={<SessionGate>{isDemo ? <DemoWorkspace /> : <Workspace />}</SessionGate>}
+            element={<SessionGate>{isDemo ? <GuestWorkspace /> : <Workspace />}</SessionGate>}
           />
           <Route
             path="*"
@@ -87,6 +87,14 @@ export default function App() {
           />
           {isDemo ? (
             <>
+              <Route
+                path="/start"
+                element={
+                  <SessionGate>
+                    <GuestStart />
+                  </SessionGate>
+                }
+              />
               <Route
                 path="/generating"
                 element={

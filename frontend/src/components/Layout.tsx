@@ -31,6 +31,7 @@ export function RouteFocus() {
       '/': 'Travel planner',
       '/login': 'Sign in',
       '/register': 'Create an account',
+      '/start': 'Guest access',
       '/workspace': 'Your workspace',
       '/trips/new': 'Plan a trip',
       '/trips/review': 'Your trip details',
@@ -49,22 +50,56 @@ export function RouteFocus() {
 export function Header() {
   const { user, ready } = useAuth();
   const { plan } = usePlanner();
+  const { pathname } = useLocation();
+  if (isDemo)
+    return (
+      <header className="site-header guest-header">
+        <div className="header-brand">
+          <Brand />
+          {ready && user ? <span className="guest-status">Guest mode</span> : null}
+        </div>
+        <nav aria-label="Main navigation">
+          {pathname === '/' ? (
+            <a
+              className="nav-link"
+              href="#how-it-works"
+              onClick={(event) => {
+                event.preventDefault();
+                const section = document.getElementById('how-it-works');
+                section?.focus({ preventScroll: true });
+                section?.scrollIntoView({
+                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+                    ? 'instant'
+                    : 'smooth',
+                });
+              }}
+            >
+              How it works
+            </a>
+          ) : null}
+          {plan ? (
+            <NavLink className="nav-link" to="/itinerary">
+              Itinerary
+            </NavLink>
+          ) : null}
+          <NavLink className="nav-link" to={user ? '/my-trips' : '/start?goal=trips'}>
+            My trips
+          </NavLink>
+          {user ? (
+            <NavLink className="nav-link" to="/workspace">
+              Workspace
+            </NavLink>
+          ) : null}
+          <NavLink className="nav-link sign-in-link" to="/login">
+            Sign in <Arrow />
+          </NavLink>
+        </nav>
+      </header>
+    );
   return (
-    <header className={`site-header ${isDemo ? 'demo-header' : ''}`}>
+    <header className="site-header">
       <Brand />
       <nav aria-label="Main navigation">
-        {isDemo && user ? (
-          <>
-            {plan ? (
-              <NavLink className="nav-link" to="/itinerary">
-                Itinerary
-              </NavLink>
-            ) : null}
-            <NavLink className="nav-link" to="/my-trips">
-              My trips
-            </NavLink>
-          </>
-        ) : null}
         {ready && user ? (
           <Link className="nav-link" to="/workspace">
             Your workspace <Arrow />

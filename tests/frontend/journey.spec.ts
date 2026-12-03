@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function enter(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue as Maya', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Good to have you here, Maya.' })).toBeVisible();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your travel workspace.' })).toBeVisible();
 }
 async function example(page: Page) {
   await enter(page);
@@ -132,7 +132,8 @@ test('generation retry preserves the reviewed trip and stays a labeled example',
   await expect(page.getByRole('alert')).toContainText('Your trip details are still here.');
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
-  await expect(page.locator('.demo-banner')).toContainText('No live AI');
+  await expect(page.locator('.demo-banner')).toHaveCount(0);
+  await expect(page.locator('.planner-heading')).toContainText('SAMPLE ITINERARY');
 });
 
 test('a different destination is never presented as a generated Rome itinerary', async ({
@@ -171,8 +172,7 @@ test('saved-trip removal is confirmed and browser storage errors preserve the dr
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
-      if (key.startsWith('itinerary.demo.saved'))
-        throw new DOMException('Full', 'QuotaExceededError');
+      if (key === 'itinerary.guest.trips.v1') throw new DOMException('Full', 'QuotaExceededError');
       original.call(this, key, value);
     };
   });
@@ -202,9 +202,8 @@ test('saved-trip removal is confirmed and browser storage errors preserve the dr
 test('corrupted saved data cannot crash the saved-trips page', async ({ page }) => {
   await enter(page);
   await page.evaluate(() => {
-    const profile = JSON.parse(sessionStorage.getItem('itinerary.demo.profile.v1')!);
     localStorage.setItem(
-      `itinerary.demo.saved.v1.${profile.user_id}`,
+      'itinerary.guest.trips.v1',
       JSON.stringify([
         { id: 'bad', title: 'Bad', details: { destination: {} }, days: [{ activities: [null] }] },
       ]),

@@ -77,7 +77,10 @@ function isPlan(value: unknown): value is Plan {
     return false;
   }
 }
-const key = (userId: number) => `itinerary.demo.saved.v1.${userId}`;
+// Zero identifies this browser's guest space, never a server account or owner.
+export const guestTripsKey = 'itinerary.guest.trips.v1';
+const key = (userId: number) =>
+  userId === 0 ? guestTripsKey : `itinerary.demo.saved.v1.${userId}`;
 export function savedPlans(userId: number): Plan[] {
   try {
     const value = JSON.parse(localStorage.getItem(key(userId)) ?? '[]');
@@ -90,8 +93,6 @@ export function writeSavedPlans(userId: number, plans: Plan[]): void {
   try {
     localStorage.setItem(key(userId), JSON.stringify(plans));
   } catch {
-    throw new Error(
-      'This browser could not save the demo trip. Your open plan is still available.',
-    );
+    throw new Error('This browser could not save the trip. Your open plan is still available.');
   }
 }

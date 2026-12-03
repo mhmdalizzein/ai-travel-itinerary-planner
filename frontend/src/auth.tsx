@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, request, type Session, type User } from './api';
+import { isDemo } from './config';
 
 type AuthState = {
   user: User | null;
@@ -16,6 +17,7 @@ type AuthState = {
   refresh: () => Promise<void>;
   submit: (mode: 'login' | 'register', body: Record<string, string>) => Promise<void>;
   signOut: () => Promise<void>;
+  continueAsGuest: () => Promise<void>;
   post: <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>;
 };
 const AuthContext = createContext<AuthState | null>(null);
@@ -37,6 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       if (version === requestVersion.current) setReady(true);
     }
+  }, []);
+
+  const continueAsGuest = useCallback(async () => {
+    if (!isDemo) throw new Error('Guest access is not available on this deployment.');
+    const next = await request<Session>('/auth/guest', { body: {} });
+    requestVersion.current++;
+    setSession(next);
+    setError('');
   }, []);
 
   useEffect(() => {
@@ -91,7 +101,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user: session?.user ?? null, ready, error, refresh, submit, signOut, post }}
+      value={{
+        user: session?.user ?? null,
+        ready,
+        error,
+        refresh,
+        submit,
+        signOut,
+        continueAsGuest,
+        post,
+      }}
     >
       {children}
     </AuthContext.Provider>

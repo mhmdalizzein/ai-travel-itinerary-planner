@@ -1,26 +1,41 @@
 import { ApiError, type Session, type User } from '../api';
 import { normalizeBudget, validateTrip, type Catalog, type TripInput } from '../trips';
-import { savedPlans } from '../planner/storage';
+import { savedPlans, writeSavedPlans } from '../planner/storage';
 import rawCatalog from './catalog.json';
 
 const catalog = rawCatalog as Catalog;
-const key = 'itinerary.demo.profile.v1';
+const key = 'itinerary.guest.session.v1';
+const legacyKey = 'itinerary.demo.profile.v1';
+const guest: User = { user_id: 0, full_name: 'Guest', kind: 'guest' };
 let memory: User | null = null;
 function user(): User | null {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-    return value &&
-      typeof value.user_id === 'number' &&
-      typeof value.full_name === 'string' &&
-      typeof value.email === 'string'
-      ? value
-      : memory;
+    return sessionStorage.getItem(key) === 'active' ? guest : memory;
   } catch {
     return memory;
   }
 }
 function session(): Session {
-  return { user: user(), csrf_token: 'browser-demo-no-server-token' };
+  return { user: user(), csrf_token: 'browser-local-no-server-token' };
+}
+
+function migrateSavedTrips() {
+  // Preserve valid local trips from the previous frontend without restoring its
+  // sample identity. Remove the marker only after a successful copy, so a full
+  // browser store can be retried. This runs on explicit guest entry only.
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(legacyKey) ?? 'null');
+    if (Number.isInteger(previous?.user_id) && previous.user_id > 0) {
+      const old = savedPlans(previous.user_id);
+      const current = savedPlans(0);
+      const ids = new Set(current.map((plan) => plan.id));
+      const missing = old.filter((plan) => !ids.has(plan.id));
+      if (missing.length) writeSavedPlans(0, [...current, ...missing]);
+    }
+    sessionStorage.removeItem(legacyKey);
+  } catch {
+    // Guest entry remains available even when browser storage is blocked.
+  }
 }
 
 export async function demoRequest<T>(
@@ -31,23 +46,13 @@ export async function demoRequest<T>(
   const body = (options.body ?? {}) as Record<string, unknown>;
   let result: unknown;
   if (path === '/session') result = session();
-  else if (path === '/auth/login' || path === '/auth/register') {
-    const email = String(body.email ?? '')
-      .trim()
-      .toLowerCase();
-    const name = String(
-      body.full_name || (email === 'maya@example.test' ? 'Maya Haddad' : 'Demo traveler'),
-    ).trim();
-    if (!email || !name || !body.password)
-      throw new ApiError('Please complete the fields to continue.', 422);
-    let hash = 0;
-    for (const char of email) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    memory = { user_id: hash || 1, full_name: name.slice(0, 100), email };
-    // Passwords are neither persisted nor transmitted by this frontend demo.
+  else if (path === '/auth/guest') {
+    migrateSavedTrips();
+    memory = guest;
     try {
-      sessionStorage.setItem(key, JSON.stringify(memory));
+      sessionStorage.setItem(key, 'active');
     } catch {
-      /* memory-only preview */
+      /* memory-only guest session */
     }
     result = session();
   } else if (path === '/auth/logout') {
@@ -55,12 +60,12 @@ export async function demoRequest<T>(
     try {
       sessionStorage.removeItem(key);
     } catch {
-      /* memory-only preview */
+      /* memory-only guest session */
     }
-    result = { message: 'You have signed out of the demo.' };
+    result = { message: 'You have left guest mode.' };
   } else {
     const current = user();
-    if (!current) throw new ApiError('Please enter the demo to continue.', 401);
+    if (!current) throw new ApiError('Continue as a guest to open your travel workspace.', 401);
     if (path === '/catalog') result = structuredClone(catalog);
     else if (path === '/workspace')
       result = { user: current, saved_trip_count: savedPlans(current.user_id).length };

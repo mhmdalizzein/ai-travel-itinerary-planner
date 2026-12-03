@@ -14,9 +14,13 @@ Editing checks end-after-start, overlaps, and known incoming travel gaps. Reorde
 
 ## Adapter boundary
 
-`src/api.ts` sends requests through the browser-local demo adapter when `VITE_FRONTEND_DEMO=true`. Demo session/profile state is held in session storage; passwords are not retained. Browser-local saved trips are versioned and validated before loading. A storage write failure keeps the open plan and shows an error.
+`src/api.ts` sends requests through the browser-local adapter when `VITE_FRONTEND_DEMO=true`. Guest entry uses a separate `/auth/guest` adapter action with no credentials. Only an `active` flag is held in session storage (`itinerary.guest.session.v1`); a memory fallback allows exploration when storage is blocked. The guest is explicitly typed as `kind: 'guest'` with browser-only ID zero and no email. Real account transport remains separate.
 
-The demo emulates the existing account, catalog, and trip-details contracts so those pages do not need a separate visual design later. It is not authentication, a private account system, AI generation, or database persistence. The separate live branch of the API client will require the project's actual PHP endpoints and a same-origin HTTPS deployment in a future milestone.
+Saved guest trips use `itinerary.guest.trips.v1` in local storage. Records are validated before loading; a failed write preserves the open plan and shows an error. Leaving guest mode destroys unsaved state while retaining saved copies. Re-entry, including through the homepage's **My trips** link, reopens the same browser guest space. The former sample profile is never restored. On explicit entry, valid saved trips associated with its session marker are copied once into guest storage; the legacy marker is removed after a successful copy. A failed copy retains the marker for a later attempt.
+
+The guest-entry route waits for the identity-scoped draft provider to mount before filling sample details. This prevents an entry transition from losing the chosen example. The homepage reads the same Rome day fixture and `estimate()` calculation as the itinerary; it does not maintain separate prices or schedules.
+
+The adapter retains the catalog and trip-details contracts for later integration. It is not authentication, a private account system, AI generation, or database persistence. The public account routes explain availability and offer guest access instead of accepting fake credentials. The separate live branch of the API client will require the project's actual PHP endpoints and a same-origin HTTPS deployment in a future milestone.
 
 Future itinerary generation must validate inputs on the server again, resolve real place IDs, label unknown external data, and preserve the input draft on failure. Future saving must derive ownership from the authenticated server session, enforce the complete-day rules, use a transaction, and protect edits from stale versions. Client demo IDs and browser storage are not proof of ownership.
 
@@ -26,6 +30,6 @@ Future itinerary generation must validate inputs on the server again, resolve re
 - With a sample itinerary open, the hash route `/itinerary/day/1?map=unavailable` shows the map fallback while retaining the schedule.
 - Empty custom estimates stay unknown; zero stays free.
 - Changing the budget can demonstrate an over-budget plan.
-- Saved copies survive refresh in the same browser/profile; unsaved plans do not.
+- Saved copies survive refresh and leaving/re-entering guest mode in the same browser; unsaved plans do not.
 
 No backend files, SQL dumps, credentials, API keys, local runtime state, or personal accounts are included in the published milestone.

@@ -32,7 +32,7 @@ export function MyTrips() {
           <h2>A little room for your next trip.</h2>
           <p>
             Save an itinerary and it will appear here. Clearing browser data removes these local
-            demo copies.
+            copies.
           </p>
           <Link className="button" to="/workspace">
             Back to your workspace
@@ -103,8 +103,7 @@ export function MyTrips() {
         </div>
       )}
       <p className="local-storage-note">
-        Demo storage is local to this browser and profile. It is not a private server account or a
-        database save.
+        Saved trips stay in this browser, on this device. Anyone using this browser can open them.
       </p>
     </section>
   );

@@ -8,8 +8,8 @@ This repository is the home for the **full project**. The current milestone is a
 
 ## Try the walkthrough
 
-1. Choose **Start planning**, then **Continue as Maya**.
-2. In the workspace, choose **Explore the Rome example**.
+1. Choose **Explore the Rome example** on the homepage. Guest access opens automatically; no account or personal details are needed.
+2. Alternatively, **Start planning** opens a blank trip-details form directly. **Sign in → Continue as guest** opens your travel workspace.
 3. Review the trip details and choose **Preview this itinerary**.
 4. Open Day 1 and choose **Edit this day**.
 5. Replace gelato with coffee, add the Largo Argentina exterior visit, and remove the evening walk.
@@ -17,13 +17,19 @@ This repository is the home for the **full project**. The current milestone is a
 
 The example follows the approved storyboard: Rome, 12–14 April 2027, one traveler, and a EUR 200 budget. The initial estimate is **EUR 165**. The edits bring it to **EUR 162**, leaving **EUR 38**. Edited category totals are activities EUR 62, food EUR 85, local travel EUR 15.
 
-![Itinerary overview](docs/images/itinerary.png)
+![Homepage with interactive sample itinerary](docs/images/home.png)
+
+## Current focus: Part 1
+
+Frontend improvements are being delivered in focused parts. **Part 1 covers the homepage, header, navigation, and guest entry.** The homepage example uses the same activity fixture and cost calculations as the itinerary screens. The day buttons work, and both planning and sample exploration are accessible without signing in.
+
+The sample profile and top preview banner have been removed. Guest mode has no name, email, or password to enter. Account sign-in is clearly marked as unavailable in this static milestone. Existing trip creation, itinerary, editing, budget, and saved-trip screens remain available for the walkthrough; their individual design passes are later parts. See [the frontend roadmap](docs/frontend-roadmap.md).
 
 ## Current pages
 
 - Home
-- Sign-in and create-profile forms
-- Workspace
+- Guest access from the sign-in/account routes
+- Guest workspace
 - Trip details and validation
 - Trip review
 - Loading and retry states
@@ -39,9 +45,9 @@ The interface uses a neutral palette, system fonts, and plain CSS. It adapts to 
 
 This is frontend work for review. **No PHP, database, AI service, or Maps service is required to run it.** Sample prices, timings, and coordinates are illustrative. The map is a schematic, not live navigation. Opening hours, availability, and booking prices are unverified.
 
-Demo profiles are not real accounts. Passwords entered in the demo forms are neither saved nor sent to a server. Use **Continue as Maya** to avoid entering any personal details.
+Guest access is browser-local. The public frontend does not present working account forms, collect credentials, or claim server authentication. **Continue as guest** opens the workspace without inventing a traveler identity.
 
-Saved demo trips use this browser's local storage, scoped to the selected demo profile. They are not private server records. Clearing browser data removes them. Unsaved plans are held in memory and can be lost on refresh; save a local copy before reloading. An unknown price remains separate from the known subtotal, while 0 means a component is known to be free.
+Saved trips use this browser's guest local storage. Anyone using the same browser on this device can reopen them; they are not private server records. Leaving guest mode keeps saved copies and clears unsaved work after a confirmation. Clearing browser data removes saved copies. Unsaved plans are held in memory and can be lost on refresh; save a local copy before reloading. If storage is blocked, exploration still works and a failed save preserves the open plan. An unknown price remains separate from the known subtotal, while 0 means a component is known to be free.
 
 The preview itinerary is the three-day Rome example in EUR. Other valid trip details can be reviewed, but choosing **Explore the Rome example** switches explicitly to that sample rather than pretending to generate a different destination or convert currencies.
 
@@ -74,7 +80,7 @@ npm test
 
 If Chrome is already installed on Windows, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test` to use it instead of downloading Chromium.
 
-The tests cover the storyboard totals, schedule and travel-gap checks, edits, unknown prices, failed loading/retry, storage failures, save/reload/reopen, static hash routing, keyboard interactions, and mobile layouts. They start only a frontend server. There is no backend dependency in this repository's test setup.
+The 22 checks cover seven guest/homepage journeys, ten itinerary journeys, and five model checks. They include the storyboard totals, direct guest entry, preserved drafts, leaving/re-entering, legacy saved-trip migration, schedule and travel-gap checks, edits, unknown prices, failed loading/retry, storage failures, save/reload/reopen, static hash routing, keyboard interactions, and layouts from 320px to 1440px. They start only a frontend server. There is no backend dependency in this repository's test setup.
 
 ## Structure and future integration
 
@@ -92,7 +98,7 @@ ai-travel-itinerary-planner/
 
 The later backend belongs in `backend/` and its schema/migrations in `database/` within **this same repository**. Those folders are not published placeholders in this milestone. The model retains the project's destination, trip-day, activity, cost-category, interest, and currency concepts so those pieces can connect later.
 
-The demo adapter is enabled by the tracked `frontend/.env.demo`, which contains only a public mode flag. The API client retains a live transport for later integration, but the public preview does not call it. Switch and verify that transport only when actual backend endpoints are available. Frontend demo identity and sample place identifiers must never be used as server authorization or trusted database IDs.
+The demo adapter is enabled by the tracked `frontend/.env.demo`, which contains only a public mode flag. The API client retains a live transport for later integration, but the public frontend does not call it. Switch and verify that transport only when actual backend endpoints are available. The guest storage namespace and sample place identifiers must never be used as server authorization or trusted database IDs.
 
 ## Deployment
 

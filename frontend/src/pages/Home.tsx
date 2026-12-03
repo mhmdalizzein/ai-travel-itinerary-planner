@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
+import { isDemo } from '../config';
+import { GuestHome } from './GuestHome';
 
 function TravelSketch() {
   return (
@@ -63,6 +65,10 @@ function TravelSketch() {
 }
 
 export function Home() {
+  return isDemo ? <GuestHome /> : <AccountHome />;
+}
+
+function AccountHome() {
   const { user } = useAuth();
   return (
     <>

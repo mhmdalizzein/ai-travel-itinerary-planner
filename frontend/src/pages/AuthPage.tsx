@@ -3,7 +3,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
-import { isDemo } from '../config';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { user, submit } = useAuth();
@@ -93,34 +92,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             : 'Enter your email and password to continue.'}
         </p>
         <form noValidate onSubmit={handleSubmit} aria-busy={busy}>
-          {isDemo ? (
-            <div className="demo-login">
-              <p>Explore with a sample profile. No real sign-in is required.</p>
-              <button
-                className="button secondary full-width"
-                type="button"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  try {
-                    await submit('login', {
-                      email: 'maya@example.test',
-                      password: 'Sample preview only',
-                      full_name: 'Maya Haddad',
-                    });
-                    navigate('/workspace', { replace: true });
-                  } catch (error) {
-                    setMessage((error as Error).message);
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                Continue as Maya
-              </button>
-              <p>Or try the demo form below. Use sample details, not a real password.</p>
-            </div>
-          ) : null}
           {message ? (
             <div ref={feedback} tabIndex={-1} className="form-error" role="alert">
               {message}

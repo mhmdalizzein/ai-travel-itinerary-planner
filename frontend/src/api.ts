@@ -1,5 +1,7 @@
 import { isDemo } from './config';
-export type User = { user_id: number; full_name: string; email: string };
+export type User = { user_id: number; full_name: string } & (
+  { kind: 'guest'; email?: never } | { kind?: 'account'; email: string }
+);
 export type Session = { user: User | null; csrf_token: string };
 
 export class ApiError extends Error {

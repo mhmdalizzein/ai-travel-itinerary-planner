@@ -9,6 +9,7 @@ import { PlannerScope } from './planner/context';
 import './styles.css';
 import './trip-styles.css';
 import './planner/styles.css';
+import './guest-styles.css';
 
 const Router = isDemo ? HashRouter : BrowserRouter;
 createRoot(document.getElementById('root')!).render(
