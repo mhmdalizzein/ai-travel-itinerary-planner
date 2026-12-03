@@ -102,4 +102,4 @@ The demo adapter is enabled by the tracked `frontend/.env.demo`, which contains 
 
 ## Deployment
 
-The GitHub Actions workflow runs frontend checks and browser tests, builds with `/ai-travel-itinerary-planner/` as the Vite base path, and deploys `frontend/dist` to GitHub Pages. Hash routing keeps nested screens and refreshes compatible with static hosting. No backend code or credentials are deployed.
+The GitHub Actions workflow uses the named Ubuntu 24.04 runner, runs frontend checks and browser tests, builds with `/ai-travel-itinerary-planner/` as the Vite base path, and deploys `frontend/dist` to GitHub Pages. Browser installation and jobs have bounded durations. Hash routing keeps nested screens and refreshes compatible with static hosting. No backend code or credentials are deployed.
