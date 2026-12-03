@@ -1,0 +1,367 @@
+.field select {
+  font: inherit;
+  font-size: 15px;
+  background: #fff;
+  color: #28352b;
+  border: 1px solid #b8c1ae;
+  border-radius: 3px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+}
+.field select[aria-invalid='true'] {
+  border-color: #a64c3d;
+}
+.trip-page {
+  padding: 34px 64px 80px;
+  min-height: 70vh;
+}
+.back-link {
+  font-size: 12px;
+  color: #596651;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.back-link:hover {
+  text-decoration: underline;
+}
+.error-links {
+  padding-left: 18px;
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.error-links li {
+  margin-top: 5px;
+}
+.clear-details {
+  display: block;
+  color: #5b6c51;
+  font-size: 12px;
+  padding: 10px 0;
+  margin-top: 8px;
+}
+.clear-confirmation {
+  padding: 20px;
+  background: #ecefe5;
+  border: 1px solid #cfd8c7;
+  border-radius: 3px;
+  margin-top: 16px;
+}
+.clear-confirmation p {
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+.clear-confirmation > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.trip-heading {
+  margin: 30px 0 38px;
+}
+.trip-heading h1 {
+  font-size: 43px;
+  margin: 13px 0 14px;
+}
+.trip-heading > p:last-child {
+  font-size: 14px;
+  color: #626b5f;
+}
+.trip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: 56px;
+}
+.trip-layout > div {
+  min-width: 0;
+}
+.trip-section {
+  padding: 26px 0;
+}
+.trip-page form > fieldset > .trip-section:first-child {
+  padding-top: 0;
+}
+.trip-section + .trip-section {
+  border-top: 1px solid #d9ddcf;
+}
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.section-heading > span {
+  color: #748368;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-style: italic;
+}
+.section-heading h2 {
+  font-size: 27px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.form-row .field {
+  min-width: 0;
+}
+.form-row .field input {
+  min-width: 0;
+}
+.section-copy {
+  font-size: 13px;
+  color: #626b5f;
+  margin: -7px 0 20px;
+  line-height: 1.8;
+}
+.trip-page .field-hint {
+  font-size: 12px;
+}
+.trip-page .dates-hint {
+  margin-top: -5px;
+}
+.interests-fieldset {
+  border: 0;
+}
+.interest-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.interest-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid #c8d0bf;
+  border-radius: 3px;
+  min-height: 48px;
+  padding: 11px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  background: #fdfdf9;
+}
+.interest-option:has(input:checked) {
+  border-color: #546b48;
+  background: #eaf0e3;
+}
+.interest-option:has(input:focus-visible) {
+  outline: 2px solid #526849;
+  outline-offset: 3px;
+}
+.interest-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: #344c38;
+  margin: 0;
+  flex-shrink: 0;
+}
+.trip-form-actions {
+  border-top: 1px solid #d9ddcf;
+  padding-top: 28px;
+}
+.trip-form-actions > p {
+  font-size: 12px;
+  color: #66705f;
+  margin-top: 12px;
+}
+.trip-note {
+  background: #ecefe5;
+  border: 1px solid #d9ddcf;
+  border-radius: 3px;
+  padding: 30px;
+}
+.trip-note h2 {
+  font-size: 30px;
+  margin: 17px 0 20px;
+}
+.trip-note > p:not(.eyebrow) {
+  font-size: 14px;
+  color: #626b5f;
+  line-height: 1.9;
+}
+.note-divider {
+  border-top: 1px solid #d0d8c7;
+  margin: 28px 0 20px;
+  width: 45px;
+}
+.trip-note .note-caption {
+  font-size: 12px;
+}
+.catalog-error {
+  padding: 28px;
+  border: 1px solid #d9ddcf;
+  border-radius: 3px;
+  background: #fdfdf9;
+}
+.catalog-error h2 {
+  font-size: 27px;
+  margin-bottom: 16px;
+}
+.catalog-error p {
+  font-size: 14px;
+  margin-bottom: 20px;
+  color: #626b5f;
+}
+.workspace-plan {
+  margin-top: 24px;
+}
+.review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.review-card {
+  background: #fdfdf9;
+  border: 1px solid #d9ddcf;
+  border-radius: 3px;
+  padding: 30px;
+}
+.review-details {
+  margin: 2px 0 30px;
+}
+.review-details > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 20px;
+  padding: 21px 0;
+  border-bottom: 1px solid #e0e3d9;
+}
+.review-details dt {
+  color: #66705f;
+  font-size: 12px;
+  padding-top: 2px;
+}
+.review-details dd {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.detail-subline {
+  display: block;
+  color: #66705f;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.review-interests {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.review-interests li {
+  background: #edf1e7;
+  color: #435c3b;
+  border-radius: 2px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.review-next {
+  padding: 25px 0;
+}
+.review-next h2 {
+  font-size: 30px;
+  margin: 16px 0 20px;
+}
+.review-next p:not(.eyebrow) {
+  font-size: 14px;
+  color: #626b5f;
+  line-height: 1.9;
+  margin-bottom: 16px;
+}
+.review-next a {
+  margin-top: 10px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 1000px) {
+  .trip-page {
+    padding: 30px 32px 60px;
+  }
+  .trip-layout {
+    gap: 30px;
+  }
+  .trip-note {
+    padding: 25px;
+  }
+  .trip-note h2 {
+    font-size: 27px;
+  }
+  .interest-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 750px) {
+  .trip-layout,
+  .review-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .trip-note h2 br {
+    display: none;
+  }
+  .trip-heading h1 {
+    font-size: 37px;
+  }
+  .review-next {
+    padding: 0;
+  }
+}
+@media (max-width: 450px) {
+  .trip-page {
+    padding: 24px 24px 48px;
+  }
+  .trip-heading {
+    margin: 25px 0 30px;
+  }
+  .trip-heading h1 {
+    font-size: 34px;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .trip-section {
+    padding: 24px 0;
+  }
+  .section-heading h2 {
+    font-size: 25px;
+  }
+  .trip-form-actions .button {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .trip-note {
+    padding: 25px;
+  }
+  .review-card {
+    padding: 22px;
+  }
+  .review-details > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .review-card .panel-heading {
+    align-items: flex-start;
+    gap: 15px;
+    flex-direction: column;
+  }
+  .review-card .button {
+    width: 100%;
+  }
+}

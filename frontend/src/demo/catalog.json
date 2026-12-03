@@ -1,0 +1,108 @@
+{
+  "destinations": [
+    {
+      "destination_id": 1,
+      "city_name": "Beirut",
+      "country_code": "LB",
+      "timezone_name": "Asia/Beirut"
+    },
+    {
+      "destination_id": 2,
+      "city_name": "Istanbul",
+      "country_code": "TR",
+      "timezone_name": "Europe/Istanbul"
+    },
+    {
+      "destination_id": 3,
+      "city_name": "London",
+      "country_code": "GB",
+      "timezone_name": "Europe/London"
+    },
+    {
+      "destination_id": 4,
+      "city_name": "New York",
+      "country_code": "US",
+      "timezone_name": "America/New_York"
+    },
+    {
+      "destination_id": 5,
+      "city_name": "Paris",
+      "country_code": "FR",
+      "timezone_name": "Europe/Paris"
+    },
+    {
+      "destination_id": 6,
+      "city_name": "Rome",
+      "country_code": "IT",
+      "timezone_name": "Europe/Rome"
+    },
+    {
+      "destination_id": 7,
+      "city_name": "Tokyo",
+      "country_code": "JP",
+      "timezone_name": "Asia/Tokyo"
+    }
+  ],
+  "interests": [
+    {
+      "interest_id": 1,
+      "name": "History"
+    },
+    {
+      "interest_id": 2,
+      "name": "Food"
+    },
+    {
+      "interest_id": 3,
+      "name": "Walking"
+    },
+    {
+      "interest_id": 4,
+      "name": "Art"
+    },
+    {
+      "interest_id": 5,
+      "name": "Nature"
+    },
+    {
+      "interest_id": 6,
+      "name": "Architecture"
+    }
+  ],
+  "currencies": [
+    {
+      "code": "EUR",
+      "name": "Euro",
+      "minor_units": 2
+    },
+    {
+      "code": "USD",
+      "name": "US dollar",
+      "minor_units": 2
+    },
+    {
+      "code": "GBP",
+      "name": "Pound sterling",
+      "minor_units": 2
+    },
+    {
+      "code": "LBP",
+      "name": "Lebanese pound",
+      "minor_units": 2
+    },
+    {
+      "code": "TRY",
+      "name": "Turkish lira",
+      "minor_units": 2
+    },
+    {
+      "code": "JPY",
+      "name": "Japanese yen",
+      "minor_units": 0
+    }
+  ],
+  "rules": {
+    "max_days": 30,
+    "max_budget": "99999999.99"
+  }
+}

@@ -1,0 +1,4 @@
+node_modules
+frontend/dist
+test-results
+package-lock.json

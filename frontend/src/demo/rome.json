@@ -1,0 +1,284 @@
+[
+  {
+    "day_date": "2027-04-12",
+    "day_title": "Ancient Rome",
+    "activities": [
+      {
+        "activity_id": "1001",
+        "place_id": 1,
+        "sequence_no": 1,
+        "title": "Museum visit",
+        "start_time": "09:00",
+        "end_time": "10:30",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Capitoline Museums",
+          "latitude": 41.8931,
+          "longitude": 12.4825
+        },
+        "costs": [
+          {
+            "category": "activity",
+            "estimated_amount": "18.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "1002",
+        "place_id": 2,
+        "sequence_no": 2,
+        "title": "Lunch",
+        "start_time": "12:30",
+        "end_time": "13:30",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Lunch stop",
+          "latitude": 41.89,
+          "longitude": 12.48
+        },
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "20.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "10.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "1003",
+        "place_id": 3,
+        "sequence_no": 3,
+        "title": "Gelato break",
+        "start_time": "15:00",
+        "end_time": "15:30",
+        "travel_minutes_before": 15,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Gelato stop",
+          "latitude": 41.895,
+          "longitude": 12.475
+        },
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "7.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "1004",
+        "place_id": 4,
+        "sequence_no": 4,
+        "title": "Evening walk",
+        "start_time": "18:00",
+        "end_time": "18:45",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Tiber evening walk",
+          "latitude": 41.9,
+          "longitude": 12.47
+        },
+        "costs": [
+          {
+            "category": "activity",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "day_date": "2027-04-13",
+    "day_title": "Art and neighborhoods",
+    "activities": [
+      {
+        "activity_id": "2001",
+        "place_id": 5,
+        "sequence_no": 1,
+        "title": "Gallery visit",
+        "start_time": "09:00",
+        "end_time": "10:30",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Borghese Gallery",
+          "latitude": 41.9142,
+          "longitude": 12.4922
+        },
+        "costs": [
+          {
+            "category": "activity",
+            "estimated_amount": "20.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "5.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "2002",
+        "place_id": null,
+        "sequence_no": 2,
+        "title": "Lunch in the neighborhood",
+        "start_time": "12:30",
+        "end_time": "13:30",
+        "travel_minutes_before": 15,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": null,
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "25.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "2003",
+        "place_id": null,
+        "sequence_no": 3,
+        "title": "Dinner",
+        "start_time": "18:00",
+        "end_time": "19:00",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": null,
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "10.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "day_date": "2027-04-14",
+    "day_title": "A slower final day",
+    "activities": [
+      {
+        "activity_id": "3001",
+        "place_id": 6,
+        "sequence_no": 1,
+        "title": "Roman Forum visit",
+        "start_time": "09:00",
+        "end_time": "10:30",
+        "travel_minutes_before": 15,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": {
+          "name": "Roman Forum",
+          "latitude": 41.8925,
+          "longitude": 12.4853
+        },
+        "costs": [
+          {
+            "category": "activity",
+            "estimated_amount": "24.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "3002",
+        "place_id": null,
+        "sequence_no": 2,
+        "title": "Lunch",
+        "start_time": "12:30",
+        "end_time": "13:30",
+        "travel_minutes_before": 20,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": null,
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "15.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      },
+      {
+        "activity_id": "3003",
+        "place_id": null,
+        "sequence_no": 3,
+        "title": "Early dinner",
+        "start_time": "17:00",
+        "end_time": "18:00",
+        "travel_minutes_before": 15,
+        "origin": "ai",
+        "notes": "Opening hours and availability are unverified.",
+        "place": null,
+        "costs": [
+          {
+            "category": "food",
+            "estimated_amount": "11.00",
+            "estimate_source": "Storyboard sample"
+          },
+          {
+            "category": "local_travel",
+            "estimated_amount": "0.00",
+            "estimate_source": "Storyboard sample"
+          }
+        ]
+      }
+    ]
+  }
+]
