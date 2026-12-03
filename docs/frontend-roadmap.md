@@ -4,7 +4,7 @@ The repository is the home for the full AI Travel Itinerary Planner. The current
 
 ## Part 1 — Homepage, navigation, and guest access
 
-Implemented in this revision:
+Completed in the Part 1 revision:
 
 - A clear homepage with a direct planning action and a separate Rome sample walkthrough.
 - A day-by-day sample card using the actual itinerary fixture and shared cost calculations.
@@ -19,7 +19,17 @@ Verification: seven focused guest/homepage browser journeys plus the existing te
 
 ## Part 2 — Trip creation
 
-Refine the city, dates, budget, currency, and interest form. Check sensible defaults, helpful validation, keyboard use, mobile layout, and continuity with the review page. Keep the catalog and rules aligned with the project model.
+Completed in the Part 2 revision:
+
+- A grouped trip form and a clear details → review flow, using the existing city/date/budget/currency/interest contract.
+- A live outline with destination, inclusive dates, budget, selected interests, and a rounded spending guide per day.
+- A collapsible mobile outline, compact progress display, and layouts checked from 320px to 1440px.
+- Catalog-based calendar limits, validation after leaving filled fields, whole-yen guidance, and valid zero budgets. Currency changes preserve the number and do not convert it.
+- Individual review edit links that focus the relevant field and retain the other details.
+- Confirmation before replacing a draft with the Rome example or replacing an open itinerary with unsaved changes. Clear/cancel behavior and notices were checked separately.
+- Clear separation between a custom trip's checked outline and the available Rome sample; exploring that sample retains the custom outline.
+
+Verification: all 33 standalone frontend checks passed, including eleven focused Part 2 checks. The existing local PHP/MySQL flow passed 25 browser checks, including a new test for review links with server routing. TypeScript, formatting, and the production build passed. See [the Part 2 report](part-2-report.md).
 
 ## Part 3 — Itinerary and daily plan
 
@@ -37,4 +47,4 @@ Refine saved-trip browsing, reopening, removal, empty states, and account-page d
 
 Review visual consistency, accessibility, responsive behavior, copy, navigation, and the complete presentation journey. Verify links between the documented use cases, shared data model, and implemented behavior.
 
-These later parts are not claimed complete by the Part 1 revision. Existing screens remain usable while they await their focused review.
+Parts 3–6 remain pending. Existing screens remain usable while they await their focused review.

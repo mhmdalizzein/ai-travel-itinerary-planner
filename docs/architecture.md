@@ -12,6 +12,18 @@ This yields original day totals of EUR 55, 60, and 50. Replacing EUR 7 gelato wi
 
 Editing checks end-after-start, overlaps, and known incoming travel gaps. Reordering preserves durations and adjusts times using the sample travel values; it rejects a day that cannot fit or requires an unknown travel time. This is a local consistency check, not a claim of real-world route or opening-hour feasibility.
 
+## Trip creation and review
+
+The trip form reads catalog records and holds the existing `TripInput` in the shared, identity-scoped draft provider. The live outline derives its content from that same input and catalog. A successful validation action produces the `ReviewedTrip` rendered by the review page; no separate review values are invented and no partial trip is saved.
+
+`trip-budget.ts` derives the display budget and approximate daily allowance from the decimal-string amount using integer cents. Yen guides round to whole yen. The allowance is explicitly a rounded spending guide, not an activity-cost estimate or a set of daily amounts to persist. The input amount is never overwritten by rounding or currency changes. Actual itinerary costs continue to use activity cost rows in the planner model.
+
+The calendar picker derives its end-date range from the chosen start and catalog duration limit, clamped to the supported database year range. The existing shared validation still checks actual calendar dates and inclusive duration; it permits past dates and does not silently repair a traveler's selections.
+
+Review edit links use an allowlisted `edit` query value to focus the appropriate field after the catalog loads. They preserve the rest of the raw draft. Error-summary links focus their fields without changing the route, in both hash and server routing.
+
+Using the Rome prefill asks before replacing existing trip input. Clear-details confirmation keeps cancel and success notices distinct. Opening another sample from review also asks before replacing an open itinerary with unsaved changes. Valid non-Rome outlines remain available when the separate Rome sample is explored.
+
 ## Adapter boundary
 
 `src/api.ts` sends requests through the browser-local adapter when `VITE_FRONTEND_DEMO=true`. Guest entry uses a separate `/auth/guest` adapter action with no credentials. Only an `active` flag is held in session storage (`itinerary.guest.session.v1`); a memory fallback allows exploration when storage is blocked. The guest is explicitly typed as `kind: 'guest'` with browser-only ID zero and no email. Real account transport remains separate.

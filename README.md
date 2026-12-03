@@ -2,9 +2,9 @@
 
 A travel planner built around a city, a few dates, and the things you enjoy.
 
-This repository is the home for the **full project**. The current milestone is a standalone **frontend preview**, with all source under `frontend/`. Backend and database integration will be added here in later milestones.
+This repository is the home for the **full project**. The current milestone is a working **frontend**, with source under `frontend/` and browser-local sample itinerary flows. Backend and database integration will be added here in later milestones.
 
-**Live preview:** [mhmdalizzein.github.io/ai-travel-itinerary-planner](https://mhmdalizzein.github.io/ai-travel-itinerary-planner/)
+**Website:** [mhmdalizzein.github.io/ai-travel-itinerary-planner](https://mhmdalizzein.github.io/ai-travel-itinerary-planner/)
 
 ## Try the walkthrough
 
@@ -19,11 +19,15 @@ The example follows the approved storyboard: Rome, 12–14 April 2027, one trave
 
 ![Homepage with interactive sample itinerary](docs/images/home.png)
 
-## Current focus: Part 1
+## Current focus: Part 2 — Trip creation
 
-Frontend improvements are being delivered in focused parts. **Part 1 covers the homepage, header, navigation, and guest entry.** The homepage example uses the same activity fixture and cost calculations as the itinerary screens. The day buttons work, and both planning and sample exploration are accessible without signing in.
+Frontend improvements are delivered in focused parts. **Parts 1 and 2 are implemented:** homepage/navigation/guest entry, followed by trip creation and review. The homepage, form, review, and itinerary use the project's shared data and validation rules.
 
-The sample profile and top preview banner have been removed. Guest mode has no name, email, or password to enter. Account sign-in is clearly marked as unavailable in this static milestone. Existing trip creation, itinerary, editing, budget, and saved-trip screens remain available for the walkthrough; their individual design passes are later parts. See [the frontend roadmap](docs/frontend-roadmap.md).
+The trip form now has a live outline, a compact mobile summary, currency-specific guidance, calendar limits, and a rounded daily spending guide. The review links back to individual fields without losing the rest of the draft. Replacing details with the Rome example, clearing details, and replacing an open unsaved itinerary require confirmation.
+
+Guest mode needs no name, email, or password, and there is no top preview banner. Account sign-in is clearly marked as unavailable in this static milestone. The itinerary, daily plan, editing, budget, and saved-trip screens remain available; their focused design passes are later parts. See the [Part 2 report](docs/part-2-report.md) and [frontend roadmap](docs/frontend-roadmap.md).
+
+![Trip creation with its live outline](docs/images/trip-details-desktop.png)
 
 ## Current pages
 
@@ -80,7 +84,7 @@ npm test
 
 If Chrome is already installed on Windows, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test` to use it instead of downloading Chromium.
 
-The 22 checks cover seven guest/homepage journeys, ten itinerary journeys, and five model checks. They include the storyboard totals, direct guest entry, preserved drafts, leaving/re-entering, legacy saved-trip migration, schedule and travel-gap checks, edits, unknown prices, failed loading/retry, storage failures, save/reload/reopen, static hash routing, keyboard interactions, and layouts from 320px to 1440px. They start only a frontend server. There is no backend dependency in this repository's test setup.
+The 33 checks cover seven guest/homepage journeys, nine trip-creation journeys, ten itinerary journeys, and seven model checks. They include exact budget values and daily rounding, edit-link focus, leap years and date limits, yen and zero budgets, draft protection, the storyboard totals, loading/retry, storage failures, save/reload/reopen, static hash routing, keyboard interactions, and layouts from 320px to 1440px. They start only a frontend server. There is no backend dependency in this repository's test setup.
 
 ## Structure and future integration
 

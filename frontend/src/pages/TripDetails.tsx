@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, request } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
 import { isDemo } from '../config';
 import { detailsInput, romeDetails } from '../demo/rome';
 import { useTripDraft } from '../trip-draft';
+import { TripOutline } from '../components/TripOutline';
+import { TripSteps } from '../components/TripSteps';
+import { parseDate } from '../trips';
 import {
   cityLabel,
   dayCount,
@@ -26,11 +29,17 @@ export function TripDetails() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmExample, setConfirmExample] = useState(false);
+  const [notice, setNotice] = useState('');
+  const exampleButton = useRef<HTMLButtonElement>(null);
+  const keepMyDetails = useRef<HTMLButtonElement>(null);
   const keepEditing = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const submission = useRef<AbortController | null>(null);
   const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const edit = query.get('edit');
   const draftRef = useRef({ input, update });
   draftRef.current = { input, update };
 
@@ -91,23 +100,98 @@ export function TripDetails() {
   useEffect(() => {
     if (confirmClear) keepEditing.current?.focus();
   }, [confirmClear]);
+  useEffect(() => {
+    if (confirmExample) keepMyDetails.current?.focus();
+  }, [confirmExample]);
+  useEffect(() => {
+    if (!catalog?.destinations.length || !catalog.interests.length) return;
+    const fields: Record<string, string> = {
+      destination: 'destination_id',
+      dates: 'start_date',
+      budget: 'budget_amount',
+      interests: 'interest_ids',
+    };
+    const field = edit ? fields[edit] : undefined;
+    if (!field) return;
+    const frame = requestAnimationFrame(() => {
+      const element = document.getElementById(field);
+      element?.focus({ preventScroll: true });
+      element?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [catalog, edit]);
 
   if (!user) return <Navigate to="/login" replace />;
   const days = dayCount(input.start_date, input.end_date);
+  const currency = catalog?.currencies.find((currency) => currency.code === input.currency_code);
+  const firstDate = parseDate(input.start_date);
+  const lastDate =
+    firstDate !== null && catalog
+      ? Math.min(
+          firstDate + (catalog.rules.max_days - 1) * 86400000,
+          Date.parse('9999-12-31T00:00:00Z'),
+        )
+      : null;
+  const hasInput = !!(
+    input.destination_id ||
+    input.start_date ||
+    input.end_date ||
+    input.budget_amount ||
+    input.interest_ids.length ||
+    input.currency_code !== 'EUR'
+  );
 
   function change<K extends keyof TripInput>(field: K, value: TripInput[K]) {
+    const nextInput = { ...input, [field]: value };
     update({ [field]: value });
     setErrors((current) => {
       const next = { ...current };
-      delete next[field];
-      if (field === 'start_date' || field === 'end_date') {
-        delete next.start_date;
-        delete next.end_date;
+      const affected =
+        field === 'start_date' || field === 'end_date'
+          ? ['start_date', 'end_date']
+          : field === 'currency_code'
+            ? ['currency_code', 'budget_amount']
+            : [field];
+      const invalid = catalog ? validateTrip(nextInput, catalog) : {};
+      for (const name of affected) {
+        if (
+          (current[name] ||
+            (field === 'currency_code' && name === 'budget_amount' && input.budget_amount)) &&
+          invalid[name]
+        )
+          next[name] = invalid[name];
+        else delete next[name];
       }
-      if (field === 'currency_code') delete next.budget_amount;
       return next;
     });
     setMessage('');
+    setNotice('');
+  }
+
+  function checkField(field: keyof TripInput) {
+    if (!catalog) return;
+    const invalid = validateTrip(input, catalog);
+    setErrors((current) => {
+      const next = { ...current };
+      if (invalid[field]) next[field] = invalid[field];
+      else delete next[field];
+      return next;
+    });
+  }
+
+  function fillExample() {
+    update(detailsInput(romeDetails()));
+    setErrors({});
+    setMessage('');
+    setConfirmExample(false);
+    setConfirmClear(false);
+    setNotice('Rome example filled in. You can change any of these details.');
+    requestAnimationFrame(() => document.getElementById('destination_id')?.focus());
+  }
+
+  function cancelExample() {
+    setConfirmExample(false);
+    requestAnimationFrame(() => exampleButton.current?.focus());
   }
 
   function cancelClear() {
@@ -120,6 +204,7 @@ export function TripDetails() {
     setErrors({});
     setMessage('');
     setConfirmClear(false);
+    setNotice('Your trip details have been cleared.');
     requestAnimationFrame(() => document.getElementById('destination_id')?.focus());
   }
 
@@ -136,6 +221,8 @@ export function TripDetails() {
     const controller = new AbortController();
     submission.current = controller;
     setBusy(true);
+    setConfirmExample(false);
+    setConfirmClear(false);
     setMessage('');
     try {
       const result = await post<{ trip_details: ReviewedTrip }>(
@@ -174,17 +261,26 @@ export function TripDetails() {
     ) : null;
 
   return (
-    <section className="trip-page">
-      <Link to="/workspace" className="back-link">
-        ← Your workspace
-      </Link>
+    <section className="trip-page trip-creation-page">
+      <div className="trip-page-top">
+        <Link to="/workspace" className="back-link">
+          ← Your workspace
+        </Link>
+        <TripSteps step="details" />
+      </div>
       <div className="trip-heading">
         <p className="eyebrow">START WITH THE BASICS</p>
         <h1>Where are you heading?</h1>
-        <p>A city, a few dates, and a little of what you enjoy.</p>
+        <p>Choose a city, set your dates, and tell us what makes a good day for you.</p>
+      </div>
+      <div className="trip-scope">
+        <span>One city</span>
+        <span>One traveler</span>
+        <span>{catalog ? `1–${catalog.rules.max_days} days` : 'Your dates, your pace'}</span>
+        <p>All fields are required.</p>
       </div>
       <div className="trip-layout">
-        <div>
+        <div className="trip-form-panel">
           {loadError ? (
             <div role="alert" className="catalog-error">
               <h2>We couldn’t load the options.</h2>
@@ -207,6 +303,11 @@ export function TripDetails() {
             </div>
           ) : (
             <form noValidate onSubmit={handleSubmit} aria-busy={busy}>
+              {notice ? (
+                <p role="status" className="trip-notice">
+                  {notice}
+                </p>
+              ) : null}
               {message ? (
                 <div tabIndex={-1} ref={feedback} className="form-error" role="alert">
                   {message}
@@ -227,10 +328,8 @@ export function TripDetails() {
                           <a
                             href={`#${field}`}
                             onClick={(event) => {
-                              if (isDemo) {
-                                event.preventDefault();
-                                document.getElementById(field)?.focus();
-                              }
+                              event.preventDefault();
+                              document.getElementById(field)?.focus();
                             }}
                           >
                             {reason}
@@ -254,6 +353,9 @@ export function TripDetails() {
                       name="destination_id"
                       value={input.destination_id}
                       onChange={(event) => change('destination_id', event.target.value)}
+                      onBlur={() => {
+                        if (input.destination_id) checkField('destination_id');
+                      }}
                       aria-invalid={!!errors.destination_id}
                       aria-describedby={describedBy('destination_id', 'city-hint')}
                       required
@@ -281,6 +383,9 @@ export function TripDetails() {
                         max="9999-12-31"
                         value={input.start_date}
                         onChange={(event) => change('start_date', event.target.value)}
+                        onBlur={() => {
+                          if (input.start_date) checkField('start_date');
+                        }}
                         aria-invalid={!!errors.start_date}
                         aria-describedby={describedBy('start_date')}
                         required
@@ -294,9 +399,16 @@ export function TripDetails() {
                         name="end_date"
                         type="date"
                         min={input.start_date || '1000-01-01'}
-                        max="9999-12-31"
+                        max={
+                          lastDate === null
+                            ? '9999-12-31'
+                            : new Date(lastDate).toISOString().slice(0, 10)
+                        }
                         value={input.end_date}
                         onChange={(event) => change('end_date', event.target.value)}
+                        onBlur={() => {
+                          if (input.end_date) checkField('end_date');
+                        }}
                         aria-invalid={!!errors.end_date}
                         aria-describedby={describedBy('end_date', 'dates-hint')}
                         required
@@ -326,12 +438,15 @@ export function TripDetails() {
                         id="budget_amount"
                         name="budget_amount"
                         type="text"
-                        inputMode="decimal"
+                        inputMode={currency?.minor_units === 0 ? 'numeric' : 'decimal'}
                         autoComplete="off"
                         maxLength={30}
-                        placeholder="200.00"
+                        placeholder={currency?.minor_units === 0 ? '20000' : '200.00'}
                         value={input.budget_amount}
                         onChange={(event) => change('budget_amount', event.target.value)}
+                        onBlur={() => {
+                          if (input.budget_amount) checkField('budget_amount');
+                        }}
                         aria-invalid={!!errors.budget_amount}
                         aria-describedby={describedBy('budget_amount', 'budget-hint')}
                         required
@@ -358,7 +473,9 @@ export function TripDetails() {
                     </div>
                   </div>
                   <p className="field-hint" id="budget-hint">
-                    Use a whole amount or up to two decimal places. A zero budget is welcome.
+                    {currency?.minor_units === 0
+                      ? 'Use a whole amount for Japanese yen. Zero is valid.'
+                      : 'Use up to two decimal places, with a dot for decimals. Zero is valid.'}
                   </p>
                   <p className="field-hint" id="currency-hint">
                     Changing currency keeps the same number; it doesn’t convert your budget.
@@ -368,6 +485,9 @@ export function TripDetails() {
                   <div className="section-heading">
                     <span>03</span>
                     <h2 id="interests-title">What draws you in?</h2>
+                    <span className="interest-count" aria-live="polite">
+                      {input.interest_ids.length} selected
+                    </span>
                   </div>
                   <fieldset
                     id="interest_ids"
@@ -414,7 +534,10 @@ export function TripDetails() {
                     ref={clearButton}
                     className="text-button clear-details"
                     type="button"
-                    onClick={() => setConfirmClear(true)}
+                    onClick={() => {
+                      setConfirmExample(false);
+                      setConfirmClear(true);
+                    }}
                   >
                     Clear details
                   </button>
@@ -451,33 +574,56 @@ export function TripDetails() {
             </form>
           )}
         </div>
-        <aside className="trip-note">
-          <p className="eyebrow">A SMALL START</p>
-          <h2>
-            Leave a little room <br />
-            for discovery.
-          </h2>
-          <p>
-            The best plans start with the things you care about. We’ll keep the details together
-            while you decide.
-          </p>
-          <div className="note-divider" />
-          <p className="note-caption">
-            These details aren’t a saved itinerary yet. They stay here while you move around the
-            app. Closing or refreshing this page will clear them.
-          </p>
+        <aside className="trip-sidebar" aria-label="Your trip outline">
+          <TripOutline input={input} catalog={catalog} />
           {isDemo ? (
-            <button
-              type="button"
-              className="button secondary sample-fill"
-              onClick={() => {
-                update(detailsInput(romeDetails()));
-                setErrors({});
-                setMessage('Rome example filled in. Review the details when you’re ready.');
-              }}
-            >
-              Use the Rome example
-            </button>
+            <div className="trip-example-option">
+              <p className="eyebrow">WANT A STARTING POINT?</p>
+              <p>Try three days in Rome, then adjust the details to see how the planner works.</p>
+              <button
+                ref={exampleButton}
+                type="button"
+                className="text-link sample-fill"
+                disabled={
+                  busy || !catalog || !catalog.destinations.length || !catalog.interests.length
+                }
+                onClick={() => {
+                  if (hasInput) {
+                    setConfirmExample(true);
+                    setConfirmClear(false);
+                  } else fillExample();
+                }}
+              >
+                Use the Rome example
+              </button>
+              {confirmExample ? (
+                <div
+                  className="example-confirmation"
+                  role="group"
+                  aria-labelledby="example-confirm-title"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault();
+                      cancelExample();
+                    }
+                  }}
+                >
+                  <p id="example-confirm-title">Replace these details with the Rome example?</p>
+                  <p>Your current trip details will be replaced. Saved trips stay as they are.</p>
+                  <button
+                    ref={keepMyDetails}
+                    type="button"
+                    className="button secondary"
+                    onClick={cancelExample}
+                  >
+                    Keep my details
+                  </button>
+                  <button type="button" className="text-button" onClick={fillExample}>
+                    Yes, use the example
+                  </button>
+                </div>
+              ) : null}
+            </div>
           ) : null}
         </aside>
       </div>
