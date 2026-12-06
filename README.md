@@ -49,7 +49,7 @@ npm ci
 npm run dev
 ```
 
-`npm run dev` opens the frontend automatically at `http://127.0.0.1:5180/`. Keep the terminal running; press Ctrl+C to stop it.
+`npm run dev` opens the frontend automatically at `http://127.0.0.1:5180/`, or the next available port if another server is using it. Keep the terminal running; press Ctrl+C to stop it.
 
 To check and build:
 
