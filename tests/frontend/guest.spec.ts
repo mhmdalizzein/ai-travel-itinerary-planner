@@ -6,8 +6,6 @@ const navigation = (page: Page) => page.getByRole('navigation', { name: 'Main na
 async function openExample(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'A little closer to Rome.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Preview this itinerary' }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
 }
 
@@ -23,7 +21,12 @@ test('Start planning opens trip details directly without collecting an identity'
   await expect(page.locator('input[type="email"], input[type="password"]')).toHaveCount(0);
   await expect(page.locator('.demo-banner')).toHaveCount(0);
   const data = await page.evaluate(() => ({ ...sessionStorage, ...localStorage }));
-  expect(data).toEqual({ 'itinerary.guest.session.v1': 'active' });
+  expect(Object.keys(data).sort()).toEqual([
+    'itinerary.guest.details.v1',
+    'itinerary.guest.session.v1',
+  ]);
+  expect(data['itinerary.guest.session.v1']).toBe('active');
+  expect(JSON.parse(data['itinerary.guest.details.v1']).reviewed).toBeNull();
 });
 
 test('sign-in is honest about availability and does not discard an existing guest draft', async ({
@@ -31,17 +34,19 @@ test('sign-in is honest about availability and does not discard an existing gues
 }) => {
   await page.goto('/#/register');
   await expect(
-    page.getByText('Account sign-in isn’t available yet.', { exact: false }),
+    page.getByText('Online accounts and cloud saves need the later backend connection.', {
+      exact: false,
+    }),
   ).toBeVisible();
   await expect(page.locator('input')).toHaveCount(0);
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your travel workspace.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Enter trip details', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Total trip budget').fill('450');
-  await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
+  await page.goto('/#/login');
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue your details', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue details', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
   await expect(page.getByLabel('Total trip budget')).toHaveValue('450');
 });
@@ -70,8 +75,6 @@ test('homepage sample days work by keyboard and its estimate matches the open it
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'A little closer to Rome.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Preview this itinerary' }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
 });
 
@@ -80,16 +83,15 @@ test('leaving guest mode warns about unsaved work and saved trips reopen on retu
 }) => {
   await openExample(page);
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await navigation(page).getByRole('link', { name: 'Workspace', exact: true }).click();
-  await page.getByRole('button', { name: 'Leave guest mode' }).click();
-  await expect(page.getByRole('group', { name: 'Leave your guest workspace?' })).toBeFocused();
-  await page.getByRole('button', { name: 'Keep planning' }).click();
-  await expect(page.getByRole('button', { name: 'Leave guest mode' })).toBeFocused();
-  await page.getByRole('button', { name: 'Leave guest mode' }).click();
-  await page.getByRole('button', { name: 'Leave and clear unsaved changes' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Your next trip, one day at a time.' }),
-  ).toBeVisible();
+  await navigation(page).getByRole('link', { name: 'Browser storage', exact: true }).click();
+  await page.getByRole('button', { name: 'Leave guest mode', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Leave guest mode?' });
+  await expect(confirmation.getByRole('button', { name: 'Keep working' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Leave guest mode', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Leave guest mode', exact: true }).click();
+  await confirmation.getByRole('button', { name: 'Leave guest mode', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Plan your next trip.' })).toBeVisible();
   await expect(page.getByText('Guest mode', { exact: true })).toHaveCount(0);
   await expect
     .poll(() => page.evaluate(() => sessionStorage.getItem('itinerary.guest.session.v1')))
@@ -138,11 +140,11 @@ test('guest exploration remains usable when browser storage is blocked', async (
   });
   await openExample(page);
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('could not save');
+  await expect(page.getByRole('alert')).toContainText('Browser storage is unavailable');
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
-  await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
+  await page.goto('/#/login');
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Return to your open itinerary' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continue itinerary' })).toBeVisible();
 });
 
 test('homepage, guest entry, and header fit mobile, tablet, and desktop widths', async ({
@@ -153,9 +155,7 @@ test('homepage, guest entry, and header fit mobile, tablet, and desktop widths',
     await page.goto('/');
     await page.evaluate(() => sessionStorage.removeItem('itinerary.guest.session.v1'));
     await page.reload();
-    await expect(
-      page.getByRole('heading', { name: 'Your next trip, one day at a time.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Plan your next trip.' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -164,7 +164,7 @@ test('homepage, guest entry, and header fit mobile, tablet, and desktop widths',
         path: `test-results/frontend-previews/home-${width}.png`,
         fullPage: true,
       });
-    await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
+    await navigation(page).getByRole('link', { name: 'Guest access', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -174,7 +174,7 @@ test('homepage, guest entry, and header fit mobile, tablet, and desktop widths',
         fullPage: true,
       });
     await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Your travel workspace.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

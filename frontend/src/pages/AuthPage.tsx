@@ -61,34 +61,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <section className="auth-layout">
       <aside className="auth-aside">
-        <p className="eyebrow">A PLACE FOR YOUR PLANS</p>
-        <h1>
-          {register ? (
-            <>
-              Every trip starts <br />
-              somewhere.
-            </>
-          ) : (
-            <>
-              Welcome back. <br />
-              Take your time.
-            </>
-          )}
-        </h1>
+        <h1>{register ? 'Create an account' : 'Sign in'}</h1>
         <p>
           {register
-            ? 'Keep your ideas together, and come back to them when you’re ready.'
-            : 'Your plans will be here when you’re ready to pick up where you left off.'}
+            ? 'Keep your trip details with your account.'
+            : 'Use your email and password to return to your workspace.'}
         </p>
-        <div className="aside-rule" />
-        <span className="aside-note">The next place is yours to choose.</span>
       </aside>
       <div className="auth-card">
-        <p className="eyebrow">{register ? 'LET’S GET YOU SETTLED' : 'GOOD TO SEE YOU'}</p>
-        <h2>{register ? 'Create an account' : 'Sign in'}</h2>
+        <h2>{register ? 'Your details' : 'Account details'}</h2>
         <p className="form-intro">
           {register
-            ? 'A few details, then you’re on your way.'
+            ? 'Complete the fields below to create your account.'
             : 'Enter your email and password to continue.'}
         </p>
         <form noValidate onSubmit={handleSubmit} aria-busy={busy}>

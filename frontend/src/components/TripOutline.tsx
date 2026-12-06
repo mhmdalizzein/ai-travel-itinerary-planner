@@ -28,7 +28,7 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary>
-        <span className="eyebrow">YOUR TRIP AT A GLANCE</span>
+        <span className="eyebrow">Trip outline</span>
         <span className="outline-title">{city?.city_name ?? 'Your trip outline'}</span>
         <span className="outline-compact">
           {days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Dates to choose'} ·{' '}
@@ -90,8 +90,9 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
           accommodation are separate.
         </p>
         <p className="outline-draft-note">
-          Unsaved draft · Kept while you move around the site. Refreshing, closing, or{' '}
-          {isDemo ? 'leaving guest mode' : 'signing out'} clears these details.
+          {isDemo
+            ? 'Working details are kept in this tab, including when you refresh. Leaving guest mode clears them; saved itinerary copies stay available.'
+            : 'Unsaved outline. Refreshing, closing or signing out clears these details.'}
         </p>
       </div>
     </details>

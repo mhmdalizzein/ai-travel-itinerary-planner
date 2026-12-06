@@ -743,3 +743,12 @@
     gap: 15px;
   }
 }
+
+/* Keep small outline labels readable on the tinted paper. */
+.trip-outline dt {
+  color: #4d5b44;
+}
+.review-card .panel-heading .draft-label {
+  color: #5a642f;
+  background: #edf0e3;
+}

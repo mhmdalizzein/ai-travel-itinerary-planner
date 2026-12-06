@@ -12,7 +12,7 @@ export type Activity = {
   travel_minutes_before: number | null;
   origin: 'ai' | 'user';
   notes: string;
-  place: { name: string; latitude: number; longitude: number } | null;
+  place: { name: string; latitude: number | null; longitude: number | null } | null;
   costs: Cost[];
 };
 export type PlanDay = { day_date: string; day_title: string; activities: Activity[] };
@@ -22,7 +22,84 @@ export type Plan = {
   details: ReviewedTrip;
   days: PlanDay[];
   saved_at?: string;
+  source?: 'sample' | 'manual';
 };
+
+export const categoryNames: Record<Category, string> = {
+  activity: 'Activities',
+  food: 'Food',
+  local_travel: 'Local travel',
+};
+export function isSample(plan: Plan) {
+  return plan.source === 'sample' || (!plan.source && plan.id.startsWith('demo-'));
+}
+export function unplannedDays(plan: Plan) {
+  return plan.days.filter((day) => !day.activities.length).length;
+}
+export function createEmptyPlan(details: ReviewedTrip): Plan {
+  return {
+    id: `trip-${crypto.randomUUID()}`,
+    source: 'manual',
+    title: `${details.destination.city_name} trip`,
+    details: structuredClone(details),
+    days: Array.from({ length: details.day_count }, (_, index) => {
+      const date = new Date(`${details.start_date}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + index);
+      return {
+        day_date: date.toISOString().slice(0, 10),
+        day_title: `Day ${index + 1}`,
+        activities: [],
+      };
+    }),
+  };
+}
+
+export function durationLabel(value: number) {
+  const hours = Math.floor(value / 60),
+    rest = value % 60;
+  return [hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ') || '0m';
+}
+export function coordinates(
+  place: Activity['place'],
+): place is { name: string; latitude: number; longitude: number } {
+  return (
+    !!place &&
+    typeof place.latitude === 'number' &&
+    typeof place.longitude === 'number' &&
+    Number.isFinite(place.latitude) &&
+    Number.isFinite(place.longitude) &&
+    Math.abs(place.latitude) <= 90 &&
+    Math.abs(place.longitude) <= 180
+  );
+}
+
+export function planText(plan: Plan): string {
+  const currency = plan.details.currency_code;
+  const total = estimate(allActivities(plan));
+  return [
+    plan.title,
+    `${plan.details.destination.city_name} · ${plan.details.start_date} to ${plan.details.end_date}`,
+    `Budget: ${money(cents(plan.details.budget_amount), currency)}`,
+    `Known costs: ${money(total.known, currency)}${total.unknown ? ` (${total.unknown} estimates still missing)` : ''}`,
+    isSample(plan)
+      ? 'Example itinerary. Check current prices, access and opening hours.'
+      : 'Your itinerary. Check prices, travel times and opening hours before travelling.',
+    ...plan.days.flatMap((day, index) => [
+      '',
+      `DAY ${index + 1} · ${day.day_date} · ${day.day_title}`,
+      ...day.activities.flatMap((activity, position) => [
+        `${position + 1}. ${activity.start_time}–${activity.end_time}  ${activity.title}`,
+        ...(activity.place ? [`   ${activity.place.name}`] : []),
+        ...activity.costs.map(
+          (cost) =>
+            `   ${categoryNames[cost.category]}: ${cost.estimated_amount === null ? 'Unknown' : money(cents(cost.estimated_amount), currency)}`,
+        ),
+        ...(activity.notes ? [`   ${activity.notes}`] : []),
+      ]),
+      ...(day.activities.length ? [] : ['No stops added yet.']),
+    ]),
+  ].join('\n');
+}
 
 export function cents(value: string): number {
   const normalized = normalizeBudget(value);

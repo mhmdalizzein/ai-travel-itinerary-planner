@@ -15,6 +15,9 @@ import { DailyPlan } from './pages/DailyPlan';
 import { EditDay } from './pages/EditDay';
 import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
+import { BrowserStorage } from './pages/BrowserStorage';
+import { Account } from './pages/Account';
+import { Help } from './pages/Help';
 import { isDemo } from './config';
 
 export default function App() {
@@ -37,6 +40,11 @@ export default function App() {
       <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/help" element={<Help />} />
+          <Route
+            path="/account"
+            element={<SessionGate>{isDemo ? <BrowserStorage /> : <Account />}</SessionGate>}
+          />
           <Route
             path="/login"
             element={
@@ -77,10 +85,10 @@ export default function App() {
             path="*"
             element={
               <div className="page-message">
-                <h1>Looks like a wrong turn.</h1>
+                <h1>Page not found</h1>
                 <p>We couldn’t find that page.</p>
                 <Link className="button" to="/">
-                  Back to the start <Arrow />
+                  Back to home <Arrow />
                 </Link>
               </div>
             }
@@ -148,9 +156,20 @@ export default function App() {
         </Routes>
       </main>
       <footer className="site-footer">
-        <span>Itinerary</span>
-        <p>A little planning. A little possibility.</p>
-        <span>Made for the days ahead.</span>
+        <Link to="/" className="footer-brand">
+          Itinerary
+        </Link>
+        <nav aria-label="Footer">
+          <Link to="/help">Help</Link>
+          <Link to="/account">{isDemo ? 'Browser storage' : 'Account'}</Link>
+          <a
+            href="https://github.com/mhmdalizzein/ai-travel-itinerary-planner"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Source code ↗
+          </a>
+        </nav>
       </footer>
     </>
   );

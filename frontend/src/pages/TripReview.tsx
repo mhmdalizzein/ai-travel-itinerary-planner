@@ -1,21 +1,22 @@
-import { useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { cityLabel, dateLabel } from '../trips';
 import { budgetGuide } from '../trip-budget';
 import { TripSteps } from '../components/TripSteps';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { isDemo } from '../config';
 import { canUseRome, romeDetails } from '../demo/rome';
 
 export function TripReview() {
   const { user } = useAuth();
-  const { reviewed } = useTripDraft();
+  const { reviewed, workKept } = useTripDraft();
   const { plan, hasChanges } = usePlanner();
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const previewLink = useRef<HTMLAnchorElement>(null);
-  const keepPlan = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState<'manual' | 'sample' | null>(null);
+  const navigate = useNavigate();
+  const [query] = useSearchParams();
   if (!user) return <Navigate to="/login" replace />;
   if (!reviewed) return <Navigate to="/trips/new" replace />;
   const budget = budgetGuide(
@@ -23,11 +24,11 @@ export function TripReview() {
     { code: reviewed.currency_code },
     reviewed.day_count,
   )!;
-  const usableExample = canUseRome(reviewed);
-  const sample = romeDetails();
-  function cancelOpen() {
-    setConfirmOpen(false);
-    requestAnimationFrame(() => previewLink.current?.focus());
+  const sample = romeDetails(),
+    usingExample = query.get('sample') === 'rome' && canUseRome(reviewed);
+  function go(mode: 'manual' | 'sample') {
+    if (plan && hasChanges) setPending(mode);
+    else navigate(`/generating?mode=${mode}`);
   }
   return (
     <section className="trip-page review-page trip-review-page">
@@ -38,11 +39,8 @@ export function TripReview() {
         <TripSteps step="review" />
       </div>
       <div className="trip-heading">
-        <p className="eyebrow">THE OUTLINE OF YOUR TRIP</p>
-        <h1>A little closer to {reviewed.destination.city_name}.</h1>
-        <p>
-          Here’s the plan so far. Check the details, or change anything that needs another look.
-        </p>
+        <h1>Review trip details</h1>
+        <p>Check your destination, dates and budget before opening the itinerary.</p>
       </div>
       <div className="review-layout">
         <section className="review-card" aria-labelledby="review-title">
@@ -130,116 +128,91 @@ export function TripReview() {
           </Link>
         </section>
         <aside className="review-next">
-          <p className="eyebrow">WHAT COMES NEXT</p>
           <h2>
             {isDemo
-              ? usableExample
-                ? 'Take a look at your days.'
-                : 'Your outline is ready.'
-              : 'The details are in place.'}
+              ? usingExample
+                ? 'Explore the Rome itinerary'
+                : 'Start planning the days'
+              : 'Your trip outline'}
           </h2>
           <p>
             {isDemo
-              ? usableExample
-                ? 'Open the three-day Rome sample with your dates and budget. You can explore each day, change the stops, and follow the costs.'
-                : `Itinerary generation for ${reviewed.destination.city_name} isn’t available yet. You can keep refining these details, or explore the Rome sample to try the daily plan, editing, and budget tools.`
-              : 'This is your trip outline. An itinerary hasn’t been created or saved yet.'}
+              ? usingExample
+                ? 'The example includes places, times and illustrative costs. Your chosen dates and budget will be used.'
+                : 'Create an empty day for each date, then add the places you want to visit. You can save an unfinished draft and return to it later.'
+              : 'These details are checked. You can continue editing the outline or return to your workspace.'}
           </p>
-          {isDemo && !usableExample ? (
-            <div className="review-sample-scope">
-              <span className="eyebrow">THE AVAILABLE SAMPLE</span>
-              <strong>
-                {sample.destination.city_name} · {sample.day_count} days ·{' '}
-                {
-                  budgetGuide(
-                    sample.budget_amount,
-                    { code: sample.currency_code },
-                    sample.day_count,
-                  )!.total
-                }
-              </strong>
-              <p>
-                {dateLabel(sample.start_date)} — {dateLabel(sample.end_date)}. This opens a separate
-                sample itinerary; your current trip details stay available here.
-              </p>
-            </div>
-          ) : null}
           {isDemo ? (
             <>
-              <Link
-                ref={previewLink}
+              <button
                 className="button preview-itinerary"
-                to="/generating"
-                onClick={(event) => {
-                  if (plan && hasChanges) {
-                    event.preventDefault();
-                    setConfirmOpen(true);
-                    requestAnimationFrame(() => keepPlan.current?.focus());
-                  }
-                }}
+                onClick={() => go(usingExample ? 'sample' : 'manual')}
               >
-                {usableExample ? 'Preview this itinerary' : 'Explore the Rome example'}{' '}
+                {usingExample ? 'Open Rome example' : 'Create itinerary'}{' '}
                 <span aria-hidden="true">→</span>
-              </Link>
-              {confirmOpen ? (
-                <div
-                  className="example-confirmation"
-                  role="group"
-                  aria-labelledby="open-example-title"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                      event.preventDefault();
-                      cancelOpen();
-                    }
-                  }}
-                >
-                  <p id="open-example-title">Replace your open itinerary?</p>
-                  <p>
-                    Its unsaved changes will be cleared when the sample opens. Saved copies will
-                    stay in My trips.
-                  </p>
-                  <button
-                    ref={keepPlan}
-                    className="button secondary"
-                    type="button"
-                    onClick={cancelOpen}
-                  >
-                    Keep my open plan
+              </button>
+              <div className="review-alternative">
+                {usingExample ? (
+                  <button className="text-button" onClick={() => go('manual')}>
+                    Start with empty days instead
                   </button>
-                  <Link className="text-link" to="/generating">
-                    Open the sample and replace it
-                  </Link>
-                  <Link className="text-link" to="/itinerary">
-                    Return to the open itinerary to save it
-                  </Link>
-                </div>
-              ) : null}
-              <p className="review-sample-note">
-                Sample stops and costs are illustrative. Check current travel details before using
-                them for a trip.
-              </p>
+                ) : (
+                  <>
+                    <p>Want to try an existing itinerary first?</p>
+                    <button className="text-button" onClick={() => go('sample')}>
+                      Open Rome example
+                    </button>
+                    <p className="field-hint">
+                      {sample.day_count} days ·{' '}
+                      {
+                        budgetGuide(
+                          sample.budget_amount,
+                          { code: sample.currency_code },
+                          sample.day_count,
+                        )!.total
+                      }{' '}
+                      budget. Your current outline will be kept separately.
+                    </p>
+                  </>
+                )}
+              </div>
             </>
           ) : null}
           <div className="review-draft-note">
-            <h3>Not saved yet</h3>
+            <h3>Trip details</h3>
             <p>
-              Your outline stays available while you move around the site. Refreshing, closing, or{' '}
-              {isDemo ? 'leaving guest mode' : 'signing out'} clears it.
+              {isDemo
+                ? workKept
+                  ? 'Your working details are kept in this tab, including when you refresh. Save the itinerary to keep a copy after leaving guest mode.'
+                  : 'Browser storage is blocked. Keep this tab open until you have saved or downloaded your itinerary.'
+                : 'Your outline stays available while you move around the site. Refreshing, closing or signing out clears it.'}
             </p>
             <Link className="text-link" to="/workspace">
               Your workspace
             </Link>
           </div>
-          {isDemo ? (
-            <details className="presentation-options">
-              <summary>Presentation options</summary>
-              <Link className="text-link" to="/generating?example=error">
-                Preview the retry screen
-              </Link>
-            </details>
-          ) : null}
         </aside>
       </div>
+      <ConfirmDialog
+        open={pending !== null}
+        title="Replace the open itinerary?"
+        confirmLabel="Replace itinerary"
+        cancelLabel="Keep editing"
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          const mode = pending;
+          setPending(null);
+          if (mode) navigate(`/generating?mode=${mode}`);
+        }}
+      >
+        <p>
+          The open itinerary has unsaved changes. Replacing it will discard that working version.
+          Saved copies will stay in My trips.
+        </p>
+        <Link className="text-link" to="/itinerary" onClick={() => setPending(null)}>
+          Return to the open itinerary
+        </Link>
+      </ConfirmDialog>
     </section>
   );
 }

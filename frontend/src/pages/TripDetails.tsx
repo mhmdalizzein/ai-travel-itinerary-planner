@@ -269,9 +269,8 @@ export function TripDetails() {
         <TripSteps step="details" />
       </div>
       <div className="trip-heading">
-        <p className="eyebrow">START WITH THE BASICS</p>
         <h1>Where are you heading?</h1>
-        <p>Choose a city, set your dates, and tell us what makes a good day for you.</p>
+        <p>Choose a destination, dates, a budget and your interests.</p>
       </div>
       <div className="trip-scope">
         <span>One city</span>
@@ -344,7 +343,7 @@ export function TripDetails() {
                 <section className="trip-section" aria-labelledby="place-title">
                   <div className="section-heading">
                     <span>01</span>
-                    <h2 id="place-title">A place and a time</h2>
+                    <h2 id="place-title">Destination and dates</h2>
                   </div>
                   <div className="field">
                     <label htmlFor="destination_id">Destination city</label>
@@ -425,7 +424,7 @@ export function TripDetails() {
                 <section className="trip-section" aria-labelledby="budget-title">
                   <div className="section-heading">
                     <span>02</span>
-                    <h2 id="budget-title">A budget to work with</h2>
+                    <h2 id="budget-title">Budget</h2>
                   </div>
                   <p className="section-copy">
                     For activities, food, and getting around. Flights and accommodation are
@@ -484,7 +483,7 @@ export function TripDetails() {
                 <section className="trip-section" aria-labelledby="interests-title">
                   <div className="section-heading">
                     <span>03</span>
-                    <h2 id="interests-title">What draws you in?</h2>
+                    <h2 id="interests-title">Interests</h2>
                     <span className="interest-count" aria-live="polite">
                       {input.interest_ids.length} selected
                     </span>
@@ -498,7 +497,7 @@ export function TripDetails() {
                   >
                     <legend className="visually-hidden">Your interests</legend>
                     <p id="interests-hint" className="section-copy">
-                      Choose at least one. There’s room for more than one kind of day.
+                      Choose at least one interest. You can select more than one.
                     </p>
                     <div className="interest-options">
                       {catalog.interests.map((interest) => (
@@ -529,7 +528,7 @@ export function TripDetails() {
                     {busy ? 'Checking your details…' : 'Review trip details'}
                     <Arrow />
                   </button>
-                  <p>For one traveler. You can adjust these details before planning.</p>
+                  <p>For one traveler. You can change these details on the review page.</p>
                   <button
                     ref={clearButton}
                     className="text-button clear-details"
@@ -578,8 +577,8 @@ export function TripDetails() {
           <TripOutline input={input} catalog={catalog} />
           {isDemo ? (
             <div className="trip-example-option">
-              <p className="eyebrow">WANT A STARTING POINT?</p>
-              <p>Try three days in Rome, then adjust the details to see how the planner works.</p>
+              <p className="eyebrow">Try an example</p>
+              <p>Fill in the three-day Rome outline, then change any details you need.</p>
               <button
                 ref={exampleButton}
                 type="button"

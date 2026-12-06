@@ -52,9 +52,8 @@ export function Workspace() {
     <section className="workspace">
       <div className="workspace-heading">
         <div>
-          <p className="eyebrow">YOUR WORKSPACE</p>
-          <h1>Good to have you here, {user.full_name.split(/\s+/)[0]}.</h1>
-          <p>A place to keep your travel plans together.</p>
+          <h1>Workspace</h1>
+          <p>Your account and trip details.</p>
         </div>
         <button className="button secondary" disabled={busy} onClick={() => void handleSignOut()}>
           {busy ? 'Signing out…' : 'Sign out'}
@@ -84,11 +83,7 @@ export function Workspace() {
                 />
                 <path d="M23 55v5m20-5v5" stroke="currentColor" strokeWidth="2" />
               </svg>
-              <h3>
-                {data.saved_trip_count === 0
-                  ? 'A little room for your next trip.'
-                  : 'Your plans are in good company.'}
-              </h3>
+              <h3>{data.saved_trip_count === 0 ? 'No saved trips yet' : 'Saved itineraries'}</h3>
               <p>
                 {data.saved_trip_count === 0
                   ? 'Your saved itineraries will appear here.'
@@ -108,8 +103,7 @@ export function Workspace() {
           )}
         </section>
         <aside className="account-panel">
-          <p className="eyebrow">YOUR ACCOUNT</p>
-          <h2>The details</h2>
+          <h2>Account details</h2>
           <dl>
             <dt>Name</dt>
             <dd>{user.full_name}</dd>

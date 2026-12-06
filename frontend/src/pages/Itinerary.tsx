@@ -1,66 +1,186 @@
-import { Link, Navigate } from 'react-router-dom';
+import { useUnsavedForm } from '../components/UnsavedForms';
+import { Link } from 'react-router-dom';
+import { useRef, useState } from 'react';
 import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
-import { allActivities, cents, estimate, money } from '../planner/model';
+import { EmptyPlan } from '../planner/EmptyPlan';
+import {
+  allActivities,
+  cents,
+  estimate,
+  isSample,
+  money,
+  planText,
+  unplannedDays,
+} from '../planner/model';
 import { dateLabel } from '../trips';
+import { downloadFile } from '../planner/download';
 
 export function Itinerary() {
-  const { plan } = usePlanner();
-  if (!plan) return <Navigate to="/workspace" replace />;
-  const total = estimate(allActivities(plan)),
-    currency = plan.details.currency_code;
+  const { plan, setPlan } = usePlanner();
+  const [renaming, setRenaming] = useState(false);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const titleInput = useRef<HTMLInputElement>(null);
+  useUnsavedForm(renaming && name !== (plan?.title ?? ''));
+  if (!plan) return <EmptyPlan />;
+  const activities = allActivities(plan),
+    total = estimate(activities),
+    currency = plan.details.currency_code,
+    missing = unplannedDays(plan);
   return (
     <PlanLayout section="overview">
-      <div className="overview-intro">
-        <div>
-          <p className="eyebrow">YOUR DAYS AT A GLANCE</p>
-          <h2>A plan with room to breathe.</h2>
-          <p>Open a day to see its stops, map sketch, and estimated costs.</p>
-        </div>
-        <div className="trip-total">
-          <span>{total.unknown ? 'Known estimate' : 'Trip estimate'}</span>
-          <strong data-testid="itinerary-total">{money(total.known, currency)}</strong>
-          <small>
-            of {money(cents(plan.details.budget_amount), currency)} budget
-            {total.unknown ? ` · ${total.unknown} unknown costs` : ''}
-          </small>
+      <div className="overview-toolbar">
+        <h2>Trip overview</h2>
+        <div className="small-actions">
+          <button
+            className="text-button"
+            onClick={() => {
+              setName(plan.title);
+              setRenaming(true);
+              requestAnimationFrame(() => titleInput.current?.focus());
+            }}
+          >
+            Rename trip
+          </button>
+          <button
+            className="text-button"
+            onClick={() =>
+              downloadFile(
+                `${plan.details.destination.city_name.toLowerCase()}-itinerary.txt`,
+                planText(plan),
+              )
+            }
+          >
+            Download itinerary
+          </button>
         </div>
       </div>
+      {renaming ? (
+        <form
+          className="rename-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!name.trim() || name.trim().length > 120) {
+              setError('Use a trip name of 1–120 characters.');
+              return;
+            }
+            setPlan({ ...plan, title: name.trim() });
+            setRenaming(false);
+            setError('');
+          }}
+        >
+          <div className="field">
+            <label htmlFor="trip-name">Trip name</label>
+            <input
+              id="trip-name"
+              ref={titleInput}
+              value={name}
+              maxLength={120}
+              onChange={(event) => setName(event.target.value)}
+              aria-describedby={error ? 'trip-name-error' : undefined}
+            />
+            {error ? (
+              <p id="trip-name-error" className="field-error">
+                {error}
+              </p>
+            ) : null}
+          </div>
+          <div className="action-row">
+            <button className="button" type="submit">
+              Update name
+            </button>
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => {
+                setRenaming(false);
+                setError('');
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : null}
+      <div className="trip-facts">
+        <div>
+          <span>Duration</span>
+          <strong>
+            {plan.days.length} {plan.days.length === 1 ? 'day' : 'days'}
+          </strong>
+        </div>
+        <div>
+          <span>Stops planned</span>
+          <strong>{activities.length}</strong>
+        </div>
+        <div>
+          <span>{total.unknown || missing ? 'Known estimate' : 'Trip estimate'}</span>
+          <strong data-testid="itinerary-total">{money(total.known, currency)}</strong>
+          <small>of {money(cents(plan.details.budget_amount), currency)} budget</small>
+        </div>
+      </div>
+      {missing ? (
+        <div className="unfinished-note">
+          <h3>
+            {missing === plan.days.length
+              ? 'Start with a stop for each day'
+              : `${missing} ${missing === 1 ? 'day still needs' : 'days still need'} a plan`}
+          </h3>
+          <p>You can save this draft now and add the remaining stops later.</p>
+        </div>
+      ) : null}
       <div className="day-cards">
         {plan.days.map((day, index) => {
           const cost = estimate(day.activities);
           return (
-            <Link key={day.day_date} to={`/itinerary/day/${index + 1}`} className="day-card">
+            <Link
+              key={day.day_date}
+              to={`/itinerary/day/${index + 1}`}
+              className={`day-card ${!day.activities.length ? 'unplanned-day' : ''}`}
+            >
               <div className="day-card-top">
-                <span>DAY {index + 1}</span>
-                <span>{dateLabel(day.day_date)}</span>
+                <span>Day {index + 1}</span>
+                <time dateTime={day.day_date}>{dateLabel(day.day_date)}</time>
               </div>
               <h3>{day.day_title}</h3>
               <p>
-                {day.activities.length} stops · {day.activities[0]?.start_time} –{' '}
-                {day.activities.at(-1)?.end_time}
+                {day.activities.length
+                  ? `${day.activities.length} stops · ${day.activities[0].start_time}–${day.activities.at(-1)!.end_time}`
+                  : 'No stops added yet'}
               </p>
               <ul>
-                {day.activities.slice(0, 3).map((activity) => (
-                  <li key={activity.activity_id}>{activity.title}</li>
+                {day.activities.slice(0, 3).map((a) => (
+                  <li key={a.activity_id}>{a.title}</li>
                 ))}
               </ul>
               <div className="day-card-bottom">
                 <strong>
-                  {money(cost.known, currency)}
-                  {cost.unknown ? ' + unknown costs' : ''}
+                  {day.activities.length
+                    ? `${money(cost.known, currency)}${cost.unknown ? ' + unknown' : ''}`
+                    : 'Add your first stop'}
                 </strong>
-                <span>View day →</span>
+                <span aria-hidden="true">→</span>
               </div>
             </Link>
           );
         })}
       </div>
-      <div className="planning-note">
-        <span aria-hidden="true">↗</span>
-        <p>
-          All prices, timings, and map locations are illustrative. Opening hours and availability
-          have not been checked. <Link to="/budget">Review the budget estimate</Link>.
+      <div className="overview-bottom">
+        <section>
+          <h3>Interests</h3>
+          <ul className="simple-tags">
+            {plan.details.interests.map((i) => (
+              <li key={i.interest_id}>{i.name}</li>
+            ))}
+          </ul>
+        </section>
+        <p className="planning-note">
+          {isSample(plan)
+            ? 'This example uses illustrative prices, timings and locations. Check current details before travelling.'
+            : 'Prices are your estimates. Check opening hours, availability and travel times before travelling.'}
+          {total.unknown ? ` ${total.unknown} estimates are still missing.` : ''}{' '}
+          <Link to="/budget">Review costs</Link>
         </p>
       </div>
     </PlanLayout>

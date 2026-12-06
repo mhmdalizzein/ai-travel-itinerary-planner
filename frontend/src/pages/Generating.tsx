@@ -3,45 +3,50 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { canUseRome, createRomePlan } from '../demo/rome';
+import { createEmptyPlan } from '../planner/model';
 
-const steps = [
-  'Gathering the sample stops',
-  'Putting the days in order',
-  'Bringing the outline together',
-];
 export function Generating() {
-  const { reviewed } = useTripDraft();
+  const { reviewed, bindPlan } = useTripDraft();
   const { setPlan } = usePlanner();
   const [query] = useSearchParams();
-  const [failed, setFailed] = useState(query.get('example') === 'error');
-  const [phase, setPhase] = useState(0);
   const navigate = useNavigate();
+  const [failed, setFailed] = useState(query.get('example') === 'error');
+  const [attempt, setAttempt] = useState(0);
+  const manual = query.get('mode') === 'manual';
   useEffect(() => {
     if (!reviewed || failed) return;
-    const timers = [
-      setTimeout(() => setPhase(1), 350),
-      setTimeout(() => setPhase(2), 700),
-      setTimeout(() => {
-        setPlan(createRomePlan(canUseRome(reviewed) ? reviewed : undefined));
-        navigate('/itinerary', { replace: true });
-      }, 1150),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, [reviewed, failed, setPlan, navigate]);
+    let active = true;
+    Promise.resolve()
+      .then(() => {
+        const next = manual
+          ? createEmptyPlan(reviewed)
+          : createRomePlan(canUseRome(reviewed) ? reviewed : undefined);
+        if (active) {
+          setPlan(next);
+          if (manual || canUseRome(reviewed)) bindPlan(next.id);
+          navigate('/itinerary', { replace: true });
+        }
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reviewed, failed, manual, attempt, setPlan, navigate]);
   if (!reviewed) return <Navigate to="/trips/new" replace />;
   return (
-    <section className="generation-page">
-      <p className="eyebrow">A LITTLE STRUCTURE FOR YOUR DAYS</p>
-      <h1>{failed ? 'Let’s give that another try.' : 'Putting the example in order.'}</h1>
+    <section className="page-message">
+      <h1>{failed ? 'The itinerary couldn’t open' : 'Opening your itinerary…'}</h1>
       {failed ? (
         <>
-          <p role="alert">We couldn’t prepare the itinerary. Your trip details are still here.</p>
-          <div className="action-row">
+          <p role="alert">Your trip details are still here. Try again or return to the review.</p>
+          <div className="action-row centered">
             <button
               className="button"
               onClick={() => {
-                setPhase(0);
                 setFailed(false);
+                setAttempt((n) => n + 1);
               }}
             >
               Retry
@@ -52,20 +57,7 @@ export function Generating() {
           </div>
         </>
       ) : (
-        <>
-          <p>Loading the Rome storyboard example. No live AI request is made.</p>
-          <ol className="generation-steps" aria-live="polite">
-            {steps.map((step, index) => (
-              <li key={step} className={index <= phase ? 'current' : ''}>
-                <span aria-hidden="true">{index < phase ? '✓' : `0${index + 1}`}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
-          <Link className="text-link" to="/trips/review">
-            Back to your details
-          </Link>
-        </>
+        <p role="status">Preparing the days for your trip.</p>
       )}
     </section>
   );

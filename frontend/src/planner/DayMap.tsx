@@ -1,5 +1,26 @@
+import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
 import type { Activity } from './model';
-
+import { coordinates } from './model';
+const MapCanvas = lazy(() => import('./MapCanvas'));
+class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <div className="map-fallback">
+        <h3>The map couldn’t load.</h3>
+        <p>The schedule is still available. Reload this page to try the map again.</p>
+        <button className="text-button" onClick={() => location.reload()}>
+          Reload page
+        </button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
 export function DayMap({
   activities,
   selected,
@@ -11,79 +32,77 @@ export function DayMap({
   onSelect: (id: string) => void;
   unavailable?: boolean;
 }) {
-  const mapped = activities.filter((activity) => activity.place);
-  if (unavailable)
-    return (
-      <div className="map-fallback" role="status">
-        <h3>The map isn’t available just now.</h3>
-        <p>Your schedule and activity details are still available.</p>
-      </div>
-    );
-  if (!mapped.length)
-    return (
-      <div className="map-fallback">
-        <h3>No locations added yet.</h3>
-        <p>Custom activities stay in the schedule while their locations are unknown.</p>
-      </div>
-    );
-  const latitudes = mapped.map((activity) => activity.place!.latitude),
-    longitudes = mapped.map((activity) => activity.place!.longitude);
-  const minLat = Math.min(...latitudes),
-    maxLat = Math.max(...latitudes),
-    minLng = Math.min(...longitudes),
-    maxLng = Math.max(...longitudes);
-  const points = mapped.map((activity) => ({
-    activity,
-    x:
-      60 +
-      (maxLng === minLng ? 0.5 : (activity.place!.longitude - minLng) / (maxLng - minLng)) * 280,
-    y:
-      50 +
-      (maxLat === minLat ? 0.5 : (maxLat - activity.place!.latitude) / (maxLat - minLat)) * 200,
-  }));
+  const [enabled, setEnabled] = useState(false);
+  const mapped = activities.filter((a) => coordinates(a.place));
   return (
-    <div className="day-map">
-      <div className="map-drawing">
-        <svg viewBox="0 0 400 300" fill="none" aria-hidden="true">
-          <rect width="400" height="300" fill="#edf0e7" />
-          <path
-            d="M-20 260C70 130 170 290 230 150S370 80 430-30"
-            stroke="#d3ded9"
-            strokeWidth="33"
-          />
-          <g stroke="#d0d8c6">
-            <path d="M0 50h400M0 100h400M0 150h400M0 200h400M0 250h400M50 0v300M100 0v300M150 0v300M200 0v300M250 0v300M300 0v300M350 0v300" />
-          </g>
-          <polyline
-            points={points.map((point) => `${point.x},${point.y}`).join(' ')}
-            stroke="#627b52"
-            strokeWidth="2"
-            strokeDasharray="5 5"
-          />
-        </svg>
-        {points.map(({ activity, x, y }) => (
-          <button
-            key={activity.activity_id}
-            type="button"
-            className={`map-pin ${selected === activity.activity_id ? 'selected' : ''}`}
-            style={{ left: `${x / 4}%`, top: `${y / 3}%` }}
-            aria-label={`Show ${activity.title} on the schedule`}
-            aria-pressed={selected === activity.activity_id}
-            onClick={() => onSelect(activity.activity_id)}
-          >
-            {activities.findIndex((item) => item.activity_id === activity.activity_id) + 1}
+    <section className="day-map" aria-labelledby="day-map-title">
+      <div className="map-panel-title">
+        <h3 id="day-map-title">Locations</h3>
+        {mapped.length > 0 && !unavailable ? (
+          <button className="text-button" onClick={() => setEnabled((value) => !value)}>
+            {enabled ? 'Hide map' : 'Show map'}
           </button>
+        ) : null}
+      </div>
+      {unavailable ? (
+        <div className="map-fallback" role="status">
+          <h3>The map isn’t available just now.</h3>
+          <p>Your schedule and activity details are still available.</p>
+        </div>
+      ) : enabled && mapped.length ? (
+        <MapBoundary>
+          <Suspense
+            fallback={
+              <p className="map-loading" role="status">
+                Loading map…
+              </p>
+            }
+          >
+            <MapCanvas activities={activities} selected={selected} onSelect={onSelect} />
+          </Suspense>
+        </MapBoundary>
+      ) : (
+        <p className="map-intro">
+          {mapped.length
+            ? 'Open the map to see the numbered stops. The connecting line shows their order, not directions.'
+            : 'Add a place to each stop. Stops without coordinates remain in your schedule.'}
+        </p>
+      )}
+      <ol className="map-stop-list">
+        {activities.map((activity, index) => (
+          <li key={activity.activity_id}>
+            <button
+              aria-label={`Show ${activity.title} on the schedule`}
+              aria-pressed={selected === activity.activity_id}
+              onClick={() => onSelect(activity.activity_id)}
+            >
+              <span className="location-number">{index + 1}</span>
+              <span>
+                <strong>{activity.place?.name ?? activity.title}</strong>
+                <small>
+                  {coordinates(activity.place)
+                    ? 'Map location added'
+                    : activity.place
+                      ? 'No map pin added'
+                      : 'Place not added'}
+                </small>
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
-      <div className="map-caption">
-        <strong>Day map sketch</strong>
-        <p>Illustrative positions · Not a live map or navigation route</p>
-      </div>
-      <p className="unmapped-note">
-        {activities.length - mapped.length
-          ? `${activities.length - mapped.length} ${activities.length - mapped.length === 1 ? 'stop has' : 'stops have'} no location yet.`
-          : 'Numbered markers match the stops in your schedule.'}
-      </p>
-    </div>
+      </ol>
+      {enabled && mapped.length > 0 ? (
+        <p className="map-footnote">
+          Map data © OpenStreetMap contributors.{' '}
+          <a
+            href="https://www.openstreetmap.org/fixthemap"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report a map issue
+          </a>
+        </p>
+      ) : null}
+    </section>
   );
 }

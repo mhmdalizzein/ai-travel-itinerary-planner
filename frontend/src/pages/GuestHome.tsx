@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isDemo } from '../config';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
@@ -19,7 +20,7 @@ function ExampleCard() {
   return (
     <section className="home-example" aria-label="Rome sample itinerary">
       <div className="example-heading">
-        <p className="eyebrow">SAMPLE ITINERARY</p>
+        <p className="example-label">Rome example</p>
         <span>
           {days.length} days · {details.traveler_count} traveler
         </span>
@@ -29,22 +30,8 @@ function ExampleCard() {
           <p>
             {new Intl.DisplayNames(['en'], { type: 'region' }).of(details.destination.country_code)}
           </p>
-          <h2>A few days in {details.destination.city_name}.</h2>
+          <h2>{details.destination.city_name}</h2>
         </div>
-        <svg width="66" height="52" viewBox="0 0 66 52" fill="none" aria-hidden="true">
-          <path
-            d="M5 46h56M10 46V23l46-9v32M10 23l46 3M10 33l46 3M10 14l46-9v9"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M17 46v-5a3 3 0 0 1 6 0v5m6 0v-4a3 3 0 0 1 6 0v4m6 0v-3a3 3 0 0 1 6 0v3M17 30v-3m12 5v-4m12 6v-4m6 5v-4M17 20v-4m12 2v-4m12 2v-4m6 3v-4"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-        </svg>
       </div>
       <div className="example-days" role="group" aria-label="Days of the sample itinerary">
         {days.map((item, number) => (
@@ -87,9 +74,7 @@ function ExampleCard() {
           aria-label="Sample trip estimate against its budget"
         />
       </div>
-      <p className="example-caption">
-        Illustrative stops and costs. Open the example to explore and edit it.
-      </p>
+      <p className="example-caption">Illustrative costs. Every stop can be edited.</p>
     </section>
   );
 }
@@ -101,33 +86,35 @@ export function GuestHome() {
     <>
       <section className="hero guest-hero">
         <div className="hero-copy">
-          <p className="eyebrow">A PLACE FOR YOUR TRAVEL PLANS</p>
-          <h1>
-            Your next trip,
-            <br />
-            one day at a time.
-          </h1>
-          <p className="intro">
-            Bring your places, plans, and budget together.
-            <br className="desktop-break" /> Leave a little room for the unexpected.
-          </p>
+          <h1>Plan your next trip.</h1>
+          <p className="intro">Keep your places, daily schedule and budget together.</p>
           <p className="hero-detail">
-            Start with a city and your dates, or explore a sample trip to see how the days fit
-            together.
+            Choose a city and dates to start, or explore the Rome example to see the planner in use.
           </p>
           <div className="hero-actions">
-            <Link className="button" to="/start?goal=details">
+            <Link
+              className="button"
+              to={isDemo ? '/start?goal=new' : user ? '/trips/new' : '/login'}
+            >
               Start planning <Arrow />
             </Link>
-            <Link className="text-link" to="/start?goal=example">
-              Explore the Rome example <span aria-hidden="true">↗</span>
-            </Link>
+            {isDemo ? (
+              <Link className="text-link" to="/start?goal=example">
+                Explore the Rome example <span aria-hidden="true">↗</span>
+              </Link>
+            ) : null}
           </div>
-          <p className="quiet-note">Continue as a guest. No account needed.</p>
+          <p className="quiet-note">
+            {isDemo
+              ? 'No account needed. Saved trips stay in this browser.'
+              : 'Sign in to keep your trip details together.'}
+          </p>
           {user ? (
             <Link
               className="home-return text-link"
-              to={plan ? '/itinerary' : saved.length ? '/my-trips' : '/workspace'}
+              to={
+                isDemo && plan ? '/itinerary' : isDemo && saved.length ? '/my-trips' : '/workspace'
+              }
             >
               {plan
                 ? 'Return to your open itinerary'
@@ -147,33 +134,26 @@ export function GuestHome() {
         aria-labelledby="approach-title"
       >
         <div className="home-approach-heading">
-          <p className="eyebrow">FROM AN IDEA TO A FEW GOOD DAYS</p>
-          <h2 id="approach-title">Give your trip a shape.</h2>
-          <p>A plan you can read, adjust, and come back to.</p>
+          <h2 id="approach-title">How it works</h2>
+          <p>From the trip outline to a day-by-day itinerary.</p>
         </div>
         <ol>
           <li>
             <span className="step-number">01</span>
-            <h3>Start with your essentials</h3>
+            <h3>Choose your trip</h3>
             <p>
               Choose a city, dates, interests, and a budget. Keep your trip details in one place.
             </p>
           </li>
           <li>
             <span className="step-number">02</span>
-            <h3>See how each day fits</h3>
-            <p>
-              Explore the Rome sample, follow its daily schedule, and see where the estimated costs
-              go.
-            </p>
+            <h3>Plan the days</h3>
+            <p>Add places and times to each day, then check the schedule and map.</p>
           </li>
           <li>
             <span className="step-number">03</span>
-            <h3>Make it your own</h3>
-            <p>
-              Move a stop, take a break, or change an activity. Save a copy in this browser for
-              later.
-            </p>
+            <h3>Save and return</h3>
+            <p>Save a copy in this browser, or download a backup to keep elsewhere.</p>
           </li>
         </ol>
       </section>

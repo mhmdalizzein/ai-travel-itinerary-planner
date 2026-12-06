@@ -2,14 +2,13 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function enter(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('link', { name: 'Guest access', exact: true }).click();
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your travel workspace.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
 }
 async function example(page: Page) {
-  await enter(page);
-  await page.getByRole('button', { name: 'Explore the Rome example', exact: true }).click();
-  await page.getByRole('link', { name: 'Preview this itinerary', exact: true }).click();
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
 }
 async function editDay(page: Page) {
@@ -47,6 +46,7 @@ test('complete storyboard: 165 → 162, category totals, save, reload, and reope
   await page.getByRole('button', { name: 'Replace with coffee', exact: true }).click();
   await page.getByRole('button', { name: 'Add Largo Argentina exterior', exact: true }).click();
   await page.getByRole('button', { name: 'Remove Evening walk', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove activity', exact: true }).click();
   await expect(page.getByTestId('edit-day-total')).toContainText(/EUR\s+52\.00/);
   await expect(page.locator('.edit-list > li')).toHaveCount(4);
   await page.screenshot({ path: 'test-results/frontend-previews/edit.png', fullPage: true });
@@ -85,7 +85,7 @@ test('custom activity, unknown price, overlap rejection, and map fallback', asyn
   await page.getByLabel('Activity name', { exact: true }).fill('Quiet break');
   await page.getByLabel('Start time', { exact: true }).fill('09:30');
   await page.getByLabel('End time', { exact: true }).fill('10:00');
-  await page.getByLabel('Activity or food estimate', { exact: true }).fill('');
+  await page.getByLabel('Activity estimate', { exact: true }).fill('');
   await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('overlaps');
   await expect(page.locator('.edit-list > li')).toHaveCount(4);
@@ -106,7 +106,9 @@ test('custom activity, unknown price, overlap rejection, and map fallback', asyn
   await expect(
     page.getByRole('heading', { name: 'The map isn’t available just now.' }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /Quiet break/ })).toBeVisible();
+  await expect(
+    page.locator('.schedule-list').getByRole('button', { name: /Quiet break/ }),
+  ).toBeVisible();
 });
 
 test('reordering adjusts times and removing the last stop is rejected', async ({ page }) => {
@@ -115,10 +117,12 @@ test('reordering adjusts times and removing the last stop is rejected', async ({
   await page.getByRole('button', { name: 'Move Lunch earlier', exact: true }).click();
   await expect(page.locator('.edit-list > li').first()).toContainText('Lunch');
   await expect(page.getByRole('status').filter({ hasText: 'Stops reordered.' })).toBeVisible();
-  for (const name of ['Museum visit', 'Gelato break', 'Evening walk'])
+  for (const name of ['Museum visit', 'Gelato break', 'Evening walk']) {
     await page.getByRole('button', { name: `Remove ${name}`, exact: true }).click();
+    await page.getByRole('button', { name: 'Remove activity', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Remove Lunch', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText('Keep at least one activity in each day.');
+  await expect(page.getByRole('alert')).toContainText('Keep at least one activity in each day.');
   await expect(page.locator('.edit-list > li')).toHaveCount(1);
 });
 
@@ -126,36 +130,39 @@ test('generation retry preserves the reviewed trip and stays a labeled example',
   page,
 }) => {
   await enter(page);
-  await page.getByRole('button', { name: 'Explore the Rome example' }).click();
-  await page.getByText('Presentation options', { exact: true }).click();
-  await page.getByRole('link', { name: 'Preview the retry screen' }).click();
+  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
+  await page.getByRole('button', { name: 'Use the Rome example' }).click();
+  await page.getByRole('button', { name: 'Review trip details' }).click();
+  await page.evaluate(() => {
+    location.hash = '/generating?example=error';
+  });
   await expect(page.getByRole('alert')).toContainText('Your trip details are still here.');
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
   await expect(page.locator('.demo-banner')).toHaveCount(0);
-  await expect(page.locator('.planner-heading')).toContainText('SAMPLE ITINERARY');
+  await expect(page.locator('.planner-heading')).toContainText('Example itinerary');
 });
 
 test('a different destination is never presented as a generated Rome itinerary', async ({
   page,
 }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Enter trip details', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
   await page.getByRole('button', { name: 'Review trip details' }).click();
-  await expect(page.getByRole('heading', { name: 'A little closer to Paris.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Review trip details' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Three days in Rome' })).toBeVisible();
   await expect(page.getByText('of EUR', { exact: false })).toContainText('200.00');
 });
 
 test('validation links work with static hash routing and focus their fields', async ({ page }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Enter trip details' }).click();
+  await page.getByRole('link', { name: 'Plan a trip' }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await page.getByRole('link', { name: 'Choose a city from the list.', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeFocused();
@@ -181,8 +188,8 @@ test('saved-trip removal is confirmed and browser storage errors preserve the dr
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
   // A reload restores native browser storage. Open a fresh example and save it.
   await page.reload();
-  await page.getByRole('button', { name: 'Explore the Rome example' }).click();
-  await page.getByRole('link', { name: 'Preview this itinerary' }).click();
+  // The working itinerary is restored after refresh.
+
   await expect(page.getByTestId('itinerary-total')).toBeVisible();
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
   await page
@@ -194,9 +201,7 @@ test('saved-trip removal is confirmed and browser storage errors preserve the dr
   await expect(page.getByRole('button', { name: 'Open trip' })).toBeVisible();
   await page.getByRole('button', { name: 'Remove saved copy' }).click();
   await page.getByRole('button', { name: 'Yes, remove trip', exact: true }).click();
-  await expect(
-    page.getByRole('heading', { name: 'A little room for your next trip.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No saved trips yet' })).toBeVisible();
 });
 
 test('corrupted saved data cannot crash the saved-trips page', async ({ page }) => {
@@ -214,9 +219,7 @@ test('corrupted saved data cannot crash the saved-trips page', async ({ page }) 
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'My trips', exact: true })
     .click();
-  await expect(
-    page.getByRole('heading', { name: 'A little room for your next trip.' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No saved trips yet' })).toBeVisible();
 });
 
 test('mobile pages and editing fit narrow viewports', async ({ page }) => {
@@ -244,7 +247,8 @@ test('changing the day closes the previous activity editor', async ({ page }) =>
   });
   await page.getByRole('button', { name: 'Edit Gallery visit', exact: true }).click();
   await expect(page.getByLabel('Activity name')).toHaveValue('Gallery visit');
-  await page.getByRole('link', { name: 'Edit Day 1', exact: false }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: /^Day 1/ }).click();
   await expect(page.getByRole('heading', { name: 'Ancient Rome', exact: true })).toBeVisible();
   await expect(page.getByLabel('Activity name')).toHaveCount(0);
   await expect(page.locator('.edit-list > li')).toHaveCount(4);

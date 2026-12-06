@@ -18,7 +18,7 @@ function Brand() {
         <path d="M9 2v23M18 5v23" stroke="currentColor" strokeWidth="1.5" />
       </svg>
       <span>
-        Itinerary<span className="brand-caption">A little room to wander.</span>
+        Itinerary<span className="brand-caption">Travel planner</span>
       </span>
     </Link>
   );
@@ -39,6 +39,8 @@ export function RouteFocus() {
       '/itinerary': 'Your itinerary',
       '/budget': 'Budget estimate',
       '/my-trips': 'My trips',
+      '/account': isDemo ? 'Browser storage' : 'Account',
+      '/help': 'Help',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
     document.getElementById('main-content')?.focus();
@@ -90,9 +92,15 @@ export function Header() {
               Workspace
             </NavLink>
           ) : null}
-          <NavLink className="nav-link sign-in-link" to="/login">
-            Sign in <Arrow />
-          </NavLink>
+          {ready && user ? (
+            <NavLink className="nav-link" to="/account">
+              Browser storage
+            </NavLink>
+          ) : (
+            <NavLink className="nav-link" to="/login">
+              Guest access
+            </NavLink>
+          )}
         </nav>
       </header>
     );
@@ -100,6 +108,11 @@ export function Header() {
     <header className="site-header">
       <Brand />
       <nav aria-label="Main navigation">
+        {ready && user ? (
+          <Link className="nav-link" to="/account">
+            Account
+          </Link>
+        ) : null}
         {ready && user ? (
           <Link className="nav-link" to="/workspace">
             Your workspace <Arrow />
@@ -119,7 +132,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   if (!ready)
     return (
       <div className="page-message" role="status">
-        Opening your space…
+        Loading…
       </div>
     );
   if (error)

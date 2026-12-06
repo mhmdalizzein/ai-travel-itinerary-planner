@@ -1,109 +1,81 @@
 # AI Travel Itinerary Planner
 
-A travel planner built around a city, a few dates, and the things you enjoy.
+A travel planner for organizing a city's daily schedule and estimated costs.
 
-This repository is the home for the **full project**. The current milestone is a working **frontend**, with source under `frontend/` and browser-local sample itinerary flows. Backend and database integration will be added here in later milestones.
+**[Open the website](https://mhmdalizzein.github.io/ai-travel-itinerary-planner/)** · [Frontend completion report](docs/frontend-completion-report.md) · [Architecture](docs/architecture.md)
 
-**Website:** [mhmdalizzein.github.io/ai-travel-itinerary-planner](https://mhmdalizzein.github.io/ai-travel-itinerary-planner/)
+This is the repository for the full project. The current release completes its frontend milestone. PHP/MySQL integration, online accounts, AI generation and cloud saves belong to later backend work in this same repository.
 
-## Try the walkthrough
+## What you can do
 
-1. Choose **Explore the Rome example** on the homepage. Guest access opens automatically; no account or personal details are needed.
-2. Alternatively, **Start planning** opens a blank trip-details form directly. **Sign in → Continue as guest** opens your travel workspace.
-3. Review the trip details and choose **Preview this itinerary**.
-4. Open Day 1 and choose **Edit this day**.
-5. Replace gelato with coffee, add the Largo Argentina exterior visit, and remove the evening walk.
-6. Open **Budget estimate**, save the trip, and reopen it from **My trips**.
+- Start a trip for any city in the catalog, with 1–30 inclusive days, one traveler, interests and a budget.
+- Review the details, then create editable days. Unfinished trips can be saved as drafts.
+- Add, edit, remove, reorder and rename activities and days. Schedule checks prevent overlaps and insufficient known travel gaps. Undo restores the latest day change.
+- Open a real map on demand, select numbered stops and follow the matching schedule. Places without coordinates remain in the schedule.
+- Review derived day, category and trip costs; edit the budget; distinguish unknown estimates from free activities; inspect every cost row.
+- Save, find, sort, reopen and remove browser copies. Download an itinerary as text or back up and restore saved trips as JSON.
+- Resume work after refresh in the same tab. Confirmation protects work before replacement or clearing; version checks protect against overwriting another tab's newer saved copy.
 
-The example follows the approved storyboard: Rome, 12–14 April 2027, one traveler, and a EUR 200 budget. The initial estimate is **EUR 165**. The edits bring it to **EUR 162**, leaving **EUR 38**. Edited category totals are activities EUR 62, food EUR 85, local travel EUR 15.
+Guest access needs no name, email or password. The interface has no invented traveler profile or global preview banner. Example labels appear beside the Rome example, where they explain the source of the content.
 
-![Homepage with interactive sample itinerary](docs/images/home.png)
+![Itinerary overview](docs/images/itinerary.png)
 
-## Current focus: Part 2 — Trip creation
+## Try it
 
-Frontend improvements are delivered in focused parts. **Parts 1 and 2 are implemented:** homepage/navigation/guest entry, followed by trip creation and review. The homepage, form, review, and itinerary use the project's shared data and validation rules.
+Choose **Start planning** for a new itinerary, or **Explore the Rome example** to open the working example directly.
 
-The trip form now has a live outline, a compact mobile summary, currency-specific guidance, calendar limits, and a rounded daily spending guide. The review links back to individual fields without losing the rest of the draft. Replacing details with the Rome example, clearing details, and replacing an open unsaved itinerary require confirmation.
+The approved example is Rome, 12–14 April 2027, one traveler, EUR 200 budget. Its initial estimate is **EUR 165**. On Day 1, replace gelato with coffee, add the Largo Argentina exterior visit, then confirm removal of the evening walk. The estimate becomes **EUR 162**, leaving **EUR 38**. Activities total EUR 62, food EUR 85 and local travel EUR 15. Every view derives these amounts from the same activity cost rows.
 
-Guest mode needs no name, email, or password, and there is no top preview banner. Account sign-in is clearly marked as unavailable in this static milestone. The itinerary, daily plan, editing, budget, and saved-trip screens remain available; their focused design passes are later parts. See the [Part 2 report](docs/part-2-report.md) and [frontend roadmap](docs/frontend-roadmap.md).
+![Budget on a phone](docs/images/budget-mobile.png)
 
-![Trip creation with its live outline](docs/images/trip-details-desktop.png)
+## Storage and service boundaries
 
-## Current pages
+Working details and the open itinerary use this tab's session storage. Saved copies use local storage in this browser, on this device. Leaving guest mode clears working details and retains saved copies. Clearing browser data removes those saved copies; download a backup to keep them elsewhere. Anyone using the same browser can open them. Storage failures preserve the open work and show a recovery message.
 
-- Home
-- Guest access from the sign-in/account routes
-- Guest workspace
-- Trip details and validation
-- Trip review
-- Loading and retry states
-- Itinerary overview
-- Daily schedule and interactive map sketch
-- Activity editing: add, remove, replace, reorder, and change estimates
-- Budget summary with category/day totals and unknown-price handling
-- Saved trips: save, reopen, and remove local copies
+New custom trips start with empty days. The frontend does **not** generate places using AI, book activities, convert currencies or save to a server. The Rome example uses illustrative prices, timings and locations. Check current opening hours, prices, access and travel times before travelling.
 
-The interface uses a neutral palette, system fonts, and plain CSS. It adapts to desktop and mobile widths, and uses native labels, buttons, checkboxes, and visible keyboard focus.
+The optional map uses Leaflet and OpenStreetMap tiles, with visible attribution. Its connecting line shows stop order, not navigation directions. It needs a network connection after choosing **Show map**. The schedule remains usable if the map fails. See [map credits](frontend/public/licenses/leaflet.txt) and the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
 
-## What the preview does
+## Pages
 
-This is frontend work for review. **No PHP, database, AI service, or Maps service is required to run it.** Sample prices, timings, and coordinates are illustrative. The map is a schematic, not live navigation. Opening hours, availability, and booking prices are unverified.
-
-Guest access is browser-local. The public frontend does not present working account forms, collect credentials, or claim server authentication. **Continue as guest** opens the workspace without inventing a traveler identity.
-
-Saved trips use this browser's guest local storage. Anyone using the same browser on this device can reopen them; they are not private server records. Leaving guest mode keeps saved copies and clears unsaved work after a confirmation. Clearing browser data removes saved copies. Unsaved plans are held in memory and can be lost on refresh; save a local copy before reloading. If storage is blocked, exploration still works and a failed save preserves the open plan. An unknown price remains separate from the known subtotal, while 0 means a component is known to be free.
-
-The preview itinerary is the three-day Rome example in EUR. Other valid trip details can be reviewed, but choosing **Explore the Rome example** switches explicitly to that sample rather than pretending to generate a different destination or convert currencies.
+Home, guest access, workspace, trip details, review, preparation/retry, itinerary overview, daily schedule/map, day editing and activity dialog, budget/ledger, saved trips, browser storage/backups, help, and missing-page states. Account forms are retained behind the live API transport for later integration; the public release offers guest access and explains account availability.
 
 ## Run locally
 
-Use Node 22.12+ (Node 24 tested) and npm.
+Use Node 22.12+ and npm (Node 24 is used in CI).
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the printed localhost address. No API key is needed. To build the same static preview used by GitHub Pages:
-
-```bash
-npm run build
-npm run preview
-```
-
-From the `frontend/` directory, `npm run dev` and `npm run build` also launch/build the standalone demo.
-
-## Checks
+To check and build:
 
 ```bash
 npm run typecheck
 npm run format:check
 npx playwright install chromium
 npm test
+npm run build
+npm run preview
 ```
 
-If Chrome is already installed on Windows, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test` to use it instead of downloading Chromium.
+On Windows with Chrome installed, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test`.
 
-The 33 checks cover seven guest/homepage journeys, nine trip-creation journeys, ten itinerary journeys, and seven model checks. They include exact budget values and daily rounding, edit-link focus, leap years and date limits, yen and zero budgets, draft protection, the storyboard totals, loading/retry, storage failures, save/reload/reopen, static hash routing, keyboard interactions, and layouts from 320px to 1440px. They start only a frontend server. There is no backend dependency in this repository's test setup.
+The standalone suite contains **51 checks**, including accessibility scans of 14 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
 
-## Structure and future integration
+## Repository structure
 
 ```text
-ai-travel-itinerary-planner/
-├── frontend/
-│   ├── src/pages/       Screens and user journeys
-│   ├── src/planner/     Typed itinerary model, calculations, and browser storage
-│   ├── src/demo/        Labeled sample data and the frontend demo adapter
-│   └── src/api.ts       API boundary for later backend integration
-├── tests/frontend/     Browser journeys and model checks
-├── docs/               Screenshots and architecture notes
-└── .github/workflows/  Frontend checks and GitHub Pages deployment
+frontend/src/pages/        Screens and user journeys
+frontend/src/planner/      Shared plan, costs, storage and map components
+frontend/src/demo/         Catalog and labeled Rome fixture
+frontend/src/api.ts        Demo/live transport boundary
+tests/frontend/           Browser and model checks
+docs/                     Reports, architecture and screenshots
+.github/workflows/        Checks, build and GitHub Pages deployment
 ```
 
-The later backend belongs in `backend/` and its schema/migrations in `database/` within **this same repository**. Those folders are not published placeholders in this milestone. The model retains the project's destination, trip-day, activity, cost-category, interest, and currency concepts so those pieces can connect later.
+The later backend belongs in `backend/` and migrations in `database/` here. Browser guest IDs and fixture place IDs must never be trusted as authenticated server IDs. The existing destination/day/activity/place/cost/interest/currency relationships are retained; no separate balance model or alternate database is introduced.
 
-The demo adapter is enabled by the tracked `frontend/.env.demo`, which contains only a public mode flag. The API client retains a live transport for later integration, but the public frontend does not call it. Switch and verify that transport only when actual backend endpoints are available. The guest storage namespace and sample place identifiers must never be used as server authorization or trusted database IDs.
-
-## Deployment
-
-The GitHub Actions workflow uses the named Ubuntu 24.04 runner, runs frontend checks and browser tests, builds with `/ai-travel-itinerary-planner/` as the Vite base path, and deploys `frontend/dist` to GitHub Pages. Browser installation and jobs have bounded durations. Hash routing keeps nested screens and refreshes compatible with static hosting. No backend code or credentials are deployed.
+GitHub Actions checks the frontend, builds with `/ai-travel-itinerary-planner/` as the asset base, then deploys `frontend/dist`. Hash routing supports nested screens and refreshes on static hosting. No backend files or private credentials are published.

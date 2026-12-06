@@ -46,6 +46,7 @@ export function createRomePlan(details = romeDetails()): Plan {
   });
   return {
     id: `demo-${crypto.randomUUID()}`,
+    source: 'sample',
     title: 'Three days in Rome',
     details: structuredClone(details),
     days: copy,

@@ -1,6 +1,6 @@
 import { ApiError, type Session, type User } from '../api';
 import { normalizeBudget, validateTrip, type Catalog, type TripInput } from '../trips';
-import { savedPlans, writeSavedPlans } from '../planner/storage';
+import { clearGuestWork, savedPlans, writeSavedPlans } from '../planner/storage';
 import rawCatalog from './catalog.json';
 
 const catalog = rawCatalog as Catalog;
@@ -56,6 +56,7 @@ export async function demoRequest<T>(
     }
     result = session();
   } else if (path === '/auth/logout') {
+    clearGuestWork();
     memory = null;
     try {
       sessionStorage.removeItem(key);

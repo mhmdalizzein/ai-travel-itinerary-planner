@@ -1,44 +1,43 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { Arrow } from '../components/Arrow';
-
 export function GuestAccess() {
   const { user } = useAuth();
   return (
-    <section className="auth-layout guest-access">
-      <div className="auth-aside">
-        <p className="eyebrow">COME IN. LOOK AROUND.</p>
-        <h1>
-          A trip can start <br />
-          without an account.
-        </h1>
-        <p>Explore a sample itinerary, make it your own, and keep a copy in this browser.</p>
-        <div className="aside-rule" />
-        <span className="aside-note">There’s no need to introduce yourself.</span>
-      </div>
-      <div className="auth-card">
-        <p className="eyebrow">GUEST ACCESS</p>
-        <h2>Make yourself at home.</h2>
-        <p className="form-intro">
-          Account sign-in isn’t available yet. You can use the current planner as a guest without an
-          email or password.
+    <section className="guest-entry-page">
+      <div>
+        <h1>Continue without an account</h1>
+        <p>
+          Plan a trip, edit the days and save a copy in this browser. No email or password is
+          needed.
         </p>
-        <Link className="button full-width" to="/start?goal=workspace">
-          Continue as guest <Arrow />
+        <Link className="button" to="/start?goal=workspace">
+          Continue as guest <span aria-hidden="true">→</span>
         </Link>
-        <p className="guest-storage-note">
-          Saved trips stay in this browser, on this device. Clearing browser data removes them.
-        </p>
         {user ? (
-          <Link className="text-link" to="/workspace">
-            Back to your workspace
+          <Link className="text-link" to="/itinerary">
+            Return to your work
           </Link>
         ) : (
           <Link className="text-link" to="/">
-            Back to the start
+            Back to home
           </Link>
         )}
       </div>
+      <aside>
+        <h2>What happens to your trips?</h2>
+        <ul>
+          <li>Your working details are kept in this tab, including when you refresh.</li>
+          <li>Saved copies stay on this device after you leave guest mode.</li>
+          <li>You can download a backup to move saved trips to another browser.</li>
+        </ul>
+        <p>
+          Online accounts and cloud saves need the later backend connection. Guest access includes
+          the current planning features.
+        </p>
+        <Link className="text-link" to="/help">
+          More about guest access
+        </Link>
+      </aside>
     </section>
   );
 }
