@@ -8,6 +8,7 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main navigatio
 async function start(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeVisible();
 }
 async function fill(page: Page) {

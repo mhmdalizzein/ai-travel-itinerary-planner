@@ -30,6 +30,7 @@ export function RouteFocus() {
     const titles: Record<string, string> = {
       '/': 'Travel planner',
       '/login': 'Sign in',
+      '/guest': 'Guest access',
       '/register': 'Create an account',
       '/start': 'Guest access',
       '/workspace': 'Your workspace',
@@ -84,7 +85,7 @@ export function Header() {
               Itinerary
             </NavLink>
           ) : null}
-          <NavLink className="nav-link" to={user ? '/my-trips' : '/start?goal=trips'}>
+          <NavLink className="nav-link" to={user ? '/my-trips' : '/login?next=trips'}>
             My trips
           </NavLink>
           {user ? (
@@ -96,11 +97,15 @@ export function Header() {
             <NavLink className="nav-link" to="/account">
               Browser storage
             </NavLink>
-          ) : (
-            <NavLink className="nav-link" to="/login">
-              Guest access
+          ) : null}
+          <NavLink className="nav-link" to="/login">
+            Sign in
+          </NavLink>
+          {!user ? (
+            <NavLink className="button secondary header-account-link" to="/register">
+              Create account
             </NavLink>
-          )}
+          ) : null}
         </nav>
       </header>
     );

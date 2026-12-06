@@ -41,6 +41,16 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/help" element={<Help />} />
+          {isDemo ? (
+            <Route
+              path="/guest"
+              element={
+                <SessionGate>
+                  <GuestAccess />
+                </SessionGate>
+              }
+            />
+          ) : null}
           <Route
             path="/account"
             element={<SessionGate>{isDemo ? <BrowserStorage /> : <Account />}</SessionGate>}
@@ -49,7 +59,7 @@ export default function App() {
             path="/login"
             element={
               <SessionGate>
-                {isDemo ? <GuestAccess /> : <AuthPage key="login" mode="login" />}
+                <AuthPage key="login" mode="login" />
               </SessionGate>
             }
           />
@@ -57,7 +67,7 @@ export default function App() {
             path="/register"
             element={
               <SessionGate>
-                {isDemo ? <GuestAccess /> : <AuthPage key="register" mode="register" />}
+                <AuthPage key="register" mode="register" />
               </SessionGate>
             }
           />

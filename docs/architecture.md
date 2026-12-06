@@ -55,3 +55,7 @@ The frontend uses Leaflet 1.9.4 and OpenStreetMap tiles, visible attribution, no
 The original PHP/MySQL account and trip-detail validation work remains in the full local project and is regression tested separately. It is not deployed to GitHub Pages. Online account transport, real OpenAI generation, verified places/routing and transactional cloud persistence are later backend missions.
 
 Future endpoints must validate details again, derive ownership from the authenticated session, resolve external places to trusted records, preserve drafts on errors, validate generated schedules/costs, enforce complete saved days and protect updates with server versions. The frontend does not pretend those services exist.
+
+## Account entry
+
+Home, sign-in and registration retain an allowlisted local destination (`details`, `example`, `trips`, `account`, or `workspace`). Anonymous visitors choose sign-in, account creation or guest access before opening those tasks. Existing guests can open the account screens without discarding their working itinerary or raw trip details. `account-entry.ts` rejects external and unknown redirects. See [the account-entry correction](account-entry-fix.md).

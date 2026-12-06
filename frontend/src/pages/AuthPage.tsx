@@ -1,12 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
+import { isDemo } from '../config';
+import { accountEntry } from '../account-entry';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { user, submit } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const entry = accountEntry(params);
   const register = mode === 'register';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -16,7 +20,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const feedback = useRef<HTMLDivElement>(null);
-  if (user) return <Navigate to="/workspace" replace />;
+  if (user && user.kind !== 'guest') return <Navigate to={entry.destination} replace />;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +50,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     try {
       await submit(mode, { full_name: name.trim(), email: email.trim(), password });
       setPassword('');
-      navigate('/workspace', { replace: true });
+      navigate(entry.destination, { replace: true });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Please try again.');
       setErrors(e instanceof ApiError ? e.fields : {});
@@ -67,6 +71,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             ? 'Keep your trip details with your account.'
             : 'Use your email and password to return to your workspace.'}
         </p>
+        {isDemo ? (
+          <div className="account-availability">
+            <h2>Account availability</h2>
+            <p>
+              Online sign-in and account creation are not available on this site yet. Continue as a
+              guest to plan and save trips in this browser.
+            </p>
+          </div>
+        ) : null}
       </aside>
       <div className="auth-card">
         <h2>{register ? 'Your details' : 'Account details'}</h2>
@@ -179,10 +192,19 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </form>
         <p className="switch-form">
           {register ? 'Already have an account?' : 'New here?'}{' '}
-          <Link to={register ? '/login' : '/register'}>
+          <Link to={`${register ? '/login' : '/register'}${entry.query}`}>
             {register ? 'Sign in' : 'Create an account'}
           </Link>
         </p>
+        {isDemo ? (
+          <div className="auth-guest-choice">
+            <p>Continue without an account</p>
+            <Link className="button secondary full-width" to={entry.guestPath}>
+              Continue as guest <Arrow />
+            </Link>
+            <small>No email or password needed. Saved trips stay in this browser.</small>
+          </div>
+        ) : null}
       </div>
     </section>
   );

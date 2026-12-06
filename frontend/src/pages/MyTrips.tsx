@@ -23,7 +23,7 @@ export function MyTrips() {
     [search, setSearch] = useState(''),
     [sort, setSort] = useState('recent'),
     [notice, setNotice] = useState('');
-  if (!user) return <Navigate to="/start?goal=trips" replace />;
+  if (!user) return <Navigate to="/login?next=trips" replace />;
   const query = search.trim().toLocaleLowerCase();
   const filtered = saved
     .filter((p) =>

@@ -94,19 +94,27 @@ export function GuestHome() {
           <div className="hero-actions">
             <Link
               className="button"
-              to={isDemo ? '/start?goal=new' : user ? '/trips/new' : '/login'}
+              to={
+                isDemo
+                  ? user
+                    ? '/start?goal=new'
+                    : '/login?next=details'
+                  : user
+                    ? '/trips/new'
+                    : '/login'
+              }
             >
               Start planning <Arrow />
             </Link>
             {isDemo ? (
-              <Link className="text-link" to="/start?goal=example">
+              <Link className="text-link" to={user ? '/start?goal=example' : '/login?next=example'}>
                 Explore the Rome example <span aria-hidden="true">↗</span>
               </Link>
             ) : null}
           </div>
           <p className="quiet-note">
             {isDemo
-              ? 'No account needed. Saved trips stay in this browser.'
+              ? 'Sign in, create an account, or choose guest mode to continue.'
               : 'Sign in to keep your trip details together.'}
           </p>
           {user ? (

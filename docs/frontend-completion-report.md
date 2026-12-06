@@ -39,3 +39,7 @@ Browser verification uses Chrome/Chromium with emulated screen sizes. It does no
 ## Publication verification
 
 The complete release passed [GitHub Actions](https://github.com/mhmdalizzein/ai-travel-itinerary-planner/actions) and deployed to GitHub Pages. The public URL passed the same production journey: separate Paris and Rome plans, accurate estimates, editing, saving/reopening, refresh, backup download and 320/375px layouts. No page errors, failed requests, HTTP errors or unintended API calls were observed. A visible browser check confirmed real OpenStreetMap tiles; it also caught a Leaflet stylesheet override affecting pin-number centering, which was corrected and given a focused regression assertion.
+
+## Account-entry correction
+
+The later [account-entry revision](account-entry-fix.md) restores visible Sign in and Create account screens, makes guest access an explicit choice and provides a clearly named local project folder. The current standalone suite contains 55 checks; the counts above record the original completion release.

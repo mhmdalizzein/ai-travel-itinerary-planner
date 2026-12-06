@@ -18,7 +18,7 @@ export function GuestWorkspace() {
     [pending, setPending] = useState<'leave' | 'close' | 'details' | null>(null),
     [busy, setBusy] = useState(false);
   const focus = useRef<HTMLParagraphElement>(null);
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   const hasDetails = !!(
       input.destination_id ||
       input.start_date ||

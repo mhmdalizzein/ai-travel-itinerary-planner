@@ -119,7 +119,7 @@ export function Help() {
             : 'Use your email and password to sign in. If you do not have an account, use Create an account on the sign-in page.'}
         </p>
         <Link className="text-link" to="/login">
-          {isDemo ? 'Guest access' : 'Sign in'} →
+          Sign in or choose guest mode →
         </Link>
       </section>
     </article>

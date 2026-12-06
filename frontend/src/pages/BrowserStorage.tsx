@@ -16,7 +16,7 @@ export function BrowserStorage() {
     [pending, setPending] = useState<'remove' | 'repair' | 'leave' | null>(null);
   const fileInput = useRef<HTMLInputElement>(null),
     feedback = useRef<HTMLDivElement>(null);
-  if (!user) return <Navigate to="/start?goal=account" replace />;
+  if (!user) return <Navigate to="/login?next=account" replace />;
   function fail(e: unknown) {
     setError(e instanceof Error ? e.message : 'The action could not be completed.');
     setStatus('');

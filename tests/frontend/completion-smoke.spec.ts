@@ -4,6 +4,7 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
 }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
@@ -38,6 +39,7 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
 test('the Rome edit still updates every cost view after confirmation', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
   await page.locator('.day-card').first().click();
   await page.getByRole('link', { name: 'Edit this day', exact: true }).click();

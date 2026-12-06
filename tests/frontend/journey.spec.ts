@@ -2,13 +2,14 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function enter(page: Page) {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Guest access', exact: true }).click();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
 }
 async function example(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
 }
 async function editDay(page: Page) {

@@ -46,7 +46,12 @@ export async function demoRequest<T>(
   const body = (options.body ?? {}) as Record<string, unknown>;
   let result: unknown;
   if (path === '/session') result = session();
-  else if (path === '/auth/guest') {
+  else if (path === '/auth/login' || path === '/auth/register') {
+    throw new ApiError(
+      'Online sign-in and account creation are not available on this site yet. Continue as a guest to use the planner.',
+      503,
+    );
+  } else if (path === '/auth/guest') {
     migrateSavedTrips();
     memory = guest;
     try {

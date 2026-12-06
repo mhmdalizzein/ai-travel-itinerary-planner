@@ -121,7 +121,7 @@ export function TripDetails() {
     return () => cancelAnimationFrame(frame);
   }, [catalog, edit]);
 
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login?next=details" replace />;
   const days = dayCount(input.start_date, input.end_date);
   const currency = catalog?.currencies.find((currency) => currency.code === input.currency_code);
   const firstDate = parseDate(input.start_date);

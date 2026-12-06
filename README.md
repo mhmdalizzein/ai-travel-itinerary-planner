@@ -16,13 +16,13 @@ This is the repository for the full project. The current release completes its f
 - Save, find, sort, reopen and remove browser copies. Download an itinerary as text or back up and restore saved trips as JSON.
 - Resume work after refresh in the same tab. Confirmation protects work before replacement or clearing; version checks protect against overwriting another tab's newer saved copy.
 
-Guest access needs no name, email or password. The interface has no invented traveler profile or global preview banner. Example labels appear beside the Rome example, where they explain the source of the content.
+Sign in and Create account are visible entry points. Choosing guest access needs no name, email or password. The interface has no invented traveler profile or global preview banner. Example labels appear beside the Rome example, where they explain the source of the content.
 
 ![Itinerary overview](docs/images/itinerary.png)
 
 ## Try it
 
-Choose **Start planning** for a new itinerary, or **Explore the Rome example** to open the working example directly.
+Choose **Start planning** to open sign-in and account creation. Select **Continue as guest** if you do not want an account. Guest entry continues to your chosen task, including the Rome example, trip details or saved trips.
 
 The approved example is Rome, 12–14 April 2027, one traveler, EUR 200 budget. Its initial estimate is **EUR 165**. On Day 1, replace gelato with coffee, add the Largo Argentina exterior visit, then confirm removal of the evening walk. The estimate becomes **EUR 162**, leaving **EUR 38**. Activities total EUR 62, food EUR 85 and local travel EUR 15. Every view derives these amounts from the same activity cost rows.
 
@@ -38,7 +38,7 @@ The optional map uses Leaflet and OpenStreetMap tiles, with visible attribution.
 
 ## Pages
 
-Home, guest access, workspace, trip details, review, preparation/retry, itinerary overview, daily schedule/map, day editing and activity dialog, budget/ledger, saved trips, browser storage/backups, help, and missing-page states. Account forms are retained behind the live API transport for later integration; the public release offers guest access and explains account availability.
+Home, guest access, workspace, trip details, review, preparation/retry, itinerary overview, daily schedule/map, day editing and activity dialog, budget/ledger, saved trips, browser storage/backups, help, and missing-page states. Sign-in and registration forms are visible from the header. Each includes a separate Continue as guest option. The public static release clearly explains that online account submission needs the server connection; the forms never fabricate a successful login.
 
 ## Run locally
 
@@ -64,7 +64,7 @@ npm run preview
 
 On Windows with Chrome installed, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test`.
 
-The standalone suite contains **51 checks**, including accessibility scans of 14 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
+The standalone suite contains **55 checks**, including accessibility scans of 15 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
 
 ## Repository structure
 

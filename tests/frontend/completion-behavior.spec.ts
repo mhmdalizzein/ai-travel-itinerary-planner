@@ -8,6 +8,7 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navig
 async function example(page: Page) {
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
 }
 async function route(page: Page, path: string) {
@@ -267,7 +268,10 @@ for (const width of [375, 1440]) {
     await page.goto('/');
     await check('home');
     await page.goto('/#/login');
-    await check('guest-access');
+    await check('sign-in');
+    await page.getByRole('link', { name: 'Create an account', exact: true }).click();
+    await check('registration');
+    await page.getByRole('link', { name: 'Sign in', exact: true }).last().click();
     await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
     await check('workspace-empty');
     await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
@@ -314,6 +318,7 @@ test('a thirty-day yen itinerary keeps its budget linked to the reviewed outline
 }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Tokyo, Japan' });
   await page.getByLabel('Start date', { exact: true }).fill('2028-02-10');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-10');
