@@ -1740,3 +1740,9 @@ button.text-link {
     padding-top: 22px;
   }
 }
+/* Leaflet loads after the page stylesheet; retain centered numeric markers. */
+.leaflet-container .trip-marker {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}

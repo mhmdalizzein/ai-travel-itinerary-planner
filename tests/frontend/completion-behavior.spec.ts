@@ -111,6 +111,7 @@ test('map tiles load only on request, markers select stops, and failure has a re
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
   expect(requests).toBeGreaterThan(0);
   await expect(page.locator('.trip-marker')).toHaveCount(4);
+  await expect(page.locator('.trip-marker').first()).toHaveCSS('display', 'grid');
   await page.locator('.trip-marker').nth(1).click();
   await expect(page.locator('.schedule-list li.selected')).toContainText('Lunch');
   await expect(page.locator('.leaflet-control-attribution')).toContainText(

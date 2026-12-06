@@ -35,3 +35,7 @@ Browser verification uses Chrome/Chromium with emulated screen sizes. It does no
 ## Screenshots
 
 [Overview](images/itinerary.png) · [Daily plan](images/daily-plan.png) · [Editing](images/edit-day.png) · [Budget](images/budget.png) · [Saved trips](images/saved-trips.png) · [Workspace](images/workspace.png) · [Browser storage](images/browser-storage.png)
+
+## Publication verification
+
+The complete release passed [GitHub Actions](https://github.com/mhmdalizzein/ai-travel-itinerary-planner/actions) and deployed to GitHub Pages. The public URL passed the same production journey: separate Paris and Rome plans, accurate estimates, editing, saving/reopening, refresh, backup download and 320/375px layouts. No page errors, failed requests, HTTP errors or unintended API calls were observed. A visible browser check confirmed real OpenStreetMap tiles; it also caught a Leaflet stylesheet override affecting pin-number centering, which was corrected and given a focused regression assertion.
