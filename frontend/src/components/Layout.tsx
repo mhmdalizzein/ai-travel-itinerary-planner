@@ -33,6 +33,8 @@ export function RouteFocus() {
       '/guest': 'Guest access',
       '/register': 'Create an account',
       '/start': 'Guest access',
+      '/plan': 'Plan a trip',
+      '/example': 'Rome example',
       '/workspace': 'Your workspace',
       '/trips/new': 'Plan a trip',
       '/trips/review': 'Your trip details',
@@ -85,7 +87,7 @@ export function Header() {
               Itinerary
             </NavLink>
           ) : null}
-          <NavLink className="nav-link" to={user ? '/my-trips' : '/login?next=trips'}>
+          <NavLink className="nav-link" to="/my-trips">
             My trips
           </NavLink>
           {user ? (

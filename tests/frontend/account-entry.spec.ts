@@ -84,3 +84,24 @@ test('account entry accepts only known local destinations', () => {
   expect(accountEntry(new URLSearchParams('next=trips')).destination).toBe('/my-trips');
   expect(accountEntry(new URLSearchParams('next=details')).query).toBe('?next=details');
 });
+
+test('an early homepage click waits for a returning guest session', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('itinerary.guest.session.v1', 'active'));
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/src\/demo\/api\.ts(?:\?|$)/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+    release();
+    await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+    await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toHaveCount(0);
+  } finally {
+    release();
+  }
+});

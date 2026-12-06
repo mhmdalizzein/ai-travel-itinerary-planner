@@ -9,6 +9,7 @@ import { TripReview } from './pages/TripReview';
 import { GuestWorkspace } from './pages/GuestWorkspace';
 import { GuestAccess } from './pages/GuestAccess';
 import { GuestStart } from './pages/GuestStart';
+import { PlannerEntry } from './pages/PlannerEntry';
 import { Generating } from './pages/Generating';
 import { Itinerary } from './pages/Itinerary';
 import { DailyPlan } from './pages/DailyPlan';
@@ -105,6 +106,22 @@ export default function App() {
           />
           {isDemo ? (
             <>
+              <Route
+                path="/plan"
+                element={
+                  <SessionGate>
+                    <PlannerEntry goal="details" />
+                  </SessionGate>
+                }
+              />
+              <Route
+                path="/example"
+                element={
+                  <SessionGate>
+                    <PlannerEntry goal="example" />
+                  </SessionGate>
+                }
+              />
               <Route
                 path="/start"
                 element={

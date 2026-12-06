@@ -64,7 +64,7 @@ npm run preview
 
 On Windows with Chrome installed, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test`.
 
-The standalone suite contains **55 checks**, including accessibility scans of 15 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
+The standalone suite contains **56 checks**, including accessibility scans of 15 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
 
 ## Repository structure
 

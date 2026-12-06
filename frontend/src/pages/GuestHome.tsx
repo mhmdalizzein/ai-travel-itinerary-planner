@@ -92,22 +92,11 @@ export function GuestHome() {
             Choose a city and dates to start, or explore the Rome example to see the planner in use.
           </p>
           <div className="hero-actions">
-            <Link
-              className="button"
-              to={
-                isDemo
-                  ? user
-                    ? '/start?goal=new'
-                    : '/login?next=details'
-                  : user
-                    ? '/trips/new'
-                    : '/login'
-              }
-            >
+            <Link className="button" to={isDemo ? '/plan' : user ? '/trips/new' : '/login'}>
               Start planning <Arrow />
             </Link>
             {isDemo ? (
-              <Link className="text-link" to={user ? '/start?goal=example' : '/login?next=example'}>
+              <Link className="text-link" to="/example">
                 Explore the Rome example <span aria-hidden="true">↗</span>
               </Link>
             ) : null}
