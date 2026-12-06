@@ -129,6 +129,8 @@ test('legacy sample identities are not restored and valid saved trips migrate on
   await page.getByRole('button', { name: 'Yes, remove trip', exact: true }).click();
   await navigation(page).getByRole('link', { name: 'Workspace', exact: true }).click();
   await page.getByRole('button', { name: 'Leave guest mode' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan your next trip.' })).toBeVisible();
+  await expect(page.getByText('Guest mode', { exact: true })).toHaveCount(0);
   await page.reload();
   await navigation(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
