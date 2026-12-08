@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ApiError, request } from '../api';
+import { ApiError } from '../api';
+import bundledCatalog from '../demo/catalog.json';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
 import { detailsInput, romeDetails } from '../demo/rome';
@@ -9,26 +10,19 @@ import { TripOutline } from '../components/TripOutline';
 import { TripSteps } from '../components/TripSteps';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { tripSearchFromState } from '../trip-search';
-import { parseDate } from '../trips';
-import {
-  cityLabel,
-  dayCount,
-  validateTrip,
-  type Catalog,
-  type ReviewedTrip,
-  type TripInput,
-} from '../trips';
+import { parseDate, normalizeBudget } from '../trips';
+import { cityLabel, dayCount, validateTrip, type Catalog, type TripInput } from '../trips';
 
 export function TripDetails() {
-  const { user, post, refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const { input, update, review, reset } = useTripDraft();
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(bundledCatalog);
   const [loadError, setLoadError] = useState('');
   const [catalogStale, setCatalogStale] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
+  const busy = false;
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmExample, setConfirmExample] = useState(false);
   const [notice, setNotice] = useState('');
@@ -37,7 +31,6 @@ export function TripDetails() {
   const keepEditing = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  const submission = useRef<AbortController | null>(null);
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const location = useLocation();
@@ -75,8 +68,7 @@ export function TripDetails() {
   useEffect(() => {
     const controller = new AbortController();
     setLoadError('');
-    setCatalog(null);
-    request<Catalog>('/catalog', { signal: controller.signal })
+    Promise.resolve(bundledCatalog as Catalog)
       .then((next) => {
         if (controller.signal.aborted) return;
         // Reconcile reference IDs only after a usable catalog arrives. An empty
@@ -124,7 +116,6 @@ export function TripDetails() {
       });
     return () => controller.abort();
   }, [user?.user_id, attempt, refresh]);
-  useEffect(() => () => submission.current?.abort(), []);
   useEffect(() => {
     if (confirmClear) keepEditing.current?.focus();
   }, [confirmClear]);
@@ -235,9 +226,9 @@ export function TripDetails() {
     requestAnimationFrame(() => document.getElementById('destination_id')?.focus());
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!catalog || busy) return;
+    if (!catalog) return;
     const invalid = validateTrip(input, catalog);
     setErrors(invalid);
     if (Object.keys(invalid).length) {
@@ -245,37 +236,24 @@ export function TripDetails() {
       requestAnimationFrame(() => feedback.current?.focus());
       return;
     }
-    const controller = new AbortController();
-    submission.current = controller;
-    setBusy(true);
+    setMessage('');
     setConfirmExample(false);
     setConfirmClear(false);
-    setMessage('');
-    try {
-      const result = await post<{ trip_details: ReviewedTrip }>(
-        '/trip-details/validate',
-        {
-          ...input,
-          destination_id: Number(input.destination_id),
-        },
-        controller.signal,
-      );
-      if (controller.signal.aborted) return;
-      review(result.trip_details);
-      navigate('/trips/review');
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      setErrors(error instanceof ApiError ? error.fields : {});
-      setCatalogStale(
-        error instanceof ApiError && !!(error.fields.destination_id || error.fields.interest_ids),
-      );
-      setMessage(
-        error instanceof Error ? error.message : 'We couldn’t check the details. Please try again.',
-      );
-      requestAnimationFrame(() => feedback.current?.focus());
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
+    review({
+      destination: catalog.destinations.find(
+        (city) => String(city.destination_id) === input.destination_id,
+      )!,
+      start_date: input.start_date,
+      end_date: input.end_date,
+      day_count: dayCount(input.start_date, input.end_date)!,
+      budget_amount: normalizeBudget(input.budget_amount)!,
+      currency_code: input.currency_code,
+      interests: catalog.interests.filter((interest) =>
+        input.interest_ids.includes(interest.interest_id),
+      ),
+      traveler_count: 1,
+    });
+    navigate('/trips/review');
   }
 
   const describedBy = (field: string, hint?: string) =>
