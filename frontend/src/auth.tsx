@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ApiError, request, type Session, type User } from './api';
-import { isDemo } from './config';
+import { clearWorkingData } from './planner/storage';
 
 type AuthState = {
   user: User | null;
@@ -17,7 +17,6 @@ type AuthState = {
   refresh: () => Promise<void>;
   submit: (mode: 'login' | 'register', body: Record<string, string>) => Promise<void>;
   signOut: () => Promise<void>;
-  continueAsGuest: () => Promise<void>;
   post: <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>;
 };
 const AuthContext = createContext<AuthState | null>(null);
@@ -39,14 +38,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       if (version === requestVersion.current) setReady(true);
     }
-  }, []);
-
-  const continueAsGuest = useCallback(async () => {
-    if (!isDemo) throw new Error('Guest access is not available on this deployment.');
-    const next = await request<Session>('/auth/guest', { body: {} });
-    requestVersion.current++;
-    setSession(next);
-    setError('');
   }, []);
 
   useEffect(() => {
@@ -78,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!session) return;
     try {
       await request('/auth/logout', { body: {}, token: session.csrf_token });
+      if (session.user) clearWorkingData(session.user.user_id);
       requestVersion.current++;
       setSession(null);
       await refresh();
@@ -108,7 +100,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refresh,
         submit,
         signOut,
-        continueAsGuest,
         post,
       }}
     >

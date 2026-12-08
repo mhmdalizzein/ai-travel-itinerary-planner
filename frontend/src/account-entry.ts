@@ -1,9 +1,13 @@
+import { tripSearchFromState } from './trip-search';
+
 const destinations = {
-  workspace: '/workspace',
+  workspace: '/my-trips',
   details: '/trips/new',
-  example: '/itinerary',
+  example: '/start?goal=example',
   trips: '/my-trips',
   account: '/account',
+  itinerary: '/itinerary',
+  review: '/trips/review',
 } as const;
 export function accountEntry(params: URLSearchParams) {
   const candidate = params.get('next');
@@ -15,6 +19,28 @@ export function accountEntry(params: URLSearchParams) {
     goal,
     destination: destinations[goal],
     query: goal === 'workspace' ? '' : `?next=${goal}`,
-    guestPath: `/start?goal=${goal}`,
+  };
+}
+
+export function accountLink(
+  location: { pathname: string; search: string; state: unknown },
+  path: '/login' | '/register',
+) {
+  if (location.pathname !== '/login' && location.pathname !== '/register') {
+    const next =
+      location.pathname.startsWith('/itinerary') || location.pathname === '/budget'
+        ? 'itinerary'
+        : location.pathname === '/trips/review'
+          ? 'review'
+          : location.pathname === '/trips/new'
+            ? 'details'
+            : null;
+    return { to: next ? `${path}?next=${next}` : path };
+  }
+  const entry = accountEntry(new URLSearchParams(location.search));
+  const tripSearch = tripSearchFromState(location.state);
+  return {
+    to: `${path}${entry.query}`,
+    state: entry.goal === 'details' && tripSearch ? { tripSearch } : undefined,
   };
 }

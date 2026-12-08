@@ -1,33 +1,46 @@
-import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { useAuth } from '../auth';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
+import { useTripDraft } from '../trip-draft';
+import catalog from '../demo/catalog.json';
 import { useSavedTripOpener } from '../planner/useSavedTripOpener';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import {
-  allActivities,
-  estimate,
-  isSample,
-  money,
-  unplannedDays,
-  type Plan,
-} from '../planner/model';
+import { allActivities, estimate, money, unplannedDays, type Plan } from '../planner/model';
 import { dateLabel } from '../trips';
 export function MyTrips() {
-  const { user } = useAuth();
-  const { saved, plan, remove, storageError } = usePlanner();
+  const { saved, plan, remove, loading, loadError, refreshSaved } = usePlanner();
+  useEffect(() => {
+    void refreshSaved();
+  }, [refreshSaved]);
   const { requestOpen, confirmation, error: openError } = useSavedTripOpener();
-  const [pending, setPending] = useState<Plan | null>(null),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [search, setSearch] = useState(''),
-    [sort, setSort] = useState('recent'),
-    [notice, setNotice] = useState('');
-  if (!user) return <Navigate to="/login?next=trips" replace />;
+  const [pending, setPending] = useState<Plan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState('recent');
+  const [filter, setFilter] = useState('All trips');
+  const [notice, setNotice] = useState('');
+  const { input, reviewed, planId } = useTripDraft();
+  const hasOutline = !!(
+    input.destination_id ||
+    input.start_date ||
+    input.end_date ||
+    input.budget_amount ||
+    input.interest_ids.length
+  );
+  const separateOutline = hasOutline && (!plan || planId !== plan.id);
+  const outlineCity = catalog.destinations.find(
+    (city) => String(city.destination_id) === input.destination_id,
+  );
+  const today = new Date().toLocaleDateString('en-CA');
+  const state = (trip: Plan) =>
+    unplannedDays(trip) ? 'Drafts' : trip.details.end_date < today ? 'Past' : 'Upcoming';
   const query = search.trim().toLocaleLowerCase();
   const filtered = saved
-    .filter((p) =>
-      `${p.title} ${p.details.destination.city_name}`.toLocaleLowerCase().includes(query),
+    .filter(
+      (trip) =>
+        (filter === 'All trips' || state(trip) === filter) &&
+        `${trip.title} ${trip.details.destination.city_name}`.toLocaleLowerCase().includes(query),
     )
     .sort((a, b) =>
       sort === 'departure'
@@ -40,12 +53,13 @@ export function MyTrips() {
     if (!pending) return;
     setBusy(true);
     try {
-      await remove(pending.id);
-      setNotice(`${pending.title} removed from saved trips.`);
-      setPending(null);
+      await remove(pending.id, pending.version);
+      setNotice(`${pending.title} deleted.`);
       setError('');
+      setPending(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The copy could not be removed.');
+      setError(e instanceof Error ? e.message : 'This trip could not be deleted.');
+      await refreshSaved();
       setPending(null);
     } finally {
       setBusy(false);
@@ -56,18 +70,47 @@ export function MyTrips() {
       <div className="page-heading-row">
         <div>
           <h1>My trips</h1>
-          <p>Saved on this device, in this browser.</p>
+          <p>Your saved itineraries and drafts, private to your account.</p>
         </div>
-        <Link className="button" to="/start?goal=new">
+        <Link className="button" to="/plan">
           Plan a trip
         </Link>
       </div>
-      {storageError ? (
-        <div className="storage-warning" role="status">
-          <p>{storageError}</p>
-          <Link className="text-link" to="/account">
-            Open browser storage
+      {plan ? (
+        <div className="continue-trip">
+          <div>
+            <strong>Continue your open itinerary</strong>
+            <p>{plan.title}</p>
+          </div>
+          <Link className="button secondary" to="/itinerary">
+            Continue planning
           </Link>
+        </div>
+      ) : null}
+      {reviewed && plan ? (
+        <div className="outline-return">
+          <Link className="text-link" to="/trips/review">
+            Review trip details
+          </Link>
+        </div>
+      ) : null}
+      {separateOutline ? (
+        <div className="continue-trip">
+          <div>
+            <strong>Trip details in progress</strong>
+            <p>{outlineCity?.city_name ?? 'Destination to choose'}</p>
+          </div>
+          <Link className="button secondary" to={reviewed ? '/trips/review' : '/trips/new'}>
+            Continue details
+          </Link>
+        </div>
+      ) : null}
+      {loadError ? (
+        <div className="form-error" role="alert">
+          <p>{loadError}</p>
+          <button className="text-button" onClick={() => void refreshSaved()}>
+            Try again
+          </button>
         </div>
       ) : null}
       {error || openError ? (
@@ -80,22 +123,38 @@ export function MyTrips() {
           {notice}
         </p>
       ) : null}
-      {saved.length ? (
+      {loading && !saved.length ? (
+        <p className="panel-loading" role="status">
+          Loading your trips…
+        </p>
+      ) : saved.length ? (
         <>
+          <div className="history-tabs" role="group" aria-label="Filter trip history">
+            {['All trips', 'Upcoming', 'Past', 'Drafts'].map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={filter === item}
+                onClick={() => setFilter(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
           <div className="saved-filters">
             <div className="field">
-              <label htmlFor="trip-search">Search saved trips</label>
+              <label htmlFor="history-search">Search trips</label>
               <input
-                id="trip-search"
+                id="history-search"
                 type="search"
+                placeholder="City or trip name"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="City or trip name"
               />
             </div>
             <div className="field">
-              <label htmlFor="trip-sort">Sort by</label>
-              <select id="trip-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <label htmlFor="history-sort">Sort by</label>
+              <select id="history-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
                 <option value="recent">Recently saved</option>
                 <option value="departure">Departure date</option>
                 <option value="name">Trip name</option>
@@ -104,79 +163,92 @@ export function MyTrips() {
           </div>
           <p className="saved-result-count" role="status">
             {filtered.length} {filtered.length === 1 ? 'trip' : 'trips'}
-            {query ? ` matching “${search.trim()}”` : ''}
           </p>
+          <div className="saved-trip-list">
+            {filtered.map((trip) => {
+              const activities = allActivities(trip),
+                total = estimate(activities),
+                missing = unplannedDays(trip);
+              return (
+                <article className="saved-trip" key={trip.id}>
+                  <div className="saved-trip-main">
+                    <div className="saved-city">
+                      <span>{trip.details.destination.city_name}</span>
+                      <span className={`trip-state ${missing ? 'is-draft' : ''}`}>
+                        {missing ? 'Draft' : state(trip) === 'Past' ? 'Past trip' : 'Upcoming'}
+                      </span>
+                    </div>
+                    <h2>{trip.title}</h2>
+                    <p>
+                      {dateLabel(trip.details.start_date)} — {dateLabel(trip.details.end_date)}
+                    </p>
+                    <div className="trip-progress">
+                      <progress
+                        aria-label={`${trip.title}: days planned`}
+                        value={trip.days.length - missing}
+                        max={trip.days.length}
+                      />
+                      <small>
+                        {trip.days.length - missing} of {trip.days.length} days planned
+                      </small>
+                    </div>
+                  </div>
+                  <div className="saved-trip-cost">
+                    <span>{total.unknown || missing ? 'Known estimate' : 'Trip estimate'}</span>
+                    <strong>
+                      {activities.length ? money(total.known, trip.details.currency_code) : '—'}
+                    </strong>
+                    <small>
+                      {activities.length
+                        ? `${activities.length} activities`
+                        : 'No activities added'}
+                    </small>
+                  </div>
+                  <div className="saved-actions">
+                    <button className="button" onClick={() => requestOpen(trip.id)}>
+                      Open trip
+                    </button>
+                    <button
+                      className="button secondary delete-trip"
+                      onClick={() => setPending(trip)}
+                    >
+                      Delete trip
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          {!filtered.length ? (
+            <div className="empty-search">
+              <h2>No matching trips</h2>
+              <p>Try another search or filter.</p>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('All trips');
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : null}
         </>
-      ) : null}
-      {!saved.length ? (
+      ) : !loadError ? (
         <div className="saved-empty">
           <h2>No saved trips yet</h2>
-          <p>Save an itinerary or an unfinished draft and it will appear here.</p>
-          <Link className="button secondary" to="/start?goal=example">
-            Explore the Rome example
+          <p>Plan an itinerary and save it to find it here the next time you sign in.</p>
+          <Link className="button" to="/plan">
+            Plan your first trip
           </Link>
-          {plan ? (
-            <Link className="text-link" to="/itinerary">
-              Return to your open itinerary
-            </Link>
-          ) : null}
         </div>
-      ) : !filtered.length ? (
-        <div className="empty-search">
-          <h2>No matching trips</h2>
-          <p>Try a different city or name.</p>
-          <button className="text-button" onClick={() => setSearch('')}>
-            Clear search
-          </button>
-        </div>
-      ) : (
-        <div className="saved-trip-list">
-          {filtered.map((trip) => {
-            const total = estimate(allActivities(trip)),
-              missing = unplannedDays(trip);
-            return (
-              <article className="saved-trip" key={trip.id}>
-                <div className="saved-trip-main">
-                  <p className="saved-city">
-                    {trip.details.destination.city_name}
-                    {isSample(trip) ? <span className="sample-tag">Example</span> : null}
-                    {missing ? <span className="draft-label">Draft</span> : null}
-                  </p>
-                  <h2>{trip.title}</h2>
-                  <p>
-                    {dateLabel(trip.details.start_date)} — {dateLabel(trip.details.end_date)}
-                  </p>
-                  <small>
-                    {trip.days.length - missing} of {trip.days.length} days planned
-                  </small>
-                </div>
-                <div className="saved-trip-cost">
-                  <span>{total.unknown || missing ? 'Known costs' : 'Estimate'}</span>
-                  <strong>{money(total.known, trip.details.currency_code)}</strong>
-                  {total.unknown ? <small>{total.unknown} estimates missing</small> : null}
-                </div>
-                <div className="saved-actions">
-                  <button className="button secondary" onClick={() => requestOpen(trip.id)}>
-                    Open trip
-                  </button>
-                  <button className="text-button remove-action" onClick={() => setPending(trip)}>
-                    Remove saved copy
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <p className="local-storage-note">
-        Anyone using this browser can open these trips.{' '}
-        <Link to="/account">Back up or manage browser storage</Link>.
-      </p>
+      ) : null}
       {confirmation}
       <ConfirmDialog
-        open={pending !== null}
-        title="Remove saved trip?"
-        confirmLabel="Yes, remove trip"
+        open={!!pending}
+        title="Delete this trip?"
+        confirmLabel="Delete trip"
         cancelLabel="Keep trip"
         destructive
         busy={busy}
@@ -184,8 +256,8 @@ export function MyTrips() {
         onConfirm={() => void erase()}
       >
         <p>
-          <strong>{pending?.title}</strong> will be removed from this browser’s saved trips. An open
-          working version will stay open.
+          <strong>{pending?.title}</strong> will be deleted from your account. An open working
+          version will stay available until you close it.
         </p>
       </ConfirmDialog>
     </section>

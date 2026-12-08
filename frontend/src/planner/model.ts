@@ -22,6 +22,7 @@ export type Plan = {
   details: ReviewedTrip;
   days: PlanDay[];
   saved_at?: string;
+  version?: number;
   source?: 'sample' | 'manual';
 };
 

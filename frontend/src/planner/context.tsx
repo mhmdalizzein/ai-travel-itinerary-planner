@@ -1,184 +1,146 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { useAuth } from '../auth';
-import { useTripDraft } from '../trip-draft';
-import { isDemo } from '../config';
-import type { Plan } from './model';
 import {
-  keepWorkingPlan,
-  readWorkingPlan,
-  readSavedState,
-  storageKey,
-  writeSavedPlans,
-  withStorageLock,
-} from './storage';
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useAuth } from '../auth';
+import { request } from '../api';
+import { useTripDraft } from '../trip-draft';
+import type { Plan } from './model';
+import { isPlan, keepWorkingPlan, readWorkingPlan } from './storage';
 
 type Planner = {
   plan: Plan | null;
   setPlan: (plan: Plan | null) => void;
   saved: Plan[];
   save: (copy?: boolean) => Promise<void>;
-  open: (id: string) => void;
-  remove: (id: string) => Promise<void>;
-  importTrips: (plans: Plan[]) => Promise<number>;
-  repair: () => Promise<void>;
-  clearSaved: () => Promise<void>;
+  open: (id: string) => Promise<void>;
+  remove: (id: string, version?: number) => Promise<void>;
+  refreshSaved: () => Promise<void>;
+  loading: boolean;
+  loadError: string;
   hasChanges: boolean;
   saving: boolean;
-  storageError: string;
   workKept: boolean;
 };
+let visitorPlan: Plan | null = null;
 const PlannerContext = createContext<Planner | null>(null);
-export function PlannerScope({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+function PlannerProvider({ children }: { children: ReactNode }) {
+  const { user, post } = useAuth();
   const { reviewed, planId, bindPlan } = useTripDraft();
-  const guest = isDemo && user?.kind === 'guest';
-  const [plan, setPlan] = useState<Plan | null>(() => (guest ? readWorkingPlan() : null));
-  const [snapshot, setSnapshot] = useState(() =>
-    isDemo && user ? readSavedState(user.user_id) : { plans: [] as Plan[], error: '' },
+  const owner = user?.user_id;
+  const [plan, setPlan] = useState<Plan | null>(() =>
+    owner ? (visitorPlan ?? readWorkingPlan(owner)) : null,
   );
+  const [saved, setSaved] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(!!owner);
+  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [workKept, setWorkKept] = useState(true);
-  const refreshSaved = useCallback(() => {
-    if (isDemo && user) setSnapshot(readSavedState(user.user_id));
-  }, [user?.user_id]);
+  const savingNow = useRef(false);
+  const refreshSaved = useCallback(async () => {
+    if (!owner) return;
+    setLoading(true);
+    try {
+      const response = await request<{ trips: Plan[] }>('/trips');
+      if (!Array.isArray(response.trips) || !response.trips.every(isPlan))
+        throw new Error('Your saved trips could not be read. Try again.');
+      setSaved(response.trips);
+      setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Your trips could not load.');
+    } finally {
+      setLoading(false);
+    }
+  }, [owner]);
   useEffect(() => {
-    const storage = (event: StorageEvent) => {
-      if (user && (event.key === storageKey(user.user_id) || event.key === null)) refreshSaved();
+    void refreshSaved();
+    const focus = () => {
+      void refreshSaved();
     };
-    window.addEventListener('storage', storage);
-    window.addEventListener('focus', refreshSaved);
-    return () => {
-      window.removeEventListener('storage', storage);
-      window.removeEventListener('focus', refreshSaved);
-    };
-  }, [user?.user_id, refreshSaved]);
+    window.addEventListener('focus', focus);
+    return () => window.removeEventListener('focus', focus);
+  }, [refreshSaved]);
   useEffect(() => {
-    if (guest) setWorkKept(keepWorkingPlan(plan));
-  }, [guest, plan]);
-  const saved = snapshot.plans;
+    if (owner) {
+      visitorPlan = null;
+      setWorkKept(keepWorkingPlan(plan, owner));
+    } else visitorPlan = plan;
+  }, [owner, plan]);
   const previous = plan ? saved.find((item) => item.id === plan.id) : undefined;
   const hasChanges = !!plan && (!previous || JSON.stringify(plan) !== JSON.stringify(previous));
   useEffect(() => {
     if (workKept || !hasChanges) return;
-    const protect = (event: BeforeUnloadEvent) => {
+    const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
     };
-    window.addEventListener('beforeunload', protect);
-    return () => window.removeEventListener('beforeunload', protect);
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
   }, [workKept, hasChanges]);
   async function save(asCopy = false) {
-    if (!user || !plan) throw new Error('Open a trip before saving.');
-    if (saving) return;
+    if (!owner || !plan) throw new Error('Sign in and open a trip before saving.');
+    if (savingNow.current) return;
+    savingNow.current = true;
     setSaving(true);
     try {
-      await withStorageLock(user.user_id, () => {
-        const current = readSavedState(user.user_id);
-        if (current.error) throw new Error(current.error);
-        const latest = current.plans.find((item) => item.id === plan.id);
-        if (
-          !asCopy &&
-          ((latest && latest.saved_at !== plan.saved_at) || (!latest && plan.saved_at))
-        )
-          throw new Error(
-            'This trip was updated in another tab. Open the latest saved version, or save your work as a new copy.',
-          );
-        const copy = structuredClone({
-          ...plan,
-          ...(asCopy
-            ? { id: `trip-${crypto.randomUUID()}`, title: `${plan.title.slice(0, 110)} (copy)` }
-            : {}),
-          saved_at: new Date(
-            Math.max(Date.now(), latest?.saved_at ? Date.parse(latest.saved_at) + 1 : 0),
-          ).toISOString(),
-        });
-        const next = [copy, ...current.plans.filter((item) => item.id !== copy.id)];
-        writeSavedPlans(user.user_id, next);
-        setSnapshot({ plans: next, error: '' });
-        setPlan(copy);
-        if (planId === plan.id) bindPlan(copy.id);
+      const candidate = asCopy
+        ? {
+            ...plan,
+            id: `trip-${crypto.randomUUID()}`,
+            title: `${plan.title.slice(0, 110)} (copy)`,
+            saved_at: undefined,
+            version: undefined,
+          }
+        : plan;
+      const response = await post<{ trip: Plan }>('/trips/save', {
+        plan: candidate,
+        expected_version: candidate.version ?? null,
       });
+      if (!isPlan(response.trip))
+        throw new Error(
+          'The saved trip response could not be read. Refresh My trips before retrying.',
+        );
+      setSaved((current) => [
+        response.trip,
+        ...current.filter((item) => item.id !== response.trip.id),
+      ]);
+      setPlan(response.trip);
+      setLoadError('');
+      if (planId === plan.id) bindPlan(response.trip.id);
     } finally {
+      savingNow.current = false;
       setSaving(false);
     }
   }
-  function open(id: string) {
-    if (!user) return;
-    const current = readSavedState(user.user_id);
-    setSnapshot(current);
-    const found = current.plans.find((item) => item.id === id);
-    if (!found)
-      throw new Error('That saved copy is no longer here. Refresh the list and try again.');
-    setPlan(structuredClone(found));
+  async function open(id: string) {
+    if (!owner) throw new Error('Sign in to open your saved trips.');
+    const response = await request<{ trip: Plan }>(`/trips?id=${encodeURIComponent(id)}`);
+    if (!isPlan(response.trip)) throw new Error('This trip could not be read.');
+    const found = response.trip;
+    setSaved((current) => [found, ...current.filter((item) => item.id !== id)]);
+    setPlan(found);
     if (
       reviewed &&
       reviewed.destination.destination_id === found.details.destination.destination_id &&
       reviewed.start_date === found.details.start_date &&
       reviewed.end_date === found.details.end_date &&
-      reviewed.currency_code === found.details.currency_code &&
       reviewed.budget_amount === found.details.budget_amount &&
-      reviewed.interests.length === found.details.interests.length &&
-      reviewed.interests.every((i) =>
-        found.details.interests.some((j) => j.interest_id === i.interest_id),
-      )
+      reviewed.currency_code === found.details.currency_code
     )
       bindPlan(found.id);
     else bindPlan(null);
   }
-  async function remove(id: string) {
-    if (!user) return;
-    await withStorageLock(user.user_id, () => {
-      const current = readSavedState(user.user_id);
-      if (current.error) throw new Error(current.error);
-      const next = current.plans.filter((item) => item.id !== id);
-      writeSavedPlans(user.user_id, next);
-      setSnapshot({ plans: next, error: '' });
-      // Removing a browser copy never discards the open working version.
-    });
-  }
-  async function importTrips(trips: Plan[]) {
-    if (!user) return 0;
-    return withStorageLock(user.user_id, () => {
-      const current = readSavedState(user.user_id);
-      if (current.error) throw new Error(current.error);
-      const next = [...current.plans];
-      let count = 0;
-      for (const trip of trips) {
-        const identical = next.some(
-          (p) =>
-            JSON.stringify({ ...p, saved_at: undefined }) ===
-            JSON.stringify({ ...trip, saved_at: undefined }),
-        );
-        if (identical) continue;
-        const collision = next.some((p) => p.id === trip.id);
-        next.unshift(
-          structuredClone({
-            ...trip,
-            ...(collision ? { id: `trip-${crypto.randomUUID()}` } : {}),
-            saved_at: new Date().toISOString(),
-          }),
-        );
-        count++;
-      }
-      writeSavedPlans(user.user_id, next);
-      setSnapshot({ plans: next, error: '' });
-      return count;
-    });
-  }
-  async function repair() {
-    if (!user) return;
-    await withStorageLock(user.user_id, () => {
-      const current = readSavedState(user.user_id);
-      writeSavedPlans(user.user_id, current.plans, true);
-      setSnapshot({ plans: current.plans, error: '' });
-    });
-  }
-  async function clearSaved() {
-    if (!user) return;
-    await withStorageLock(user.user_id, () => {
-      writeSavedPlans(user.user_id, []);
-      setSnapshot({ plans: [], error: '' });
-    });
+  async function remove(id: string, version?: number) {
+    const trip = saved.find((item) => item.id === id);
+    if (!owner || !trip) throw new Error('Refresh My trips and try again.');
+    await post('/trips/remove', { id, version: version ?? trip.version });
+    setSaved((current) => current.filter((item) => item.id !== id));
+    if (plan?.id === id) setPlan({ ...plan, saved_at: undefined, version: undefined });
   }
   return (
     <PlannerContext.Provider
@@ -189,12 +151,11 @@ export function PlannerScope({ children }: { children: ReactNode }) {
         save,
         open,
         remove,
-        importTrips,
-        repair,
-        clearSaved,
+        refreshSaved,
+        loading,
+        loadError,
         hasChanges,
         saving,
-        storageError: snapshot.error,
         workKept,
       }}
     >
@@ -202,8 +163,12 @@ export function PlannerScope({ children }: { children: ReactNode }) {
     </PlannerContext.Provider>
   );
 }
+export function PlannerScope({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <PlannerProvider key={user?.user_id ?? 'anonymous'}>{children}</PlannerProvider>;
+}
 export function usePlanner() {
-  const context = useContext(PlannerContext);
-  if (!context) throw new Error('usePlanner needs PlannerScope.');
-  return context;
+  const value = useContext(PlannerContext);
+  if (!value) throw new Error('usePlanner needs PlannerScope.');
+  return value;
 }

@@ -1,83 +1,58 @@
-# AI Travel Itinerary Planner
+# Itinerary
 
-A travel planner for organizing a city's daily schedule and estimated costs.
+A React, TypeScript, PHP and MySQL application for planning trips and saving private itineraries.
 
-**[Open the website](https://mhmdalizzein.github.io/ai-travel-itinerary-planner/)** · [Frontend completion report](docs/frontend-completion-report.md) · [Architecture](docs/architecture.md)
+## Start locally
 
-This is the repository for the full project. The current release completes its frontend milestone. PHP/MySQL integration, online accounts, AI generation and cloud saves belong to later backend work in this same repository.
+This computer has the required tools installed. From this folder:
 
-## What you can do
-
-- Start a trip for any city in the catalog, with 1–30 inclusive days, one traveler, interests and a budget.
-- Review the details, then create editable days. Unfinished trips can be saved as drafts.
-- Add, edit, remove, reorder and rename activities and days. Schedule checks prevent overlaps and insufficient known travel gaps. Undo restores the latest day change.
-- Open a real map on demand, select numbered stops and follow the matching schedule. Places without coordinates remain in the schedule.
-- Review derived day, category and trip costs; edit the budget; distinguish unknown estimates from free activities; inspect every cost row.
-- Save, find, sort, reopen and remove browser copies. Download an itinerary as text or back up and restore saved trips as JSON.
-- Resume work after refresh in the same tab. Confirmation protects work before replacement or clearing; version checks protect against overwriting another tab's newer saved copy.
-
-Sign in and Create account are visible entry points. Choosing guest access needs no name, email or password. The interface has no invented traveler profile or global preview banner. Example labels appear beside the Rome example, where they explain the source of the content.
-
-![Itinerary overview](docs/images/itinerary.png)
-
-## Try it
-
-Choose **Start planning** to open sign-in and account creation. Select **Continue as guest** if you do not want an account. Guest entry continues to your chosen task, including the Rome example, trip details or saved trips.
-
-The approved example is Rome, 12–14 April 2027, one traveler, EUR 200 budget. Its initial estimate is **EUR 165**. On Day 1, replace gelato with coffee, add the Largo Argentina exterior visit, then confirm removal of the evening walk. The estimate becomes **EUR 162**, leaving **EUR 38**. Activities total EUR 62, food EUR 85 and local travel EUR 15. Every view derives these amounts from the same activity cost rows.
-
-![Budget on a phone](docs/images/budget-mobile.png)
-
-## Storage and service boundaries
-
-Working details and the open itinerary use this tab's session storage. Saved copies use local storage in this browser, on this device. Leaving guest mode clears working details and retains saved copies. Clearing browser data removes those saved copies; download a backup to keep them elsewhere. Anyone using the same browser can open them. Storage failures preserve the open work and show a recovery message.
-
-New custom trips start with empty days. The frontend does **not** generate places using AI, book activities, convert currencies or save to a server. The Rome example uses illustrative prices, timings and locations. Check current opening hours, prices, access and travel times before travelling.
-
-The optional map uses Leaflet and OpenStreetMap tiles, with visible attribution. Its connecting line shows stop order, not navigation directions. It needs a network connection after choosing **Show map**. The schedule remains usable if the map fails. See [map credits](frontend/public/licenses/leaflet.txt) and the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
-
-## Pages
-
-Home, guest access, workspace, trip details, review, preparation/retry, itinerary overview, daily schedule/map, day editing and activity dialog, budget/ledger, saved trips, browser storage/backups, help, and missing-page states. Sign-in and registration forms are visible from the header. Each includes a separate Continue as guest option. The public static release clearly explains that online account submission needs the server connection; the forms never fabricate a successful login.
-
-## Run locally
-
-Use Node 22.12+ and npm (Node 24 is used in CI).
-
-```bash
+```sh
 npm ci
 npm run dev
 ```
 
-`npm run dev` opens the frontend automatically at `http://127.0.0.1:5180/`, or the next available port if another server is using it. Keep the terminal running; press Ctrl+C to stop it.
+Open the address printed in the terminal, normally http://127.0.0.1:5180. The launcher starts the PHP API and frontend, and prepares the separate local MySQL instance on port 33319. It does not use the system MySQL data directory or the earlier project database. Press Ctrl+C to stop the web servers. To stop the local database separately, run `python scripts/local_db.py stop`.
 
-To check and build:
+On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstring, MySQL 8.0.16+, and Python 3.10+. To use an existing database server instead of the local helper, set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in the process environment; initialize an empty database with `php backend/bin/setup.php` first.
 
-```bash
+## User flow
+
+- **Home:** choose a city and dates, browse supported destinations, or inspect the Rome example preview.
+- **Plan a trip:** set budget and interests, review the outline, and create the itinerary.
+- **Current trip:** edit daily activities, review the map and costs, and save the itinerary or unfinished draft to your account.
+- **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
+- **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
+- **Help:** explains planning, saving, estimates, maps and accounts.
+
+Visitors can explore the example and plan a trip without signing in. Visitor work stays in memory until refresh; signing in carries that work into the account so it can be saved. My trips is shown only after sign-in. There are no shared demo credentials. Create your own account to save trips. Passwords are hashed by PHP; authentication uses server sessions and HTTP-only cookies. Trip ownership and save versions are checked by the API. A working draft uses account-scoped session storage to survive refresh; the trip history comes from the database, and there is no browser-storage management screen.
+
+New itineraries start with empty days. The editable Rome example uses illustrative places and prices. AI generation, travel bookings, live prices and currency conversion are not connected. The optional map shows stop order rather than navigation directions.
+
+## Checks
+
+```sh
+npm run check:php
 npm run typecheck
 npm run format:check
-npx playwright install chromium
 npm test
 npm run build
-npm run preview
 ```
 
-On Windows with Chrome installed, set `$env:PLAYWRIGHT_CHANNEL='chrome'` before `npm test`.
+Playwright needs `npx playwright install chromium`, or an installed Chrome with PLAYWRIGHT_CHANNEL=chrome. Tests use separate web ports and private test session files. All regression suites remain enabled, with the earlier preview-mode cases updated to real account behavior.
 
-The standalone suite contains **56 checks**, including accessibility scans of 15 pages/states and the activity editor at phone and desktop sizes. It covers the approved cost regression, custom drafts, 30-day and leap-year dates, yen and zero budgets, schedule conflicts, map selection/failure, keyboard focus, backups, damaged/blocked storage, stale tabs, and responsive layouts from 320px to 1440px. Automated map tests intercept tile requests; they do not fetch community map tiles.
+## Structure
 
-## Repository structure
+- `frontend/src/pages` — Home, account and trip screens
+- `frontend/src/components` — navigation, controls and dialogs
+- `frontend/src/planner` — itinerary model, editing, account saves and working state
+- `backend/public` — API web root
+- `backend/src` — sessions, authentication, validation and transactional trip persistence
+- `database` — ten-table relational schema and shared catalog data
+- `scripts` — local startup and checks
+- `tests/frontend` — model, browser, account-isolation and layout regressions
 
-```text
-frontend/src/pages/        Screens and user journeys
-frontend/src/planner/      Shared plan, costs, storage and map components
-frontend/src/demo/         Catalog and labeled Rome fixture
-frontend/src/api.ts        Demo/live transport boundary
-tests/frontend/           Browser and model checks
-docs/                     Reports, architecture and screenshots
-.github/workflows/        Checks, build and GitHub Pages deployment
-```
+Database files, credentials, sessions and logs are ignored by Git. The build outputs `frontend/dist`; a deployment also needs the PHP API and MySQL on the same HTTPS origin. Static GitHub Pages cannot provide account authentication or database saves, so CI runs full application checks without publishing a static-only app.
 
-The later backend belongs in `backend/` and migrations in `database/` here. Browser guest IDs and fixture place IDs must never be trusted as authenticated server IDs. The existing destination/day/activity/place/cost/interest/currency relationships are retained; no separate balance model or alternate database is introduced.
+## Presentation notes
 
-GitHub Actions checks the frontend, builds with `/ai-travel-itinerary-planner/` as the asset base, then deploys `frontend/dist`. Hash routing supports nested screens and refreshes on static hosting. No backend files or private credentials are published.
+[Frontend presentation notes](docs/Frontend%20presentation%20notes.pdf) cover the technologies, user flow, implemented changes, demo steps, and practice questions.

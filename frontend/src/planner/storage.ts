@@ -3,12 +3,9 @@ import { scheduleError } from './model';
 import { dayCount, normalizeBudget, type ReviewedTrip, type TripInput } from '../trips';
 import catalog from '../demo/catalog.json';
 
-export const guestTripsKey = 'itinerary.guest.trips.v1';
-export const workingPlanKey = 'itinerary.guest.open.v1';
-export const tripDraftKey = 'itinerary.guest.details.v1';
+export const workingPlanKey = 'itinerary.working.v1';
+export const tripDraftKey = 'itinerary.details.v1';
 const MAX_FILE_SIZE = 5_000_000;
-export const storageKey = (userId: number) =>
-  userId === 0 ? guestTripsKey : `itinerary.demo.saved.v1.${userId}`;
 const text = (value: unknown, max: number, required = true): value is string =>
   typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0);
 
@@ -142,56 +139,9 @@ export function isPlan(value: unknown): value is Plan {
   }
 }
 
-export function readSavedState(userId: number): { plans: Plan[]; error: string } {
+export function readWorkingPlan(userId: number): Plan | null {
   try {
-    const raw = localStorage.getItem(storageKey(userId));
-    if (!raw) return { plans: [], error: '' };
-    if (raw.length > MAX_FILE_SIZE) throw new Error();
-    const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value) || value.length > 100) throw new Error();
-    const unique = new Set<string>();
-    const plans = value.filter((p) => isPlan(p) && !unique.has(p.id) && !!unique.add(p.id));
-    return {
-      plans,
-      error:
-        plans.length === value.length
-          ? ''
-          : 'Some saved trips could not be read. Your original browser data has been kept. You can download it or repair the saved list in Browser storage.',
-    };
-  } catch (error) {
-    return {
-      plans: [],
-      error:
-        error instanceof DOMException
-          ? 'Browser storage is unavailable. Your open trip still works, but saved trips cannot be read.'
-          : 'Your saved trips could not be read. Your browser data has been kept. Open Browser storage to download or reset it.',
-    };
-  }
-}
-export function savedPlans(userId: number) {
-  return readSavedState(userId).plans;
-}
-export function writeSavedPlans(userId: number, plans: Plan[], repair = false) {
-  if (plans.length > 100 || !plans.every(isPlan))
-    throw new Error('These trip details could not be saved. Your open trip has been kept.');
-  if (!repair && readSavedState(userId).error)
-    throw new Error(
-      'Saved data needs attention first. Open Browser storage to recover it; your open plan has been kept.',
-    );
-  try {
-    localStorage.setItem(storageKey(userId), JSON.stringify(plans));
-  } catch {
-    throw new Error('This browser could not save the trip. Your open plan is still available.');
-  }
-}
-export async function withStorageLock<T>(userId: number, action: () => T): Promise<T> {
-  if (typeof navigator !== 'undefined' && navigator.locks)
-    return navigator.locks.request(storageKey(userId), action);
-  return action();
-}
-export function readWorkingPlan(): Plan | null {
-  try {
-    const raw = sessionStorage.getItem(workingPlanKey);
+    const raw = sessionStorage.getItem(`${workingPlanKey}.${userId}`);
     if (!raw || raw.length > MAX_FILE_SIZE) return null;
     const value: unknown = JSON.parse(raw);
     return isPlan(value) ? value : null;
@@ -199,22 +149,22 @@ export function readWorkingPlan(): Plan | null {
     return null;
   }
 }
-export function keepWorkingPlan(plan: Plan | null): boolean {
+export function keepWorkingPlan(plan: Plan | null, userId: number): boolean {
   try {
-    if (plan) sessionStorage.setItem(workingPlanKey, JSON.stringify(plan));
-    else sessionStorage.removeItem(workingPlanKey);
+    if (plan) sessionStorage.setItem(`${workingPlanKey}.${userId}`, JSON.stringify(plan));
+    else sessionStorage.removeItem(`${workingPlanKey}.${userId}`);
     return true;
   } catch {
     return false;
   }
 }
-export function readTripDraft(): {
+export function readTripDraft(userId: number): {
   input: TripInput;
   reviewed: ReviewedTrip | null;
   planId: string | null;
 } | null {
   try {
-    const raw = sessionStorage.getItem(tripDraftKey);
+    const raw = sessionStorage.getItem(`${tripDraftKey}.${userId}`);
     if (!raw || raw.length > 50000) return null;
     const value = JSON.parse(raw),
       i = value?.input as TripInput;
@@ -258,24 +208,25 @@ export function keepTripDraft(
   input: TripInput,
   reviewed: ReviewedTrip | null,
   planId: string | null,
+  userId: number,
 ): boolean {
   try {
-    sessionStorage.setItem(tripDraftKey, JSON.stringify({ input, reviewed, planId }));
+    sessionStorage.setItem(
+      `${tripDraftKey}.${userId}`,
+      JSON.stringify({ input, reviewed, planId }),
+    );
     return true;
   } catch {
     return false;
   }
 }
-export function clearGuestWork() {
+export function clearWorkingData(userId: number) {
   try {
-    sessionStorage.removeItem(workingPlanKey);
-    sessionStorage.removeItem(tripDraftKey);
+    sessionStorage.removeItem(`${workingPlanKey}.${userId}`);
+    sessionStorage.removeItem(`${tripDraftKey}.${userId}`);
   } catch {
     /* Memory-only mode. */
   }
-}
-export function rawSavedData(userId: number) {
-  return localStorage.getItem(storageKey(userId)) ?? '[]';
 }
 export function parseBackup(raw: string): Plan[] {
   if (raw.length > MAX_FILE_SIZE) throw new Error('Choose a backup smaller than 5 MB.');

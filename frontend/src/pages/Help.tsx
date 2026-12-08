@@ -1,125 +1,80 @@
 import { Link } from 'react-router-dom';
-import { isDemo } from '../config';
+import { useAuth } from '../auth';
 export function Help() {
+  const { user } = useAuth();
   return (
-    <article className="help-page planner-page">
+    <article className="planner-page help-page">
       <div className="trip-heading">
         <h1>Help</h1>
-        <p>Planning a trip and keeping your work.</p>
+        <p>Everything you need to plan and manage a trip.</p>
       </div>
       <nav className="help-index" aria-label="Help topics">
-        {['planning', 'saving', 'estimates', 'maps', 'accounts'].map((id) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            onClick={(event) => {
-              event.preventDefault();
-              const target = document.getElementById(id);
-              target?.focus({ preventScroll: true });
-              target?.scrollIntoView({ block: 'start' });
-            }}
-          >
-            {id === 'estimates'
-              ? 'Costs and estimates'
-              : id === 'accounts'
-                ? 'Account access'
-                : id[0].toUpperCase() + id.slice(1)}
-          </a>
-        ))}
+        <a href="#planning">Plan a trip</a>
+        <a href="#saving">Save and reopen</a>
+        <a href="#costs">Budgets</a>
+        <a href="#maps">Maps</a>
+        <a href="#account-help">Your account</a>
       </nav>
-      <section id="planning" tabIndex={-1}>
+      <section id="planning">
         <h2>Plan a trip</h2>
         <p>
-          Choose one city, your dates, a budget and at least one interest. Trips can cover 1–30 days
-          for one traveler. The first and last dates both count.
+          Choose a city and dates on Home, then add a budget and at least one interest. Review the
+          details and choose Create itinerary. Trips cover 1–30 days for one traveler.
         </p>
         <p>
-          Create an empty itinerary and add your own stops, or explore the Rome example. The
-          example’s prices, times and locations are illustrative.
+          New itineraries start with empty days. Add places and activities yourself, or explore the
+          clearly labeled Rome example. The planner does not book travel or generate places
+          automatically.
         </p>
-        <Link className="text-link" to={isDemo ? '/start?goal=new' : '/trips/new'}>
-          Plan a trip →
+        <Link className="text-link" to="/plan">
+          Start a trip
         </Link>
       </section>
-      <section id="saving" tabIndex={-1}>
-        <h2>Save and return</h2>
+      <section id="saving">
+        <h2>Save and reopen</h2>
         <p>
-          {isDemo
-            ? 'Your working details are kept in this tab, including when you refresh. Save the itinerary to keep a browser copy after the tab closes or you leave guest mode. You can also save unfinished itineraries as drafts.'
-            : 'The trip outline stays available while you move around the site. Save features are part of the itinerary connection.'}
+          Save trip keeps your itinerary in your signed-in account. An unfinished itinerary can be
+          saved as a draft. My trips shows only your own saved trips; you can search, sort, reopen,
+          or delete them.
         </p>
         <p>
-          Saved browser copies are stored on this device. Clearing browser data removes them. Use a
-          backup to move them elsewhere or keep an extra copy.
+          Applying an activity or budget edit changes the open itinerary. Use Save trip to update
+          its saved version. Unsaved changes stay in the current tab until you sign out. Download
+          itinerary exports the current plan as text.
         </p>
-        {isDemo ? (
-          <Link className="text-link" to="/account">
-            Browser storage and backups →
-          </Link>
-        ) : null}
+        <Link className="text-link" to={user ? '/my-trips' : '/login'}>
+          {user ? 'Go to My trips' : 'Sign in to save trips'}
+        </Link>
       </section>
-      <section id="estimates" tabIndex={-1}>
-        <h2>Costs and estimates</h2>
+      <section id="costs">
+        <h2>Budgets and estimates</h2>
         <p>
-          The trip budget covers activities, food and local travel. Flights and accommodation are
-          separate. Changing the currency in trip details keeps the entered number; it does not
-          convert prices.
+          The budget view adds activity, food, and local travel estimates. Missing prices are
+          separate from free activities. Flights and accommodation are excluded, and changing
+          currency does not convert prices.
         </p>
         <p>
-          A blank price is unknown. Enter 0 when something is free. Totals add the known prices and
-          show missing estimates separately. A rounded daily spending guide is an allowance, not an
-          estimate of actual costs.
-        </p>
-        <p>
-          Times cannot overlap. Reordering preserves activity durations and needs known travel times
-          between stops. Check availability, opening hours and current prices before travelling.
+          Example prices are illustrative. Check actual prices and availability before travelling.
         </p>
       </section>
-      <section id="maps" tabIndex={-1}>
-        <h2>Map locations</h2>
+      <section id="maps">
+        <h2>Maps and travel times</h2>
         <p>
-          Choose Show map in a daily plan to load the map. Numbered pins match the schedule.
-          Connecting lines show the order of stops, not walking or driving directions.
-        </p>
-        <p>
-          You can add a place name without a pin. If you know the coordinates, add both latitude and
-          longitude in the activity editor.
-        </p>
-        <p>
-          Maps use{' '}
-          <a
-            href="https://www.openstreetmap.org/copyright"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            OpenStreetMap data
-          </a>{' '}
-          and{' '}
-          <a href="https://leafletjs.com" target="_blank" rel="noopener noreferrer">
-            Leaflet
-          </a>
-          . An internet connection is needed to load map tiles. Your schedule stays available if the
-          map cannot load.
-        </p>
-        <p>
-          <a
-            href={`${import.meta.env.BASE_URL}licenses/leaflet.txt`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Leaflet licence
-          </a>
+          Choose Show map in a daily plan to view stops that have coordinates. The line shows their
+          order; it does not provide navigation directions. The schedule remains usable without the
+          map.
         </p>
       </section>
-      <section id="accounts" tabIndex={-1}>
-        <h2>Account access</h2>
+      <section id="account-help">
+        <h2>Your account</h2>
         <p>
-          {isDemo
-            ? 'Guest access includes the current planning, editing, budget and browser-save features. Online accounts, automatic recommendations and cloud saves need the later backend connection. Guest mode does not create an account or collect a password.'
-            : 'Use your email and password to sign in. If you do not have an account, use Create an account on the sign-in page.'}
+          Explore destinations and use the planner without an account. Sign in to save trips and see
+          your history. Trip history is stored on the server and belongs to your account. Signing
+          out clears the open working itinerary from this tab and leaves saved trips in your
+          account.
         </p>
-        <Link className="text-link" to="/login">
-          Sign in or choose guest mode →
+        <Link className="text-link" to={user ? '/account' : '/login'}>
+          {user ? 'Account details' : 'Sign in'}
         </Link>
       </section>
     </article>

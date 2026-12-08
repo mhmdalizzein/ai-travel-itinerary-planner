@@ -1,9 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { Arrow } from './Arrow';
-import { isDemo } from '../config';
 import { usePlanner } from '../planner/context';
+import { accountLink } from '../account-entry';
 
 function Brand() {
   return (
@@ -30,19 +29,19 @@ export function RouteFocus() {
     const titles: Record<string, string> = {
       '/': 'Travel planner',
       '/login': 'Sign in',
-      '/guest': 'Guest access',
+      '/guest': 'Sign in',
       '/register': 'Create an account',
-      '/start': 'Guest access',
+      '/start': 'Start a trip',
       '/plan': 'Plan a trip',
       '/example': 'Rome example',
-      '/workspace': 'Your workspace',
+      '/workspace': 'My trips',
       '/trips/new': 'Plan a trip',
       '/trips/review': 'Your trip details',
       '/generating': 'Preparing your itinerary',
       '/itinerary': 'Your itinerary',
       '/budget': 'Budget estimate',
       '/my-trips': 'My trips',
-      '/account': isDemo ? 'Browser storage' : 'Account',
+      '/account': 'Account',
       '/help': 'Help',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
@@ -53,81 +52,44 @@ export function RouteFocus() {
 }
 
 export function Header() {
-  const { user, ready } = useAuth();
+  const { user } = useAuth();
   const { plan } = usePlanner();
-  const { pathname } = useLocation();
-  if (isDemo)
-    return (
-      <header className="site-header guest-header">
-        <div className="header-brand">
-          <Brand />
-          {ready && user ? <span className="guest-status">Guest mode</span> : null}
-        </div>
-        <nav aria-label="Main navigation">
-          {pathname === '/' ? (
-            <a
-              className="nav-link"
-              href="#how-it-works"
-              onClick={(event) => {
-                event.preventDefault();
-                const section = document.getElementById('how-it-works');
-                section?.focus({ preventScroll: true });
-                section?.scrollIntoView({
-                  behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'instant'
-                    : 'smooth',
-                });
-              }}
-            >
-              How it works
-            </a>
-          ) : null}
-          {plan ? (
-            <NavLink className="nav-link" to="/itinerary">
-              Itinerary
-            </NavLink>
-          ) : null}
-          <NavLink className="nav-link" to="/my-trips">
-            My trips
-          </NavLink>
-          {user ? (
-            <NavLink className="nav-link" to="/workspace">
-              Workspace
-            </NavLink>
-          ) : null}
-          {ready && user ? (
-            <NavLink className="nav-link" to="/account">
-              Browser storage
-            </NavLink>
-          ) : null}
-          <NavLink className="nav-link" to="/login">
-            Sign in
-          </NavLink>
-          {!user ? (
-            <NavLink className="button secondary header-account-link" to="/register">
-              Create account
-            </NavLink>
-          ) : null}
-        </nav>
-      </header>
-    );
+  const location = useLocation();
+  const { pathname } = location;
+  const planning = ['/plan', '/trips/new', '/trips/review', '/start', '/generating'].some(
+    (path) => pathname === path || pathname.startsWith(path + '/'),
+  );
   return (
     <header className="site-header">
       <Brand />
-      <nav aria-label="Main navigation">
-        {ready && user ? (
-          <Link className="nav-link" to="/account">
-            Account
-          </Link>
+      <nav className="primary-nav" aria-label="Main navigation">
+        <NavLink end className="nav-link" to="/">
+          Home
+        </NavLink>
+        <NavLink className={`nav-link${planning ? ' active' : ''}`} to="/plan">
+          Plan a trip
+        </NavLink>
+        {user ? (
+          <NavLink className="nav-link" to="/my-trips">
+            My trips
+          </NavLink>
         ) : null}
-        {ready && user ? (
-          <Link className="nav-link" to="/workspace">
-            Your workspace <Arrow />
-          </Link>
+        {plan ? (
+          <NavLink className="nav-link" to="/itinerary">
+            Current trip
+          </NavLink>
+        ) : null}
+        <NavLink className="nav-link" to="/help">
+          Help
+        </NavLink>
+        {user ? (
+          <NavLink className="button secondary header-account-link" to="/account">
+            Account
+          </NavLink>
         ) : (
-          <Link className="nav-link" to="/login">
-            Sign in <Arrow />
-          </Link>
+          <NavLink className="button header-account-link" {...accountLink(location, '/login')}>
+            Sign in
+          </NavLink>
         )}
       </nav>
     </header>

@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+ini_set('display_errors', '0');
+header_remove('X-Powered-By');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, private');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('X-Frame-Options: DENY');
+
+try {
+    require dirname(__DIR__) . '/src/bootstrap.php';
+    require dirname(__DIR__) . '/src/http.php';
+    require dirname(__DIR__) . '/src/session.php';
+    require dirname(__DIR__) . '/src/rate_limit.php';
+    require dirname(__DIR__) . '/src/auth.php';
+    require dirname(__DIR__) . '/src/catalog.php';
+    require dirname(__DIR__) . '/src/trip_details.php';
+    require dirname(__DIR__) . '/src/plans.php';
+    $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $routes = [
+        '/api/health' => 'GET', '/api/session' => 'GET',
+        '/api/auth/register' => 'POST', '/api/auth/login' => 'POST',
+        '/api/auth/logout' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
+        '/api/catalog' => 'GET', '/api/trip-details/validate' => 'POST',
+        '/api/trips' => 'GET', '/api/trips/save' => 'POST', '/api/trips/remove' => 'POST',
+    ];
+    if (!isset($routes[$path])) {
+        throw new HttpError(404, 'This page could not be found.');
+    }
+    if ($_SERVER['REQUEST_METHOD'] !== $routes[$path]) {
+        header('Allow: ' . $routes[$path]);
+        throw new HttpError(405, 'This method is not available.');
+    }
+    if ($path === '/api/health') {
+        $pdo = database();
+        $pdo->query('SELECT user_id FROM users LIMIT 0');
+        respond(['status' => 'ok', 'database' => 'connected']);
+    }
+    start_session();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        check_csrf();
+    }
+    // Guests can obtain a CSRF token even while MySQL is temporarily unavailable.
+    if ($path === '/api/session' && !isset($_SESSION['user_id'])) {
+        respond(['user' => null, 'csrf_token' => $_SESSION['csrf_token']]);
+    }
+    if ($path === '/api/auth/logout') {
+        logout();
+        respond(['message' => 'You have signed out.']);
+    }
+    if (in_array($path, ['/api/account', '/api/workspace', '/api/trips', '/api/trips/save', '/api/trips/remove'], true) && !isset($_SESSION['user_id'])) {
+        throw new HttpError(401, 'Please sign in to continue.');
+    }
+    $pdo = database();
+    switch ($path) {
+        case '/api/session':
+            respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token']]);
+        case '/api/auth/register':
+        case '/api/auth/login':
+            if (current_user($pdo)) {
+                throw new HttpError(409, 'You are already signed in. Sign out before switching accounts.');
+            }
+            $body = json_body();
+            $user = $path === '/api/auth/register' ? register_user($pdo, $body) : login_user($pdo, $body);
+            respond(['user' => $user, 'csrf_token' => $_SESSION['csrf_token']], $path === '/api/auth/register' ? 201 : 200);
+        case '/api/account':
+            respond(['user' => require_user($pdo)]);
+        case '/api/catalog':
+            respond(trip_catalog($pdo));
+        case '/api/trip-details/validate':
+            respond(['trip_details' => validate_trip_details($pdo, json_body())]);
+        case '/api/trips':
+            $owner = require_user($pdo)['user_id'];
+            respond(isset($_GET['id']) ? ['trip' => read_plan($pdo, $owner, plan_key($_GET['id']))] : ['trips' => list_plans($pdo, $owner)]);
+        case '/api/trips/save':
+            respond(['trip' => save_plan($pdo, require_user($pdo)['user_id'], json_body(2000000, 32))]);
+        case '/api/trips/remove':
+            delete_plan($pdo, require_user($pdo)['user_id'], json_body());
+            respond(['message' => 'Trip deleted.']);
+        case '/api/workspace':
+            $user = require_user($pdo);
+            $query = $pdo->prepare('SELECT COUNT(*) FROM trips WHERE user_id = ?');
+            $query->execute([$user['user_id']]);
+            respond(['user' => $user, 'saved_trip_count' => (int) $query->fetchColumn()]);
+    }
+} catch (HttpError $e) {
+    respond(['error' => ['message' => $e->getMessage(), 'fields' => (object) $e->fields]], $e->status);
+} catch (Throwable $e) {
+    error_log('Itinerary API: ' . $e->getMessage());
+    http_response_code(503);
+    echo json_encode(['error' => ['message' => 'We could not connect just now. Please try again shortly.', 'fields' => (object) []]]);
+}

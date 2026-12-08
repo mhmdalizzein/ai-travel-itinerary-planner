@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { isDemo } from '../config';
 import { budgetGuide } from '../trip-budget';
 import { cityLabel, dateLabel, dayCount, type Catalog, type TripInput } from '../trips';
 
@@ -90,9 +89,7 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
           accommodation are separate.
         </p>
         <p className="outline-draft-note">
-          {isDemo
-            ? 'Working details are kept in this tab, including when you refresh. Leaving guest mode clears them; saved itinerary copies stay available.'
-            : 'Unsaved outline. Refreshing, closing or signing out clears these details.'}
+          Unsaved changes stay in this tab. Save the itinerary to add it to your account.
         </p>
       </div>
     </details>

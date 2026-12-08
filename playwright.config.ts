@@ -15,9 +15,9 @@ export default defineConfig({
     viewport: { width: 1440, height: 1000 },
   },
   webServer: {
-    command: 'npm run dev:demo --workspace frontend -- --port 5175',
+    command: 'npm run dev:test',
     url: 'http://127.0.0.1:5175',
     reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
+    timeout: 120_000,
   },
 });

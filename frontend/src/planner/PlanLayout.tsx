@@ -4,9 +4,11 @@ import { usePlanner } from './context';
 import { isSample, unplannedDays } from './model';
 import { dateLabel } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
+import { useAuth } from '../auth';
 
 export function PlanLayout({ children, section }: { children: ReactNode; section: string }) {
   const { plan, save, hasChanges, saving, workKept } = usePlanner();
+  const { user } = useAuth();
   const [error, setError] = useState('');
   if (!plan) return <EmptyPlan />;
   async function keep(copy = false) {
@@ -19,8 +21,8 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
   }
   return (
     <section className="planner-page">
-      <Link className="back-link" to="/workspace">
-        ← Workspace
+      <Link className="back-link" to={user ? '/my-trips' : '/'}>
+        {user ? '← My trips' : '← Home'}
       </Link>
       <div className="planner-heading">
         <div>
@@ -35,24 +37,35 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
           </p>
         </div>
         <div className="save-control">
-          <button className="button" disabled={!hasChanges || saving} onClick={() => void keep()}>
-            {saving
-              ? 'Saving…'
-              : !hasChanges
-                ? 'Saved in this browser'
-                : unplannedDays(plan)
-                  ? 'Save draft'
-                  : 'Save trip'}
-          </button>
+          {user ? (
+            <button className="button" disabled={!hasChanges || saving} onClick={() => void keep()}>
+              {saving
+                ? 'Saving…'
+                : !hasChanges
+                  ? 'Saved to account'
+                  : unplannedDays(plan)
+                    ? 'Save draft'
+                    : 'Save trip'}
+            </button>
+          ) : (
+            <Link className="button" to="/login?next=itinerary">
+              Sign in to save trip
+            </Link>
+          )}
           <p role="status">
-            {hasChanges
-              ? workKept
-                ? 'Working copy kept in this tab'
-                : 'Unsaved changes'
-              : 'Your saved copy is up to date'}
+            {!user
+              ? 'Explore freely. Sign in to keep your trip.'
+              : hasChanges
+                ? 'Unsaved changes'
+                : 'Your saved copy is up to date'}
           </p>
         </div>
       </div>
+      {!user ? (
+        <p className="storage-warning">
+          Visitor work lasts until you refresh or leave. Sign in to save it to your account.
+        </p>
+      ) : null}
       {error ? (
         <div className="form-error" role="alert">
           <p>{error}</p>
@@ -66,8 +79,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       ) : null}
       {!workKept ? (
         <p className="storage-warning" role="status">
-          This browser could not keep a working copy. Save or download your itinerary before closing
-          this tab.
+          Save your itinerary before refreshing or closing this tab.
         </p>
       ) : null}
       <nav className="plan-tabs" aria-label="Itinerary sections">
@@ -78,7 +90,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
           Daily plan
         </NavLink>
         <NavLink to="/budget">Budget estimate</NavLink>
-        <NavLink to="/my-trips">My trips</NavLink>
+        {user ? <NavLink to="/my-trips">My trips</NavLink> : null}
       </nav>
       {children}
     </section>

@@ -1,3 +1,4 @@
+import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { budgetGuide } from '../../frontend/src/trip-budget';
 import { dayCount, validateTrip } from '../../frontend/src/trips';
@@ -6,9 +7,9 @@ import catalog from '../../frontend/src/demo/catalog.json';
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' });
 async function start(page: Page) {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeVisible();
 }
 async function fill(page: Page) {
@@ -129,7 +130,9 @@ test('error links and blur validation are usable with the keyboard', async ({ pa
   await expect(page.getByRole('group', { name: 'Your interests', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
-  await expect(page.getByRole('checkbox', { name: 'History', exact: true })).toBeChecked();
+  await expect(
+    page.getByRole('group', { name: 'Your interests', exact: true }).getByRole('checkbox').first(),
+  ).toBeChecked();
   await fill(page);
   await page.getByLabel('Total trip budget').fill('-1');
   await page.getByLabel('Currency', { exact: true }).focus();
@@ -192,7 +195,7 @@ test('a custom trip remains available when the separate Rome sample is explored'
   );
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
-  await nav(page).getByRole('link', { name: 'Workspace', exact: true }).click();
+  await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Continue details', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Review trip details' })).toBeVisible();
   await expect(page.getByTestId('review-budget')).toHaveText(/JPY\s+20,000/);
@@ -209,15 +212,15 @@ test('review protects an open itinerary with unsaved changes before replacing it
   await page.locator('.day-card').first().click();
   await page.getByRole('link', { name: 'Edit this day', exact: true }).click();
   await page.getByRole('button', { name: 'Replace with coffee', exact: true }).click();
-  await nav(page).getByRole('link', { name: 'Workspace', exact: true }).click();
+  await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Open Rome example', exact: true })).toBeFocused();
-  await nav(page).getByRole('link', { name: 'Itinerary', exact: true }).click();
+  await nav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+162\.00/);
-  await nav(page).getByRole('link', { name: 'Workspace', exact: true }).click();
+  await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Replace itinerary', exact: true }).click();

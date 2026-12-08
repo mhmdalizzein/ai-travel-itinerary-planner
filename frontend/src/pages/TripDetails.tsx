@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, request } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
-import { isDemo } from '../config';
 import { detailsInput, romeDetails } from '../demo/rome';
 import { useTripDraft } from '../trip-draft';
 import { TripOutline } from '../components/TripOutline';
 import { TripSteps } from '../components/TripSteps';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { tripSearchFromState } from '../trip-search';
 import { parseDate } from '../trips';
 import {
   cityLabel,
@@ -39,12 +40,39 @@ export function TripDetails() {
   const submission = useRef<AbortController | null>(null);
   const navigate = useNavigate();
   const [query] = useSearchParams();
+  const location = useLocation();
+  const [pendingSearch, setPendingSearch] = useState(() => tripSearchFromState(location.state));
+  const [confirmSearch, setConfirmSearch] = useState(false);
+  const searchHandled = useRef(false);
   const edit = query.get('edit');
   const draftRef = useRef({ input, update });
   draftRef.current = { input, update };
+  useEffect(() => {
+    if (!pendingSearch || searchHandled.current) return;
+    searchHandled.current = true;
+    const current = draftRef.current.input;
+    const matches =
+      current.destination_id === pendingSearch.destination_id &&
+      current.start_date === pendingSearch.start_date &&
+      current.end_date === pendingSearch.end_date;
+    if (!matches) {
+      const hasDetails = !!(
+        current.destination_id ||
+        current.start_date ||
+        current.end_date ||
+        current.budget_amount ||
+        current.interest_ids.length
+      );
+      if (hasDetails) setConfirmSearch(true);
+      else {
+        draftRef.current.update(pendingSearch);
+        setPendingSearch(null);
+      }
+    } else setPendingSearch(null);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [user?.user_id, pendingSearch, navigate, location.pathname, location.search]);
 
   useEffect(() => {
-    if (!user) return;
     const controller = new AbortController();
     setLoadError('');
     setCatalog(null);
@@ -121,7 +149,6 @@ export function TripDetails() {
     return () => cancelAnimationFrame(frame);
   }, [catalog, edit]);
 
-  if (!user) return <Navigate to="/login?next=details" replace />;
   const days = dayCount(input.start_date, input.end_date);
   const currency = catalog?.currencies.find((currency) => currency.code === input.currency_code);
   const firstDate = parseDate(input.start_date);
@@ -262,9 +289,30 @@ export function TripDetails() {
 
   return (
     <section className="trip-page trip-creation-page">
+      <ConfirmDialog
+        open={confirmSearch}
+        title="Use these search details?"
+        confirmLabel="Use search details"
+        cancelLabel="Keep current details"
+        onCancel={() => {
+          setConfirmSearch(false);
+          setPendingSearch(null);
+        }}
+        onConfirm={() => {
+          if (pendingSearch) update(pendingSearch);
+          setConfirmSearch(false);
+          setPendingSearch(null);
+        }}
+      >
+        <p>
+          This will update your current destination and dates. Your budget, interests, saved trips,
+          and open itinerary will be kept.
+        </p>
+      </ConfirmDialog>
+
       <div className="trip-page-top">
-        <Link to="/workspace" className="back-link">
-          ← Your workspace
+        <Link to={user ? '/my-trips' : '/'} className="back-link">
+          {user ? '← My trips' : '← Home'}
         </Link>
         <TripSteps step="details" />
       </div>
@@ -575,7 +623,7 @@ export function TripDetails() {
         </div>
         <aside className="trip-sidebar" aria-label="Your trip outline">
           <TripOutline input={input} catalog={catalog} />
-          {isDemo ? (
+          {catalog ? (
             <div className="trip-example-option">
               <p className="eyebrow">Try an example</p>
               <p>Fill in the three-day Rome outline, then change any details you need.</p>

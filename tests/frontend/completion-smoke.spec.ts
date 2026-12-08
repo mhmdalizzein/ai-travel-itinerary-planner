@@ -1,10 +1,11 @@
+import { account, savedTrips, postTrip } from './helpers';
 import { test, expect } from '@playwright/test';
 test('a custom itinerary can be created, saved unfinished and resumed after refresh', async ({
   page,
 }) => {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
@@ -15,7 +16,7 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
   await expect(page.getByRole('heading', { name: 'Paris trip', exact: true })).toBeVisible();
   await expect(page.locator('.day-card')).toHaveCount(3);
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Paris trip', exact: true })).toBeVisible();
   await page.locator('.day-card').first().click();
@@ -37,9 +38,9 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
   await expect(page.getByTestId('budget-remaining')).toHaveText(/EUR\s+290\.00/);
 });
 test('the Rome edit still updates every cost view after confirmation', async ({ page }) => {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
   await page.locator('.day-card').first().click();
   await page.getByRole('link', { name: 'Edit this day', exact: true }).click();
@@ -55,5 +56,5 @@ test('the Rome edit still updates every cost view after confirmation', async ({ 
   await expect(page.getByTestId('budget-total')).toHaveText(/EUR\s+162\.00/);
   await expect(page.getByTestId('budget-remaining')).toHaveText(/EUR\s+38\.00/);
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
 });

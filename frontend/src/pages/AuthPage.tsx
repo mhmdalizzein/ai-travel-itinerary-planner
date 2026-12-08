@@ -1,16 +1,19 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
-import { isDemo } from '../config';
 import { accountEntry } from '../account-entry';
+import { tripSearchFromState } from '../trip-search';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { user, submit } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const entry = accountEntry(params);
+  const location = useLocation();
+  const tripSearch = tripSearchFromState(location.state);
+  const entryState = entry.goal === 'details' && tripSearch ? { tripSearch } : undefined;
   const register = mode === 'register';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +23,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const feedback = useRef<HTMLDivElement>(null);
-  if (user && user.kind !== 'guest') return <Navigate to={entry.destination} replace />;
+  if (user) return <Navigate to={entry.destination} state={entryState} replace />;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +53,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     try {
       await submit(mode, { full_name: name.trim(), email: email.trim(), password });
       setPassword('');
-      navigate(entry.destination, { replace: true });
+      navigate(entry.destination, { replace: true, state: entryState });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Please try again.');
       setErrors(e instanceof ApiError ? e.fields : {});
@@ -68,18 +71,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <h1>{register ? 'Create an account' : 'Sign in'}</h1>
         <p>
           {register
-            ? 'Keep your trip details with your account.'
-            : 'Use your email and password to return to your workspace.'}
+            ? 'Create a private account for your itineraries.'
+            : 'Use your email and password to return to your trips.'}
         </p>
-        {isDemo ? (
-          <div className="account-availability">
-            <h2>Account availability</h2>
-            <p>
-              Online sign-in and account creation are not available on this site yet. Continue as a
-              guest to plan and save trips in this browser.
-            </p>
-          </div>
-        ) : null}
+        <div className="account-availability">
+          <h2>Your trips stay with your account</h2>
+          <p>
+            Browse and try the planner without an account. Sign in to save itineraries and reopen
+            your private trip history.
+          </p>
+        </div>
       </aside>
       <div className="auth-card">
         <h2>{register ? 'Your details' : 'Account details'}</h2>
@@ -192,19 +193,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </form>
         <p className="switch-form">
           {register ? 'Already have an account?' : 'New here?'}{' '}
-          <Link to={`${register ? '/login' : '/register'}${entry.query}`}>
+          <Link to={`${register ? '/login' : '/register'}${entry.query}`} state={entryState}>
             {register ? 'Sign in' : 'Create an account'}
           </Link>
         </p>
-        {isDemo ? (
-          <div className="auth-guest-choice">
-            <p>Continue without an account</p>
-            <Link className="button secondary full-width" to={entry.guestPath}>
-              Continue as guest <Arrow />
-            </Link>
-            <small>No email or password needed. Saved trips stay in this browser.</small>
-          </div>
-        ) : null}
       </div>
     </section>
   );

@@ -145,7 +145,9 @@ function DayEditor({ dayNumber }: { dayNumber?: string }) {
         </Link>
       </div>
       <div className="edit-toolbar">
-        <p>Changes update your working copy. Save the trip when you want to keep a browser copy.</p>
+        <p>
+          Changes update your working copy. Save the trip to update the itinerary in your account.
+        </p>
         <button
           className="text-button"
           onClick={() => {

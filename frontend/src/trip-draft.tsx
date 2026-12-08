@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { isDemo } from './config';
 import { keepTripDraft, readTripDraft } from './planner/storage';
 import { useAuth } from './auth';
 import { emptyTrip, type ReviewedTrip, type TripInput } from './trips';
@@ -15,19 +14,33 @@ type DraftContextValue = {
   bindPlan: (id: string | null) => void;
   syncPlan: (id: string, details: ReviewedTrip) => void;
 };
+let visitorDraft: ReturnType<typeof readTripDraft> = null;
 const DraftContext = createContext<DraftContextValue | null>(null);
 
 function TripDraftProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const guest = isDemo && user?.kind === 'guest';
-  const [restored] = useState(() => (guest ? readTripDraft() : null));
+  const owner = user?.user_id;
+  const [restored] = useState(() => (owner ? (visitorDraft ?? readTripDraft(owner)) : null));
   const [input, setInput] = useState<TripInput>(() => restored?.input ?? emptyTrip());
   const [reviewed, setReviewed] = useState<ReviewedTrip | null>(restored?.reviewed ?? null);
   const [workKept, setWorkKept] = useState(true);
   const [planId, bindPlan] = useState<string | null>(restored?.planId ?? null);
   useEffect(() => {
-    if (guest) setWorkKept(keepTripDraft(input, reviewed, planId));
-  }, [guest, input, reviewed, planId]);
+    if (owner) {
+      visitorDraft = null;
+      setWorkKept(keepTripDraft(input, reviewed, planId, owner));
+    } else
+      visitorDraft =
+        input.destination_id ||
+        input.start_date ||
+        input.end_date ||
+        input.budget_amount ||
+        input.interest_ids.length ||
+        input.currency_code !== 'EUR' ||
+        reviewed
+          ? { input, reviewed, planId }
+          : null;
+  }, [owner, input, reviewed, planId]);
   const update = (patch: Partial<TripInput>) => {
     bindPlan(null);
     setInput((current) => ({ ...current, ...patch }));
@@ -70,7 +83,7 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
 }
 
 // Changing accounts (including sign-out/expiry) destroys the previous user's draft.
-// Guest work survives refresh in this tab. Connected account drafts stay in memory.
+// Working drafts are kept only for the signed-in account in the current tab.
 export function TripDraftScope({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return <TripDraftProvider key={user?.user_id ?? 'guest'}>{children}</TripDraftProvider>;

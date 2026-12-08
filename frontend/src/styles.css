@@ -782,7 +782,7 @@ a {
 }
 .button {
   gap: 14px;
-  min-height: 46px;
+  min-height: 48px;
   border-radius: 4px;
 }
 .button.danger {
@@ -809,7 +809,16 @@ a {
   padding: 11px 12px;
   border-radius: 4px;
   font-size: 16px;
-  min-height: 46px;
+  min-height: 48px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.field input:focus-visible:not([aria-invalid='true']),
+.field select:focus-visible:not([aria-invalid='true']),
+.field textarea:focus-visible:not([aria-invalid='true']) {
+  border-color: #526849;
+  box-shadow: 0 0 0 3px #52684914;
 }
 .field textarea {
   resize: vertical;

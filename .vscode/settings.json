@@ -1,0 +1,11 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "frontend/dist": true,
+    "backend/storage": true,
+    "**/__pycache__": true,
+    "**/*.tsbuildinfo": true,
+    "test-results": true,
+    "playwright-report": true
+  }
+}

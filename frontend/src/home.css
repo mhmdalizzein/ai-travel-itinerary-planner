@@ -1,0 +1,195 @@
+.home-example {
+  background: #fdfdf9;
+  border: 1px solid #c4cebd;
+  border-radius: 6px;
+  padding: 24px 26px 18px;
+  box-shadow: 0 10px 30px #28352b08;
+}
+.example-heading,
+.example-destination,
+.example-day-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.example-heading {
+  padding-bottom: 19px;
+  border-bottom: 1px solid #e2e6db;
+}
+.example-heading > span {
+  font-size: 11px;
+  color: #5d6857;
+  white-space: nowrap;
+}
+.example-destination {
+  padding: 20px 0 24px;
+}
+.example-destination p {
+  font-size: 12px;
+  color: #5d6857;
+  margin-bottom: 4px;
+}
+.example-destination h2 {
+  font-size: 31px;
+}
+.example-destination svg {
+  color: #758367;
+}
+.example-days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.example-days button {
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-bottom-color: #d8dfce;
+  padding: 9px 5px;
+  background: #f2f3eb;
+  color: #4c5d43;
+  border-radius: 3px 3px 0 0;
+  font-size: 12px;
+}
+.example-days button span {
+  display: block;
+  font-size: 10px;
+  margin-top: 3px;
+}
+.example-days button[aria-pressed='true'] {
+  background: #344c38;
+  border-color: #344c38;
+  color: white;
+}
+.example-days button:hover:not([aria-pressed='true']) {
+  background: #e6ebdc;
+}
+.example-schedule {
+  min-height: 234px;
+  padding: 20px 0 17px;
+}
+.example-day-heading h3 {
+  font-family: Georgia, serif;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.example-day-heading > span {
+  color: #5d6857;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.example-schedule ol {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.example-schedule li {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.example-schedule time {
+  flex: 0 0 34px;
+  font-size: 12px;
+  color: #5d6857;
+  font-variant-numeric: tabular-nums;
+}
+.example-stop-dot {
+  width: 5px;
+  height: 5px;
+  background: #a4b294;
+  border-radius: 50%;
+  margin-left: auto;
+}
+.example-budget {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+  border-top: 1px solid #d8dfce;
+  padding-top: 17px;
+}
+.example-budget > div > span {
+  font-size: 11px;
+  color: #5d6857;
+  display: block;
+}
+.example-budget strong {
+  font-weight: 400;
+  font-size: 22px;
+  font-family: Georgia, serif;
+}
+.example-budget p {
+  font-size: 11px;
+  color: #5d6857;
+  padding-bottom: 4px;
+}
+.example-budget progress {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 4px;
+  grid-column: 1 / -1;
+  background: #e6ebdf;
+  border-radius: 4px;
+  overflow: hidden;
+  color: #7b8c69;
+}
+.example-budget progress::-webkit-progress-bar {
+  background: #e6ebdf;
+}
+.example-budget progress::-webkit-progress-value {
+  background: #7b8c69;
+}
+.example-budget progress::-moz-progress-bar {
+  background: #7b8c69;
+}
+.example-caption {
+  margin-top: 13px;
+  font-size: 10px;
+  color: #5d6857;
+  line-height: 1.7;
+}
+.home-approach {
+  margin: 0 64px;
+  padding: 42px 0 60px;
+  border-top: 1px solid #d9ddcf;
+  scroll-margin-top: 30px;
+}
+.home-approach:focus:not(:focus-visible) {
+  outline: none;
+}
+.home-approach-heading h2 {
+  font-size: 34px;
+  margin: 13px 0 8px;
+}
+.home-approach-heading > p:last-child {
+  color: #626b5f;
+  font-size: 13px;
+}
+.home-approach ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 38px;
+  list-style: none;
+  margin: 36px 0 0;
+  padding: 0;
+}
+.step-number {
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-style: italic;
+  color: #64725b;
+}
+.home-approach h3 {
+  font-size: 15px;
+  margin: 12px 0 8px;
+}
+.home-approach li p {
+  font-size: 13px;
+  color: #626b5f;
+  max-width: 275px;
+  line-height: 1.85;
+}

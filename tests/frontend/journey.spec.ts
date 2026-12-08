@@ -1,15 +1,15 @@
+import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 
 async function enter(page: Page) {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
+  await account(page);
+  await page.goto('/my-trips');
+  await expect(page.getByRole('heading', { name: 'My trips', exact: true })).toBeVisible();
 }
 async function example(page: Page) {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
 }
 async function editDay(page: Page) {
@@ -59,7 +59,7 @@ test('complete storyboard: 165 → 162, category totals, save, reload, and reope
   await expect(page.getByTestId('category-local_travel')).toHaveText(/EUR\s+15\.00/);
   await page.screenshot({ path: 'test-results/frontend-previews/budget.png', fullPage: true });
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'My trips', exact: true })
@@ -74,7 +74,7 @@ test('complete storyboard: 165 → 162, category totals, save, reload, and reope
   ).toBeVisible();
   await expect(page.getByText('Evening walk', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
-  expect(apiCalls).toEqual([]);
+  expect(apiCalls.some((url) => url.includes('/api/trips'))).toBe(true);
   const local = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
   expect(local).not.toContain('Sample preview only');
 });
@@ -101,9 +101,7 @@ test('custom activity, unknown price, overlap rejection, and map fallback', asyn
   await expect(page.getByText('Known subtotal', { exact: true })).toBeVisible();
   await expect(page.getByText('Provisional amount left', { exact: true })).toBeVisible();
   await expect(page.getByTestId('budget-total')).toHaveText(/EUR\s+165\.00/);
-  await page.evaluate(() => {
-    location.hash = '/itinerary/day/1?map=unavailable';
-  });
+  await page.goto('/itinerary/day/1?map=unavailable');
   await expect(
     page.getByRole('heading', { name: 'The map isn’t available just now.' }),
   ).toBeVisible();
@@ -131,12 +129,13 @@ test('generation retry preserves the reviewed trip and stays a labeled example',
   page,
 }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Plan a trip', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Use the Rome example' }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
-  await page.evaluate(() => {
-    location.hash = '/generating?example=error';
-  });
+  await page.goto('/generating?example=error');
   await expect(page.getByRole('alert')).toContainText('Your trip details are still here.');
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
@@ -148,7 +147,10 @@ test('a different destination is never presented as a generated Rome itinerary',
   page,
 }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Plan a trip', exact: true })
+    .click();
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
@@ -161,66 +163,73 @@ test('a different destination is never presented as a generated Rome itinerary',
   await expect(page.getByText('of EUR', { exact: false })).toContainText('200.00');
 });
 
-test('validation links work with static hash routing and focus their fields', async ({ page }) => {
+test('validation links work with browser routing and focus their fields', async ({ page }) => {
   await enter(page);
-  await page.getByRole('link', { name: 'Plan a trip' }).click();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Plan a trip', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await page.getByRole('link', { name: 'Choose a city from the list.', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeFocused();
-  await expect(page).toHaveURL(/#\/trips\/new$/);
+  await expect(page).toHaveURL(/\/trips\/new$/);
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
 });
 
-test('saved-trip removal is confirmed and browser storage errors preserve the draft', async ({
+test('server save failures preserve the working trip and account deletion is confirmed', async ({
   page,
 }) => {
   await example(page);
-  await page.evaluate(() => {
-    const original = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (key, value) {
-      if (key === 'itinerary.guest.trips.v1') throw new DOMException('Full', 'QuotaExceededError');
-      original.call(this, key, value);
-    };
-  });
+  await page.route('**/api/trips/save', (r) =>
+    r.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'We could not save the trip. Try again.' } }),
+    }),
+  );
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('could not save');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
-  // A reload restores native browser storage. Open a fresh example and save it.
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await page.unroute('**/api/trips/save');
   await page.reload();
-  // The working itinerary is restored after refresh.
-
   await expect(page.getByTestId('itinerary-total')).toBeVisible();
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'My trips', exact: true })
     .click();
-  await page.getByRole('button', { name: 'Remove saved copy' }).click();
+  await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
   await page.getByRole('button', { name: 'Keep trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Open trip' })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove saved copy' }).click();
-  await page.getByRole('button', { name: 'Yes, remove trip', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No saved trips yet' })).toBeVisible();
+  expect(await savedTrips(page)).toEqual([]);
 });
 
-test('corrupted saved data cannot crash the saved-trips page', async ({ page }) => {
-  await enter(page);
-  await page.evaluate(() => {
-    localStorage.setItem(
-      'itinerary.guest.trips.v1',
-      JSON.stringify([
-        { id: 'bad', title: 'Bad', details: { destination: {} }, days: [{ activities: [null] }] },
-      ]),
-    );
-  });
-  await page.reload();
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'My trips', exact: true })
-    .click();
+test('an unreadable server response cannot crash history and retry recovers the list', async ({
+  page,
+}) => {
+  await account(page);
+  await page.route('**/api/trips', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        trips: [{ id: 'bad', details: { destination: {} }, days: [{ activities: [null] }] }],
+      }),
+    }),
+  );
+  await page.goto('/my-trips');
+  await expect(page.getByRole('heading', { name: 'My trips', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('could not be read');
+  await page.unroute('**/api/trips');
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No saved trips yet' })).toBeVisible();
+  expect(await savedTrips(page)).toEqual([]);
 });
 
 test('mobile pages and editing fit narrow viewports', async ({ page }) => {
@@ -243,9 +252,7 @@ test('mobile pages and editing fit narrow viewports', async ({ page }) => {
 
 test('changing the day closes the previous activity editor', async ({ page }) => {
   await example(page);
-  await page.evaluate(() => {
-    location.hash = '/itinerary/day/2/edit';
-  });
+  await page.goto('/itinerary/day/2/edit');
   await page.getByRole('button', { name: 'Edit Gallery visit', exact: true }).click();
   await expect(page.getByLabel('Activity name')).toHaveValue('Gallery visit');
   await page.keyboard.press('Escape');

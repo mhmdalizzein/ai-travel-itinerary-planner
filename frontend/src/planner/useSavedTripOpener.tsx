@@ -7,9 +7,9 @@ export function useSavedTripOpener() {
   const navigate = useNavigate();
   const [pending, setPending] = useState<string | null>(null),
     [error, setError] = useState('');
-  function perform(id: string) {
+  async function perform(id: string) {
     try {
-      open(id);
+      await open(id);
       setError('');
       navigate('/itinerary');
     } catch (e) {
@@ -18,7 +18,7 @@ export function useSavedTripOpener() {
   }
   function requestOpen(id: string) {
     if (hasChanges) setPending(id);
-    else perform(id);
+    else void perform(id);
   }
   const confirmation = (
     <ConfirmDialog
@@ -30,7 +30,7 @@ export function useSavedTripOpener() {
       onConfirm={() => {
         const id = pending;
         setPending(null);
-        if (id) perform(id);
+        if (id) void perform(id);
       }}
     >
       <p>

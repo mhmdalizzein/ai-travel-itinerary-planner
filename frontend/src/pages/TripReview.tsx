@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { cityLabel, dateLabel } from '../trips';
 import { budgetGuide } from '../trip-budget';
 import { TripSteps } from '../components/TripSteps';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { isDemo } from '../config';
 import { canUseRome, romeDetails } from '../demo/rome';
 
 export function TripReview() {
@@ -17,7 +16,6 @@ export function TripReview() {
   const [pending, setPending] = useState<'manual' | 'sample' | null>(null);
   const navigate = useNavigate();
   const [query] = useSearchParams();
-  if (!user) return <Navigate to="/login" replace />;
   if (!reviewed) return <Navigate to="/trips/new" replace />;
   const budget = budgetGuide(
     reviewed.budget_amount,
@@ -128,67 +126,55 @@ export function TripReview() {
           </Link>
         </section>
         <aside className="review-next">
-          <h2>
-            {isDemo
-              ? usingExample
-                ? 'Explore the Rome itinerary'
-                : 'Start planning the days'
-              : 'Your trip outline'}
-          </h2>
+          <h2>{usingExample ? 'Explore the Rome itinerary' : 'Start planning the days'}</h2>
           <p>
-            {isDemo
-              ? usingExample
-                ? 'The example includes places, times and illustrative costs. Your chosen dates and budget will be used.'
-                : 'Create an empty day for each date, then add the places you want to visit. You can save an unfinished draft and return to it later.'
-              : 'These details are checked. You can continue editing the outline or return to your workspace.'}
+            {usingExample
+              ? 'The example includes places, times and illustrative costs. Your chosen dates and budget will be used.'
+              : 'Create an empty day for each date, then add your activities. Save the itinerary to your account when you want to keep it.'}
           </p>
-          {isDemo ? (
-            <>
-              <button
-                className="button preview-itinerary"
-                onClick={() => go(usingExample ? 'sample' : 'manual')}
-              >
-                {usingExample ? 'Open Rome example' : 'Create itinerary'}{' '}
-                <span aria-hidden="true">→</span>
-              </button>
-              <div className="review-alternative">
-                {usingExample ? (
-                  <button className="text-button" onClick={() => go('manual')}>
-                    Start with empty days instead
+          <>
+            <button
+              className="button preview-itinerary"
+              onClick={() => go(usingExample ? 'sample' : 'manual')}
+            >
+              {usingExample ? 'Open Rome example' : 'Create itinerary'}{' '}
+              <span aria-hidden="true">→</span>
+            </button>
+            <div className="review-alternative">
+              {usingExample ? (
+                <button className="text-button" onClick={() => go('manual')}>
+                  Start with empty days instead
+                </button>
+              ) : (
+                <>
+                  <p>Want to try an existing itinerary first?</p>
+                  <button className="text-button" onClick={() => go('sample')}>
+                    Open Rome example
                   </button>
-                ) : (
-                  <>
-                    <p>Want to try an existing itinerary first?</p>
-                    <button className="text-button" onClick={() => go('sample')}>
-                      Open Rome example
-                    </button>
-                    <p className="field-hint">
-                      {sample.day_count} days ·{' '}
-                      {
-                        budgetGuide(
-                          sample.budget_amount,
-                          { code: sample.currency_code },
-                          sample.day_count,
-                        )!.total
-                      }{' '}
-                      budget. Your current outline will be kept separately.
-                    </p>
-                  </>
-                )}
-              </div>
-            </>
-          ) : null}
+                  <p className="field-hint">
+                    {sample.day_count} days ·{' '}
+                    {
+                      budgetGuide(
+                        sample.budget_amount,
+                        { code: sample.currency_code },
+                        sample.day_count,
+                      )!.total
+                    }{' '}
+                    budget. Your current outline will be kept separately.
+                  </p>
+                </>
+              )}
+            </div>
+          </>
           <div className="review-draft-note">
             <h3>Trip details</h3>
             <p>
-              {isDemo
-                ? workKept
-                  ? 'Your working details are kept in this tab, including when you refresh. Save the itinerary to keep a copy after leaving guest mode.'
-                  : 'Browser storage is blocked. Keep this tab open until you have saved or downloaded your itinerary.'
-                : 'Your outline stays available while you move around the site. Refreshing, closing or signing out clears it.'}
+              {workKept
+                ? 'Your draft stays available while you plan. Save the itinerary to keep it in your account.'
+                : 'Keep this tab open until you have saved your itinerary.'}
             </p>
-            <Link className="text-link" to="/workspace">
-              Your workspace
+            <Link className="text-link" to={user ? '/my-trips' : '/login?next=review'}>
+              {user ? 'My trips' : 'Sign in to keep your trip'}
             </Link>
           </div>
         </aside>

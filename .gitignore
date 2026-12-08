@@ -7,3 +7,8 @@ playwright-report/
 .env
 .env.local
 .env.*.local
+
+backend/.env
+backend/storage/*
+!backend/storage/.gitkeep
+__pycache__/

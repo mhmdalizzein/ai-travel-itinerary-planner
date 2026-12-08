@@ -7,12 +7,18 @@ export function EmptyPlan() {
       <h1>No itinerary open</h1>
       <p>Open a saved trip or start with a destination and dates.</p>
       <div className="action-row">
-        <Link className="button" to={user ? '/start?goal=details' : '/login?next=details'}>
+        <Link className="button" to="/plan">
           Plan a trip
         </Link>
-        <Link className="button secondary" to={user ? '/start?goal=trips' : '/login?next=trips'}>
-          Open saved trips
-        </Link>
+        {user ? (
+          <Link className="button secondary" to="/my-trips">
+            Open saved trips
+          </Link>
+        ) : (
+          <Link className="button secondary" to="/example">
+            Explore the example
+          </Link>
+        )}
       </div>
     </section>
   );

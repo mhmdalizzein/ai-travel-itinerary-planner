@@ -1,3 +1,4 @@
+import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
@@ -6,16 +7,29 @@ import type { Plan } from '../../frontend/src/planner/model';
 
 const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' });
 async function example(page: Page) {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
 }
 async function route(page: Page, path: string) {
-  await page.evaluate((path) => {
-    location.hash = path;
-  }, path);
-  await expect(page).toHaveURL(new RegExp(path.replaceAll('/', '\\/') + '$'));
+  if (path === '/budget') {
+    if (!(await page.getByRole('navigation', { name: 'Itinerary sections' }).count()))
+      await mainNav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Itinerary sections' })
+      .getByRole('link', { name: 'Budget estimate', exact: true })
+      .click();
+  } else if (path === '/itinerary/day/1/edit') {
+    await page.locator('.day-card').first().click();
+    await page.getByRole('link', { name: 'Edit this day', exact: true }).click();
+  } else if (path === '/my-trips' || path === '/workspace') {
+    await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
+  } else if (path === '/account') {
+    await mainNav(page).getByRole('link', { name: 'Account', exact: true }).click();
+  } else if (path === '/help') {
+    await mainNav(page).getByRole('link', { name: 'Help', exact: true }).click();
+  } else await page.goto(path);
 }
 async function rename(page: Page, title: string) {
   await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
@@ -24,7 +38,7 @@ async function rename(page: Page, title: string) {
 }
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
 }
 async function editor(page: Page) {
   await route(page, '/itinerary/day/1/edit');
@@ -46,10 +60,9 @@ test('activity forms preserve both cost rows and reset changed place references'
   await expect(page.getByLabel('Food estimate', { exact: true })).toHaveValue('2.50');
   await page.keyboard.press('Escape');
   await save(page);
-  const data = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('itinerary.guest.trips.v1')!),
-  );
-  expect(data[0].days[0].activities[0].place_id).toBeNull();
+  const data = await savedTrips(page);
+  expect(data[0].days[0].activities[0].place?.name).toBe('Capitoline entrance');
+  expect(data[0].days[0].activities[0].place_id).toBeGreaterThan(0);
   expect(data[0].days[0].activities[0].costs).toHaveLength(3);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByTestId('edit-day-total')).toContainText(/55\.00/);
@@ -74,13 +87,13 @@ test('Back and Escape protect unapplied form changes and restore focus', async (
   await expect(page.getByRole('button', { name: 'Edit Museum visit', exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Rename day' }).click();
   await page.getByLabel('Day name', { exact: true }).fill('A different day');
-  await mainNav(page).getByRole('link', { name: 'Workspace', exact: true }).click();
+  await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await leave.getByRole('button', { name: 'Discard and leave' }).click();
-  await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'My trips', exact: true })).toBeVisible();
   await route(page, '/budget');
   await page.getByRole('button', { name: 'Edit budget' }).click();
   await page.getByLabel('Trip budget (EUR)').fill('100');
-  await mainNav(page).getByRole('link', { name: 'Itinerary', exact: true }).click();
+  await mainNav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
   await expect(leave).toBeVisible();
   await leave.getByRole('button', { name: 'Keep editing' }).click();
   await expect(leave).not.toBeVisible();
@@ -136,18 +149,16 @@ test('a stale tab cannot overwrite newer work and can save a separate copy', asy
   await example(page);
   await save(page);
   const second = await context.newPage();
-  await second.goto('/#/start?goal=trips');
+  await second.goto('/start?goal=trips');
   await second.getByRole('button', { name: 'Open trip', exact: true }).click();
   await rename(page, 'Rome with a museum morning');
   await save(page);
   await rename(second, 'Rome with an afternoon walk');
   await second.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(second.getByRole('alert')).toContainText('updated in another tab');
+  await expect(second.getByRole('alert')).toContainText('updated in another session');
   await second.getByRole('button', { name: 'Save as a new copy', exact: true }).click();
-  await expect(second.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
-  const saved = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('itinerary.guest.trips.v1')!),
-  );
+  await expect(second.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  const saved = await savedTrips(page);
   expect(saved).toHaveLength(2);
   expect(saved.map((p: Plan) => p.title).sort()).toEqual([
     'Rome with a museum morning',
@@ -156,75 +167,67 @@ test('a stale tab cannot overwrite newer work and can save a separate copy', asy
   await second.close();
 });
 
-test('backups restore saved copies, reject invalid records and preserve conflicting versions', async ({
+test('account copies and text exports preserve versions while invalid records are rejected', async ({
   page,
 }) => {
   await example(page);
   await save(page);
-  await mainNav(page).getByRole('link', { name: 'Browser storage', exact: true }).click();
+  const initial = (await savedTrips(page))[0];
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download backup' }).click();
+  await page.getByRole('button', { name: 'Download itinerary', exact: true }).click();
   const file = await download;
-  const backup = await readFile((await file.path())!, 'utf8');
-  expect(JSON.parse(backup).trips).toHaveLength(1);
-  await page.getByRole('button', { name: 'Remove all saved copies' }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Remove saved copies', exact: true })
-    .click();
-  await expect(page.getByRole('status')).toContainText('Saved copies removed');
-  await expect(mainNav(page).getByRole('link', { name: 'Itinerary', exact: true })).toBeVisible();
-  const upload = (text: string) =>
-    page.getByLabel('Trip backup file').setInputFiles({
-      name: 'backup.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(text),
-    });
-  await upload(backup);
-  await expect(page.getByRole('status')).toContainText('1 trip imported');
-  await upload(backup);
-  await expect(page.getByRole('status')).toContainText('already saved');
-  const broken = JSON.parse(backup);
-  broken.trips.push({ id: 'invalid' });
-  await upload(JSON.stringify(broken));
-  await expect(page.getByRole('alert')).toContainText('Nothing was imported');
-  const changed = JSON.parse(backup);
-  changed.trips[0].title = 'Another Rome version';
-  await upload(JSON.stringify(changed));
-  await expect(page.getByRole('status')).toContainText('1 trip imported');
+  const text = await readFile((await file.path())!, 'utf8');
+  expect(text).toContain('Three days in Rome');
+  expect(text).toContain('Museum visit');
+  const copy = {
+    ...initial,
+    id: `trip-${crypto.randomUUID()}`,
+    title: 'Another Rome version',
+    version: undefined,
+    saved_at: undefined,
+  };
+  expect((await postTrip(page.request, copy)).status()).toBe(200);
+  const broken = structuredClone(copy);
+  broken.id = `trip-${crypto.randomUUID()}`;
+  broken.days[0].activities[0].costs.push({ ...broken.days[0].activities[0].costs[0] });
+  expect((await postTrip(page.request, broken)).status()).toBe(422);
+  const plans = await savedTrips(page);
+  expect(plans).toHaveLength(2);
+  expect(plans.map((p) => p.title).sort()).toEqual(['Another Rome version', 'Three days in Rome']);
   await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await expect(page.locator('.saved-trip')).toHaveCount(2);
-  await page.getByLabel('Search saved trips').fill('another');
+  await page.getByLabel('Search trips').fill('another');
   await expect(page.locator('.saved-trip')).toHaveCount(1);
-  await page.getByLabel('Search saved trips').fill('none here');
+  await page.getByLabel('Search trips').fill('none here');
   await expect(page.getByRole('heading', { name: 'No matching trips' })).toBeVisible();
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   await page.getByLabel('Sort by', { exact: true }).selectOption('name');
   await expect(page.locator('.saved-trip').first()).toContainText('Another Rome version');
 });
 
-test('unreadable saved data stays untouched until an explicit repair', async ({ page }) => {
+test('unreadable history responses leave account data untouched and recover safely', async ({
+  page,
+}) => {
   await example(page);
-  const valid = createRomePlan();
-  const raw = JSON.stringify([valid, { broken: true }]);
-  await page.evaluate((raw) => localStorage.setItem('itinerary.guest.trips.v1', raw), raw);
-  await page.reload();
-  await mainNav(page).getByRole('link', { name: 'Browser storage', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Saved data needs attention' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('itinerary.guest.trips.v1'))).toBe(raw);
-  await page.getByRole('button', { name: 'Repair saved list' }).click();
-  await page.getByRole('button', { name: 'Keep working' }).click();
-  expect(await page.evaluate(() => localStorage.getItem('itinerary.guest.trips.v1'))).toBe(raw);
-  await page.getByRole('button', { name: 'Repair saved list' }).click();
-  await page.getByRole('button', { name: 'Keep readable trips and repair' }).click();
-  await expect(page.getByRole('status')).toContainText('Readable trips kept');
-  const repaired = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('itinerary.guest.trips.v1')!),
+  await save(page);
+  const before = await savedTrips(page);
+  await page.route('**/api/trips', (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ trips: [{ id: 'broken' }] }),
+    }),
   );
-  expect(repaired).toEqual([valid]);
+  await page.goto('/my-trips');
+  await expect(page.getByRole('alert')).toContainText('could not be read');
+  expect(await savedTrips(page)).toEqual(before);
+  await page.unroute('**/api/trips');
+  await page.getByRole('button', { name: 'Try again', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
+  expect(await savedTrips(page)).toEqual(before);
 });
 
-test('saved copy removal keeps open work and opening another copy requires confirmation', async ({
+test('deleting an account trip keeps open work and opening a saved version requires confirmation', async ({
   page,
 }) => {
   await example(page);
@@ -233,14 +236,13 @@ test('saved copy removal keeps open work and opening another copy requires confi
   await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
   await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
-  await page.getByRole('button', { name: 'Remove saved copy' }).click();
-  await page.getByRole('button', { name: 'Yes, remove trip' }).click();
-  await mainNav(page).getByRole('link', { name: 'Itinerary', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete trip', exact: true }).click();
+  await mainNav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Unsaved working title' })).toBeVisible();
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('updated in another tab');
-  await page.getByRole('button', { name: 'Save as a new copy' }).click();
-  await expect(page.getByRole('button', { name: 'Saved in this browser' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  expect((await savedTrips(page))[0].title).toBe('Unsaved working title');
 });
 
 for (const width of [375, 1440]) {
@@ -267,14 +269,14 @@ for (const width of [375, 1440]) {
     }
     await page.goto('/');
     await check('home');
-    await page.goto('/#/login');
+    await page.goto('/login');
     await check('sign-in');
     await page.getByRole('link', { name: 'Create an account', exact: true }).click();
     await check('registration');
-    await page.getByRole('link', { name: 'Sign in', exact: true }).last().click();
-    await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
-    await check('workspace-empty');
-    await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
+    await account(page);
+    await page.goto('/my-trips');
+    await check('history-empty');
+    await mainNav(page).getByRole('link', { name: 'Plan a trip', exact: true }).click();
     await check('trip-details');
     await page.getByRole('button', { name: 'Use the Rome example' }).click();
     await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -305,7 +307,7 @@ for (const width of [375, 1440]) {
     await route(page, '/workspace');
     await check('workspace');
     await route(page, '/account');
-    await check('browser-storage');
+    await check('account');
     await route(page, '/help');
     await check('help');
     await route(page, '/not-found');
@@ -316,9 +318,9 @@ for (const width of [375, 1440]) {
 test('a thirty-day yen itinerary keeps its budget linked to the reviewed outline', async ({
   page,
 }) => {
+  await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await page.getByLabel('Destination city').selectOption({ label: 'Tokyo, Japan' });
   await page.getByLabel('Start date', { exact: true }).fill('2028-02-10');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-10');
@@ -337,7 +339,7 @@ test('a thirty-day yen itinerary keeps its budget linked to the reviewed outline
   await expect(page.getByRole('alert')).toContainText('whole');
   await page.getByLabel('Trip budget (JPY)').fill('32000');
   await page.getByRole('button', { name: 'Update budget' }).click();
-  await mainNav(page).getByRole('link', { name: 'Workspace', exact: true }).click();
+  await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Review trip details', exact: true }).click();
   await expect(page.getByTestId('review-budget')).toHaveText(/JPY\s+32,000/);
   await page.reload();

@@ -133,9 +133,13 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 .day-card:hover {
   border-color: #7c8e70;
+  box-shadow: 0 3px 12px #28352b08;
 }
 .day-card-top {
   display: flex;

@@ -1,14 +1,14 @@
-import { Link, Route, Routes } from 'react-router-dom';
-import { Arrow } from './components/Arrow';
+import { type ReactNode } from 'react';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { accountLink } from './account-entry';
 import { Header, RouteFocus, SessionGate } from './components/Layout';
+import { useAuth } from './auth';
 import { Home } from './pages/Home';
 import { AuthPage } from './pages/AuthPage';
-import { Workspace } from './pages/Workspace';
+import { Account } from './pages/Account';
 import { TripDetails } from './pages/TripDetails';
 import { TripReview } from './pages/TripReview';
-import { GuestWorkspace } from './pages/GuestWorkspace';
-import { GuestAccess } from './pages/GuestAccess';
-import { GuestStart } from './pages/GuestStart';
+import { StartTrip } from './pages/StartTrip';
 import { PlannerEntry } from './pages/PlannerEntry';
 import { Generating } from './pages/Generating';
 import { Itinerary } from './pages/Itinerary';
@@ -16,24 +16,20 @@ import { DailyPlan } from './pages/DailyPlan';
 import { EditDay } from './pages/EditDay';
 import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
-import { BrowserStorage } from './pages/BrowserStorage';
-import { Account } from './pages/Account';
 import { Help } from './pages/Help';
-import { isDemo } from './config';
 
+function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
+  const { user } = useAuth();
+  return (
+    <SessionGate>{user ? children : <Navigate to={`/login?next=${next}`} replace />}</SessionGate>
+  );
+}
 export default function App() {
+  const { user } = useAuth();
+  const location = useLocation();
   return (
     <>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(event) => {
-          if (isDemo) {
-            event.preventDefault();
-            document.getElementById('main-content')?.focus();
-          }
-        }}
-      >
+      <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       <RouteFocus />
@@ -42,20 +38,6 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/help" element={<Help />} />
-          {isDemo ? (
-            <Route
-              path="/guest"
-              element={
-                <SessionGate>
-                  <GuestAccess />
-                </SessionGate>
-              }
-            />
-          ) : null}
-          <Route
-            path="/account"
-            element={<SessionGate>{isDemo ? <BrowserStorage /> : <Account />}</SessionGate>}
-          />
           <Route
             path="/login"
             element={
@@ -69,6 +51,46 @@ export default function App() {
             element={
               <SessionGate>
                 <AuthPage key="register" mode="register" />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/account"
+            element={
+              <AccountGate next="account">
+                <Account />
+              </AccountGate>
+            }
+          />
+          <Route
+            path="/my-trips"
+            element={
+              <AccountGate>
+                <MyTrips />
+              </AccountGate>
+            }
+          />
+          <Route
+            path="/plan"
+            element={
+              <SessionGate>
+                <PlannerEntry goal="details" />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/example"
+            element={
+              <SessionGate>
+                <PlannerEntry goal="example" />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/start"
+            element={
+              <SessionGate>
+                <StartTrip />
               </SessionGate>
             }
           />
@@ -89,97 +111,59 @@ export default function App() {
             }
           />
           <Route
-            path="/workspace"
-            element={<SessionGate>{isDemo ? <GuestWorkspace /> : <Workspace />}</SessionGate>}
+            path="/generating"
+            element={
+              <SessionGate>
+                <Generating />
+              </SessionGate>
+            }
           />
+          <Route
+            path="/itinerary"
+            element={
+              <SessionGate>
+                <Itinerary />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/itinerary/day/:dayNumber"
+            element={
+              <SessionGate>
+                <DailyPlan />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/itinerary/day/:dayNumber/edit"
+            element={
+              <SessionGate>
+                <EditDay />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/budget"
+            element={
+              <SessionGate>
+                <Budget />
+              </SessionGate>
+            }
+          />
+          <Route path="/workspace" element={<Navigate to="/my-trips" replace />} />
+          <Route path="/guest" element={<Navigate to="/" replace />} />
           <Route
             path="*"
             element={
               <div className="page-message">
                 <h1>Page not found</h1>
-                <p>We couldn’t find that page.</p>
+                <p>This page is unavailable. Return home to plan your trip.</p>
                 <Link className="button" to="/">
-                  Back to home <Arrow />
+                  Back to Home
                 </Link>
               </div>
             }
           />
-          {isDemo ? (
-            <>
-              <Route
-                path="/plan"
-                element={
-                  <SessionGate>
-                    <PlannerEntry goal="details" />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/example"
-                element={
-                  <SessionGate>
-                    <PlannerEntry goal="example" />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/start"
-                element={
-                  <SessionGate>
-                    <GuestStart />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/generating"
-                element={
-                  <SessionGate>
-                    <Generating />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/itinerary"
-                element={
-                  <SessionGate>
-                    <Itinerary />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/itinerary/day/:dayNumber"
-                element={
-                  <SessionGate>
-                    <DailyPlan />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/itinerary/day/:dayNumber/edit"
-                element={
-                  <SessionGate>
-                    <EditDay />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/budget"
-                element={
-                  <SessionGate>
-                    <Budget />
-                  </SessionGate>
-                }
-              />
-              <Route
-                path="/my-trips"
-                element={
-                  <SessionGate>
-                    <MyTrips />
-                  </SessionGate>
-                }
-              />
-            </>
-          ) : null}
         </Routes>
       </main>
       <footer className="site-footer">
@@ -187,15 +171,11 @@ export default function App() {
           Itinerary
         </Link>
         <nav aria-label="Footer">
+          <Link to="/">Home</Link>
           <Link to="/help">Help</Link>
-          <Link to="/account">{isDemo ? 'Browser storage' : 'Account'}</Link>
-          <a
-            href="https://github.com/mhmdalizzein/ai-travel-itinerary-planner"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Source code ↗
-          </a>
+          <Link {...(user ? { to: '/account' } : accountLink(location, '/login'))}>
+            {user ? 'Account' : 'Sign in'}
+          </Link>
         </nav>
       </footer>
     </>
