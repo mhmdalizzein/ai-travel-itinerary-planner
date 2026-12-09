@@ -26,7 +26,9 @@ test('homepage search survives account choices and reaches the signed-in trip fo
     .click();
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Create an account', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Create an account', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sign in', exact: true }).last().click();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await page.getByLabel('Email address').fill(registered.email);
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
