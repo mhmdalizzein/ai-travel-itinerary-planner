@@ -40,6 +40,7 @@ CREATE TABLE trips (
     destination_id INT UNSIGNED NOT NULL,
     title VARCHAR(120) NOT NULL,
     source VARCHAR(10) NOT NULL DEFAULT 'manual',
+    planning_preferences JSON NULL,
     client_key VARCHAR(150) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     UNIQUE KEY uq_trip_client (user_id, client_key),
     start_date DATE NOT NULL,

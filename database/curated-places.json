@@ -1,0 +1,935 @@
+[
+  {
+    "destinationId": 6,
+    "neighborhoods": [
+      {
+        "name": "Ancient Rome",
+        "places": [
+          {
+            "id": "Q10285",
+            "name": "Colosseum",
+            "latitude": 41.8903,
+            "longitude": 12.4922,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Colosseum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q180212",
+            "name": "Roman Forum",
+            "latitude": 41.8922,
+            "longitude": 12.4852,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Roman_Forum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q333906",
+            "name": "Capitoline Museums",
+            "latitude": 41.8931,
+            "longitude": 12.4828,
+            "tag": "Art",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Capitoline_Museums",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          }
+        ]
+      },
+      {
+        "name": "Historic centre",
+        "places": [
+          {
+            "id": "Q99309",
+            "name": "Pantheon, Rome",
+            "latitude": 41.8986,
+            "longitude": 12.4768,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Pantheon,_Rome",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q463400",
+            "name": "Piazza Navona",
+            "latitude": 41.899,
+            "longitude": 12.4731,
+            "tag": "Walking",
+            "duration": 45,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Piazza_Navona",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q185382",
+            "name": "Trevi Fountain",
+            "latitude": 41.90083333,
+            "longitude": 12.48305556,
+            "tag": "Walking",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          }
+        ]
+      },
+      {
+        "name": "Trastevere",
+        "places": [
+          {
+            "id": "Q1137391",
+            "name": "Santa Maria in Trastevere",
+            "latitude": 41.88944444,
+            "longitude": 12.46972222,
+            "tag": "Architecture",
+            "duration": 45,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Santa_Maria_in_Trastevere",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q1126723",
+            "name": "Villa Farnesina",
+            "latitude": 41.893611,
+            "longitude": 12.4675,
+            "tag": "Art",
+            "duration": 75,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Villa_Farnesina",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q303001",
+            "name": "Janiculum",
+            "latitude": 41.89166667,
+            "longitude": 12.46111111,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Janiculum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Hills and stairs"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 3,
+    "neighborhoods": [
+      {
+        "name": "Westminster and St James’s",
+        "places": [
+          {
+            "id": "Q5933",
+            "name": "Westminster Abbey",
+            "latitude": 51.49944444,
+            "longitude": -0.1275,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Westminster_Abbey",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q62408",
+            "name": "Palace of Westminster",
+            "latitude": 51.49916667,
+            "longitude": -0.12472222,
+            "tag": "Architecture",
+            "duration": 45,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Palace_of_Westminster",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q216914",
+            "name": "St James's Park",
+            "latitude": 51.5025,
+            "longitude": -0.135,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/St_James%27s_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "The South Bank",
+        "places": [
+          {
+            "id": "Q193375",
+            "name": "Tate Modern",
+            "latitude": 51.5078,
+            "longitude": -0.0994,
+            "tag": "Art",
+            "duration": 100,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Tate_Modern",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q7725501",
+            "name": "Shakespeare's Globe",
+            "latitude": 51.50805556,
+            "longitude": -0.09722222,
+            "tag": "History",
+            "duration": 60,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Shakespeare%27s_Globe",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q894072",
+            "name": "Borough Market",
+            "latitude": 51.50555556,
+            "longitude": -0.09083333,
+            "tag": "Food",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Borough_Market",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Shopping"]
+          }
+        ]
+      },
+      {
+        "name": "The City and the Tower",
+        "places": [
+          {
+            "id": "Q62378",
+            "name": "Tower of London",
+            "latitude": 51.50805556,
+            "longitude": -0.07611111,
+            "tag": "History",
+            "duration": 120,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Tower_of_London",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q83125",
+            "name": "Tower Bridge",
+            "latitude": 51.5056,
+            "longitude": -0.0753,
+            "tag": "Architecture",
+            "duration": 50,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Tower_Bridge",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q12408518",
+            "name": "St Dunstan-in-the-East",
+            "latitude": 51.50967222,
+            "longitude": -0.08272222,
+            "tag": "Nature",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/St_Dunstan-in-the-East",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 4,
+    "neighborhoods": [
+      {
+        "name": "Central Park and Museum Mile",
+        "places": [
+          {
+            "id": "Q160236",
+            "name": "Metropolitan Museum of Art",
+            "latitude": 40.7794,
+            "longitude": -73.9631,
+            "tag": "Art",
+            "duration": 120,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Metropolitan_Museum_of_Art",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q160409",
+            "name": "Central Park",
+            "latitude": 40.78222222,
+            "longitude": -73.96527778,
+            "tag": "Nature",
+            "duration": 75,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Central_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q201469",
+            "name": "Solomon R. Guggenheim Museum",
+            "latitude": 40.78305556,
+            "longitude": -73.95888889,
+            "tag": "Art",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Solomon_R._Guggenheim_Museum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          }
+        ]
+      },
+      {
+        "name": "Midtown",
+        "places": [
+          {
+            "id": "Q11290",
+            "name": "Grand Central Terminal",
+            "latitude": 40.7528,
+            "longitude": -73.9772,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Grand_Central_Terminal",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q7013887",
+            "name": "New York Public Library Main Branch",
+            "latitude": 40.75305556,
+            "longitude": -73.98194444,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/New_York_Public_Library_Main_Branch",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q995174",
+            "name": "Bryant Park",
+            "latitude": 40.75388889,
+            "longitude": -73.98388889,
+            "tag": "Nature",
+            "duration": 50,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Bryant_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "Lower Manhattan",
+        "places": [
+          {
+            "id": "Q1136137",
+            "name": "National September 11 Memorial & Museum",
+            "latitude": 40.71166667,
+            "longitude": -74.01361111,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/National_September_11_Memorial_%26_Museum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q866896",
+            "name": "Trinity Church (Manhattan)",
+            "latitude": 40.70805556,
+            "longitude": -74.01222222,
+            "tag": "Architecture",
+            "duration": 45,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Trinity_Church_(Manhattan)",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q13689",
+            "name": "The Battery (Manhattan)",
+            "latitude": 40.70361111,
+            "longitude": -74.01611111,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/The_Battery_(Manhattan)",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 5,
+    "neighborhoods": [
+      {
+        "name": "The Louvre and the Seine",
+        "places": [
+          {
+            "id": "Q19675",
+            "name": "Louvre",
+            "latitude": 48.8611,
+            "longitude": 2.3358,
+            "tag": "Art",
+            "duration": 120,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Louvre",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums", "Busy landmarks"]
+          },
+          {
+            "id": "Q818517",
+            "name": "Tuileries Garden",
+            "latitude": 48.8639,
+            "longitude": 2.3261,
+            "tag": "Nature",
+            "duration": 50,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Tuileries_Garden",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q726781",
+            "name": "Musée de l'Orangerie",
+            "latitude": 48.86384535,
+            "longitude": 2.32253834,
+            "tag": "Art",
+            "duration": 75,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Mus%C3%A9e_de_l%27Orangerie",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          }
+        ]
+      },
+      {
+        "name": "The Eiffel Tower district",
+        "places": [
+          {
+            "id": "Q243",
+            "name": "Eiffel Tower",
+            "latitude": 48.85822222,
+            "longitude": 2.2945,
+            "tag": "Architecture",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Eiffel_Tower",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q217925",
+            "name": "Champ de Mars",
+            "latitude": 48.85611111,
+            "longitude": 2.29833333,
+            "tag": "Nature",
+            "duration": 50,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Champ_de_Mars",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q167863",
+            "name": "Musée du Quai Branly – Jacques Chirac",
+            "latitude": 48.8608,
+            "longitude": 2.2975,
+            "tag": "Art",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Mus%C3%A9e_du_Quai_Branly_%E2%80%93_Jacques_Chirac",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          }
+        ]
+      },
+      {
+        "name": "Montmartre",
+        "places": [
+          {
+            "id": "Q28785",
+            "name": "Sacré-Cœur, Paris",
+            "latitude": 48.88665,
+            "longitude": 2.34295,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Sacr%C3%A9-C%C5%93ur,_Paris",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Hills and stairs"]
+          },
+          {
+            "id": "Q526595",
+            "name": "Place du Tertre",
+            "latitude": 48.88666667,
+            "longitude": 2.34083333,
+            "tag": "Walking",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Place_du_Tertre",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Hills and stairs"]
+          },
+          {
+            "id": "Q2919066",
+            "name": "Musée de Montmartre",
+            "latitude": 48.8877,
+            "longitude": 2.3406,
+            "tag": "History",
+            "duration": 75,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Mus%C3%A9e_de_Montmartre",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums", "Hills and stairs"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 7,
+    "neighborhoods": [
+      {
+        "name": "Asakusa",
+        "places": [
+          {
+            "id": "Q615183",
+            "name": "Sensō-ji",
+            "latitude": 35.71472222,
+            "longitude": 139.79675,
+            "tag": "History",
+            "duration": 75,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Sens%C5%8D-ji",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q670049",
+            "name": "Asakusa Shrine",
+            "latitude": 35.71513889,
+            "longitude": 139.79743611,
+            "tag": "History",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Asakusa_Shrine",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q6630114",
+            "name": "Sumida Park",
+            "latitude": 35.7109726,
+            "longitude": 139.7986808,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Sumida_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "Ueno",
+        "places": [
+          {
+            "id": "Q653433",
+            "name": "Tokyo National Museum",
+            "latitude": 35.7189,
+            "longitude": 139.7764,
+            "tag": "Art",
+            "duration": 120,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Tokyo_National_Museum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q746216",
+            "name": "Ueno Park",
+            "latitude": 35.71222222,
+            "longitude": 139.77111111,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Ueno_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q864815",
+            "name": "Ameya-Yokochō",
+            "latitude": 35.7100592,
+            "longitude": 139.7745428,
+            "tag": "Food",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Ameya-Yokoch%C5%8D",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Shopping"]
+          }
+        ]
+      },
+      {
+        "name": "Harajuku and Meiji",
+        "places": [
+          {
+            "id": "Q287165",
+            "name": "Meiji Shrine",
+            "latitude": 35.67611111,
+            "longitude": 139.69916667,
+            "tag": "History",
+            "duration": 75,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Meiji_Shrine",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q1204253",
+            "name": "Yoyogi Park",
+            "latitude": 35.671975,
+            "longitude": 139.697685,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Yoyogi_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q1205090",
+            "name": "Omotesandō",
+            "latitude": 35.66513,
+            "longitude": 139.71248,
+            "tag": "Architecture",
+            "duration": 50,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Omotesand%C5%8D",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Shopping"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 2,
+    "neighborhoods": [
+      {
+        "name": "Sultanahmet",
+        "places": [
+          {
+            "id": "Q12506",
+            "name": "Hagia Sophia",
+            "latitude": 41.00833333,
+            "longitude": 28.98,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Hagia_Sophia",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q80541",
+            "name": "Blue Mosque, Istanbul",
+            "latitude": 41.00527778,
+            "longitude": 28.97694444,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Blue_Mosque,_Istanbul",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Busy landmarks"]
+          },
+          {
+            "id": "Q216511",
+            "name": "Basilica Cistern",
+            "latitude": 41.00805556,
+            "longitude": 28.97777778,
+            "tag": "History",
+            "duration": 60,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Basilica_Cistern",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "Topkapı and Gülhane",
+        "places": [
+          {
+            "id": "Q170495",
+            "name": "Topkapı Palace",
+            "latitude": 41.013,
+            "longitude": 28.984,
+            "tag": "History",
+            "duration": 120,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Topkap%C4%B1_Palace",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q636978",
+            "name": "Istanbul Archaeology Museums",
+            "latitude": 41.011669444444,
+            "longitude": 28.981388888889,
+            "tag": "History",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Istanbul_Archaeology_Museums",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q1560106",
+            "name": "Gülhane Park",
+            "latitude": 41.01222222,
+            "longitude": 28.98,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/G%C3%BClhane_Park",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "Galata and Karaköy",
+        "places": [
+          {
+            "id": "Q91274",
+            "name": "Galata Tower",
+            "latitude": 41.02563232486636,
+            "longitude": 28.974153190722507,
+            "tag": "Architecture",
+            "duration": 75,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Galata_Tower",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Hills and stairs", "Busy landmarks"]
+          },
+          {
+            "id": "Q1463961",
+            "name": "Istanbul Modern",
+            "latitude": 41.026,
+            "longitude": 28.982944,
+            "tag": "Art",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Istanbul_Modern",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          },
+          {
+            "id": "Q862848",
+            "name": "Kılıç Ali Pasha Complex",
+            "latitude": 41.026373,
+            "longitude": 28.980928,
+            "tag": "Architecture",
+            "duration": 45,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/K%C4%B1l%C4%B1%C3%A7_Ali_Pasha_Complex",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "destinationId": 1,
+    "neighborhoods": [
+      {
+        "name": "Downtown Beirut",
+        "places": [
+          {
+            "id": "Q2919220",
+            "name": "Martyrs' Square, Beirut",
+            "latitude": 33.89638889,
+            "longitude": 35.50722222,
+            "tag": "History",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Martyrs%27_Square,_Beirut",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q1942724",
+            "name": "Mohammad Al-Amin Mosque",
+            "latitude": 33.89496944,
+            "longitude": 35.50636944,
+            "tag": "Architecture",
+            "duration": 50,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Mohammad_Al-Amin_Mosque",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q22948573",
+            "name": "Roman Baths, Beirut",
+            "latitude": 33.8969,
+            "longitude": 35.5026,
+            "tag": "History",
+            "duration": 40,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Roman_Baths,_Beirut",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      },
+      {
+        "name": "Achrafieh and Gemmayzeh",
+        "places": [
+          {
+            "id": "Q287360",
+            "name": "Sursock Museum",
+            "latitude": 33.89294167,
+            "longitude": 35.51622778,
+            "tag": "Art",
+            "duration": 90,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/Sursock_Museum",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": ["Museums"]
+          }
+        ]
+      },
+      {
+        "name": "Ras Beirut waterfront",
+        "places": [
+          {
+            "id": "Q7293719",
+            "name": "Raouché",
+            "latitude": 33.88333333,
+            "longitude": 35.46666667,
+            "tag": "Nature",
+            "duration": 60,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Raouch%C3%A9",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q728168",
+            "name": "Corniche Beirut",
+            "latitude": 33.9,
+            "longitude": 35.47083333,
+            "tag": "Walking",
+            "duration": 75,
+            "free": true,
+            "source": "https://en.wikipedia.org/wiki/Corniche_Beirut",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          },
+          {
+            "id": "Q469482",
+            "name": "American University of Beirut",
+            "latitude": 33.89996389,
+            "longitude": 35.48228333,
+            "tag": "Architecture",
+            "duration": 60,
+            "free": false,
+            "source": "https://en.wikipedia.org/wiki/American_University_of_Beirut",
+            "checked": "2026-12-09",
+            "openingHours": null,
+            "avoidTags": []
+          }
+        ]
+      }
+    ]
+  }
+]

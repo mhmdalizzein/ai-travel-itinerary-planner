@@ -1,0 +1,65 @@
+[
+  {
+    "slug": "rome",
+    "alt": "Colosseum, Rome, Italy",
+    "file": "Colosseo_2020.jpg",
+    "author": "FeaturedPics",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
+  },
+  {
+    "slug": "london",
+    "alt": "Tower Bridge in London, United Kingdom",
+    "file": "Tower_Bridge_at_Dawn.jpg",
+    "author": "Fuzzypiggy",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Dawn.jpg"
+  },
+  {
+    "slug": "tokyo",
+    "alt": "Senso-ji temple in Tokyo, Japan",
+    "file": "Sensoji_2023.jpg",
+    "author": "Akonnchiroll",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Sensoji_2023.jpg"
+  },
+  {
+    "slug": "beirut",
+    "alt": "Pigeon Rocks on the coast of Beirut, Lebanon",
+    "file": "Beirut-Rouche_rock_view1.jpg",
+    "author": "Oussama Tahmaz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Beirut-Rouche_rock_view1.jpg"
+  },
+  {
+    "slug": "new-york",
+    "alt": "Central Park in New York, United States",
+    "file": "Global_Citizen_Festival_Central_Park_New_York_City_from_NYonAir_(15351915006).jpg",
+    "author": "Anthony Quintano from Hillsborough, NJ, United States",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Global_Citizen_Festival_Central_Park_New_York_City_from_NYonAir_(15351915006).jpg"
+  },
+  {
+    "slug": "paris",
+    "alt": "Pont Alexandre III over the Seine in Paris, France",
+    "author": "Jebulon",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Pont_Alexandre_III_depuis_pont_de_la_Concorde_Paris.jpg",
+    "file": "Pont_Alexandre_III_depuis_pont_de_la_Concorde_Paris.jpg"
+  },
+  {
+    "slug": "istanbul",
+    "alt": "Galata Bridge and the waterfront in Istanbul, Türkiye",
+    "author": "Rrburke",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Galata_Bridge_from_Galata_Tower.JPG",
+    "file": "Galata_Bridge_from_Galata_Tower.JPG"
+  }
+]

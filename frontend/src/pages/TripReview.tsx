@@ -130,8 +130,18 @@ export function TripReview() {
           <p>
             {usingExample
               ? 'The example includes places, times and illustrative costs. Your chosen dates and budget will be used.'
-              : 'Create an empty day for each date, then add your activities. Save the itinerary to your account when you want to keep it.'}
+              : 'Build a suggested plan from our place catalog, or start with empty days and add your own activities.'}
           </p>
+          <div className="suggested-plan-action">
+            <h3>A plan that fits your pace</h3>
+            <p>
+              Answer five short questions. We’ll group real, source-linked places by neighborhood,
+              leave room for a break, and respect what you want to skip.
+            </p>
+            <Link className="button" to="/trips/preferences">
+              Build a suggested itinerary <span aria-hidden="true">→</span>
+            </Link>
+          </div>
           <>
             <button
               className="button preview-itinerary"

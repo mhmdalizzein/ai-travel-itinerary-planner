@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { destinationPhoto } from '../data/destinations';
 import { budgetGuide } from '../trip-budget';
 import { cityLabel, dateLabel, dayCount, type Catalog, type TripInput } from '../trips';
 
@@ -38,6 +39,15 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
         </span>
       </summary>
       <div className="outline-body">
+        {city ? (
+          <img
+            className="outline-photo"
+            src={destinationPhoto(city.destination_id)}
+            alt={city.city_name}
+            width="960"
+            height="653"
+          />
+        ) : null}
         <dl>
           <div>
             <dt>Destination</dt>

@@ -5,6 +5,7 @@ import { isSample, unplannedDays } from './model';
 import { dateLabel } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
 import { useAuth } from '../auth';
+import { destinationPhoto } from '../data/destinations';
 
 export function PlanLayout({ children, section }: { children: ReactNode; section: string }) {
   const { plan, save, hasChanges, saving, workKept } = usePlanner();
@@ -24,6 +25,15 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       <Link className="back-link" to={user ? '/my-trips' : '/'}>
         {user ? '← My trips' : '← Home'}
       </Link>
+      <div className="trip-cover">
+        <img
+          src={destinationPhoto(plan.details.destination.destination_id)}
+          alt={`${plan.details.destination.city_name} destination`}
+          width="960"
+          height="653"
+        />
+        <span>{plan.details.destination.city_name}</span>
+      </div>
       <div className="planner-heading">
         <div>
           <div className="trip-meta-line">

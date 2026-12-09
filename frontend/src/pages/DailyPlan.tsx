@@ -5,6 +5,7 @@ import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import { DayNavigation } from '../planner/DayNavigation';
 import { DayMap } from '../planner/DayMap';
+import { sourcePlace } from '../planner/curated';
 import { cents, categoryNames, durationLabel, estimate, money, minutes } from '../planner/model';
 import { dateLabel } from '../trips';
 export function DailyPlan() {
@@ -102,6 +103,16 @@ function DayContent({ dayNumber }: { dayNumber?: string }) {
                           {cost.unknown ? ' + unknown' : ''}
                         </strong>
                       </div>
+                      {sourcePlace(activity) ? (
+                        <a
+                          className="text-link venue-source"
+                          href={sourcePlace(activity)!.source}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Place information & opening-hour links ↗
+                        </a>
+                      ) : null}
                       <details className="stop-details">
                         <summary>Notes and costs</summary>
                         {activity.notes ? <p>{activity.notes}</p> : <p>No notes added.</p>}

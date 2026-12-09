@@ -80,6 +80,7 @@ def start():
     else:
         subprocess.run(['php', 'backend/bin/catalog.php'], cwd=ROOT, env=admin_env(), check=True)
     php(f"require 'backend/src/bootstrap.php'; $p=database(false); $p->exec(\"CREATE USER IF NOT EXISTS 'itinerary_app'@'127.0.0.1' IDENTIFIED BY '{password}'\"); $p->exec(\"GRANT SELECT,INSERT,UPDATE,DELETE ON {DB_NAME}.* TO 'itinerary_app'@'127.0.0.1'\");", admin_env())
+    php("require 'backend/src/bootstrap.php'; $p=database(); if (!$p->query(\"SHOW COLUMNS FROM trips LIKE 'planning_preferences'\")->fetch()) $p->exec('ALTER TABLE trips ADD COLUMN planning_preferences JSON NULL');", admin_env())
     php("require 'backend/src/bootstrap.php'; database()->query('SELECT 1');")
     print('Local MySQL is ready on 127.0.0.1:33319. Application credentials are in backend/.env.')
 

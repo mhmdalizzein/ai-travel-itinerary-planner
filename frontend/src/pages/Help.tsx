@@ -19,12 +19,14 @@ export function Help() {
         <h2>Plan a trip</h2>
         <p>
           Choose a city and dates on Home, then add a budget and at least one interest. Review the
-          details and choose Create itinerary. Trips cover 1–30 days for one traveler.
+          details, then build a suggested itinerary or start with empty days. Trips cover 1–30 days
+          for one traveler.
         </p>
         <p>
-          New itineraries start with empty days. Add places and activities yourself, or explore the
-          clearly labeled Rome example. The planner does not book travel or generate places
-          automatically.
+          Choose Build a suggested itinerary on the review page to answer five questions about your
+          travel style. The planner selects source-linked places from our curated catalog, keeps
+          each day in one neighborhood, and includes a break. You can also start with empty days or
+          explore the Rome example. Suggested timings are not bookings or live opening-hour checks.
         </p>
         <Link className="text-link" to="/plan">
           Start a trip
@@ -61,8 +63,10 @@ export function Help() {
         <h2>Maps and travel times</h2>
         <p>
           Choose Show map in a daily plan to view stops that have coordinates. The line shows their
-          order; it does not provide navigation directions. The schedule remains usable without the
-          map.
+          order. Suggested plans also offer Check walking routes, which requests walking-time
+          estimates from OSRM using OpenStreetMap data. It contacts an external service and may be
+          unavailable. Check local conditions before travelling. The schedule remains usable without
+          the map.
         </p>
       </section>
       <section id="account-help">

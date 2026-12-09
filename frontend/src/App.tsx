@@ -17,6 +17,8 @@ import { EditDay } from './pages/EditDay';
 import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
 import { Help } from './pages/Help';
+import { PhotoCredits } from './pages/PhotoCredits';
+import { TripPreferences } from './pages/TripPreferences';
 
 function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
   const { user } = useAuth();
@@ -38,6 +40,15 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/help" element={<Help />} />
+          <Route path="/photo-credits" element={<PhotoCredits />} />
+          <Route
+            path="/trips/preferences"
+            element={
+              <SessionGate>
+                <TripPreferences />
+              </SessionGate>
+            }
+          />
           <Route
             path="/login"
             element={
@@ -173,6 +184,7 @@ export default function App() {
         <nav aria-label="Footer">
           <Link to="/">Home</Link>
           <Link to="/help">Help</Link>
+          <Link to="/photo-credits">Photo credits</Link>
           <Link {...(user ? { to: '/account' } : accountLink(location, '/login'))}>
             {user ? 'Account' : 'Sign in'}
           </Link>

@@ -37,6 +37,8 @@ export function RouteFocus() {
       '/workspace': 'My trips',
       '/trips/new': 'Plan a trip',
       '/trips/review': 'Your trip details',
+      '/trips/preferences': 'Your travel style',
+      '/photo-credits': 'Photo credits',
       '/generating': 'Preparing your itinerary',
       '/itinerary': 'Your itinerary',
       '/budget': 'Budget estimate',

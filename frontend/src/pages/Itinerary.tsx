@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
+import { PlanningSummary } from '../planner/PlanningSummary';
 import {
   allActivities,
   cents,
@@ -103,6 +104,7 @@ export function Itinerary() {
           </div>
         </form>
       ) : null}
+      <PlanningSummary />
       <div className="trip-facts">
         <div>
           <span>Duration</span>
@@ -116,7 +118,11 @@ export function Itinerary() {
         </div>
         <div>
           <span>{total.unknown || missing ? 'Known estimate' : 'Trip estimate'}</span>
-          <strong data-testid="itinerary-total">{money(total.known, currency)}</strong>
+          <strong data-testid="itinerary-total">
+            {plan.planning && total.unknown && total.known === 0
+              ? 'Prices to confirm'
+              : money(total.known, currency)}
+          </strong>
           <small>of {money(cents(plan.details.budget_amount), currency)} budget</small>
         </div>
       </div>
@@ -157,7 +163,9 @@ export function Itinerary() {
               <div className="day-card-bottom">
                 <strong>
                   {day.activities.length
-                    ? `${money(cost.known, currency)}${cost.unknown ? ' + unknown' : ''}`
+                    ? plan.planning && cost.unknown && cost.known === 0
+                      ? 'Prices to confirm'
+                      : `${money(cost.known, currency)}${cost.unknown ? ' + unknown' : ''}`
                     : 'Add your first stop'}
                 </strong>
                 <span aria-hidden="true">→</span>

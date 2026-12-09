@@ -36,6 +36,27 @@ function PlannerProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(() =>
     owner ? (visitorPlan ?? readWorkingPlan(owner)) : null,
   );
+  const updatePlan = useCallback(
+    (next: Plan | null) =>
+      setPlan((current) => {
+        if (
+          current &&
+          next &&
+          current.id === next.id &&
+          current.planning?.routes === 'checked' &&
+          next.planning?.routes === 'checked' &&
+          current.planning.checkedAt === next.planning.checkedAt &&
+          JSON.stringify(current.days) !== JSON.stringify(next.days)
+        ) {
+          return {
+            ...next,
+            planning: { ...next.planning, routes: 'estimated', checkedAt: undefined },
+          };
+        }
+        return next;
+      }),
+    [],
+  );
   const [saved, setSaved] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(!!owner);
   const [loadError, setLoadError] = useState('');
@@ -146,7 +167,7 @@ function PlannerProvider({ children }: { children: ReactNode }) {
     <PlannerContext.Provider
       value={{
         plan,
-        setPlan,
+        setPlan: updatePlan,
         saved,
         save,
         open,

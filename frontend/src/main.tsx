@@ -11,6 +11,7 @@ import './trip-styles.css';
 import './planner/styles.css';
 import './home.css';
 import './app-layout.css';
+import './destination-design.css';
 
 const router = createBrowserRouter([
   {

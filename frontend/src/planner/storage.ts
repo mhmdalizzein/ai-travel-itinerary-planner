@@ -59,6 +59,31 @@ function checkPlan(value: unknown): value is Plan {
       (typeof plan.saved_at !== 'string' || !Number.isFinite(Date.parse(plan.saved_at))))
   )
     return false;
+  if (plan.planning) {
+    const p = plan.planning.preferences;
+    if (
+      plan.planning.method !== 'curated' ||
+      !['estimated', 'checked'].includes(plan.planning.routes) ||
+      !p ||
+      ![2, 3].includes(p.pace) ||
+      !['08:30', '09:30', '10:30'].includes(p.start) ||
+      !['walk', 'short'].includes(p.walking) ||
+      !Array.isArray(p.focus) ||
+      p.focus.length < 1 ||
+      p.focus.length > 6 ||
+      !p.focus.every((s) =>
+        ['History', 'Art', 'Nature', 'Food', 'Walking', 'Architecture'].includes(s),
+      ) ||
+      !Array.isArray(p.avoid) ||
+      p.avoid.length > 4 ||
+      !p.avoid.every((s) =>
+        ['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].includes(s),
+      ) ||
+      typeof p.exclude !== 'string' ||
+      p.exclude.length > 300
+    )
+      return false;
+  }
   const ids = new Set<string>();
   return plan.days.every((day, index) => {
     const expected = new Date(`${plan.details.start_date}T00:00:00Z`);

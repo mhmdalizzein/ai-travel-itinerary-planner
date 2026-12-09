@@ -10,6 +10,7 @@ import { dateLabel, dayCount, parseDate, cityLabel } from '../trips';
 import catalog from '../demo/catalog.json';
 import { TravelIcon } from '../components/Icon';
 import type { TripSearch } from '../trip-search';
+import { destinationMedia, destinationPhoto } from '../data/destinations';
 
 const days = rawDays as PlanDay[];
 const details = romeDetails();
@@ -142,10 +143,22 @@ export function Home() {
   }
   return (
     <>
-      <section className="travel-search-hero" aria-labelledby="search-title">
+      <section className="travel-search-hero photo-hero" aria-labelledby="search-title">
+        <img
+          className="hero-photograph"
+          srcSet={`${import.meta.env.BASE_URL}images/destinations/rome.webp 960w, ${import.meta.env.BASE_URL}images/destinations/rome-hero.webp 1600w`}
+          sizes="100vw"
+          src={`${import.meta.env.BASE_URL}images/destinations/rome-hero.webp`}
+          alt="The Colosseum and the streets of Rome, Italy"
+          width="1600"
+          height="1088"
+          fetchPriority="high"
+        />
+        <div className="hero-shade" />
         <div className="search-intro">
+          <span className="hero-eyebrow">A LITTLE PLANNING. A LOT TO LOOK FORWARD TO.</span>
           <h1 id="search-title">Plan your next trip.</h1>
-          <p>Choose your destination and dates. Put the rest of your trip in one place.</p>
+          <p>Real places, thoughtful days, and time to slow down. Where are you heading?</p>
         </div>
         <form id="trip-search" className="trip-search-box" noValidate onSubmit={submitSearch}>
           <div className="search-box-heading">
@@ -212,7 +225,7 @@ export function Home() {
             </p>
           ) : null}
           <div className="search-box-bottom">
-            <p>Add your budget and interests in the next step.</p>
+            <p>Next: your budget, interests, and five questions about how you travel.</p>
             <Link to="/plan" className="text-link">
               Start planning <Arrow />
             </Link>
@@ -291,12 +304,22 @@ export function Home() {
               aria-pressed={search.destination_id === String(city.destination_id)}
               onClick={() => chooseCity(city.destination_id)}
             >
-              <span className="city-symbol">
-                <TravelIcon name="map" />
-              </span>
-              <span>
+              <img
+                className="destination-photograph"
+                src={destinationPhoto(city.destination_id)}
+                srcSet={`${import.meta.env.BASE_URL}images/destinations/${destinationMedia[city.destination_id].slug}-small.webp 480w, ${destinationPhoto(city.destination_id)} 960w`}
+                sizes="(max-width: 600px) 90vw, (max-width: 1000px) 45vw, 280px"
+                alt={`${city.city_name}, ${destinationMedia[city.destination_id].country}`}
+                width="960"
+                height="653"
+                loading="lazy"
+              />
+              <span className="city-card-copy">
+                <small>{destinationMedia[city.destination_id].country}</small>
                 <strong>{city.city_name}</strong>
-                <small>{cityLabel(city).split(', ').slice(1).join(', ')}</small>
+                <span className="city-description">
+                  {destinationMedia[city.destination_id].caption}
+                </span>
               </span>
               <span className="city-choice-arrow" aria-hidden="true">
                 →
@@ -307,7 +330,7 @@ export function Home() {
       </section>
       <section className="home-trip-example" aria-labelledby="example-title">
         <div className="example-introduction">
-          <span className="example-section-label">TRY THE PLANNER</span>
+          <span className="example-section-label">TAKE A LOOK BEFORE YOU PLAN</span>
           <h2 id="example-title">See how a trip comes together.</h2>
           <p>
             Explore three days in Rome with a complete schedule and itemized costs. Open the
@@ -348,17 +371,26 @@ export function Home() {
           <li>
             <span className="step-number">01</span>
             <h3>Choose your trip</h3>
-            <p>Set your destination, dates, budget, and interests.</p>
+            <p>
+              Pick a destination and dates. Five short questions help shape a plan around your
+              interests, pace, and things you want to skip.
+            </p>
           </li>
           <li>
             <span className="step-number">02</span>
             <h3>Arrange your days</h3>
-            <p>Add stops, check the schedule, and review your costs.</p>
+            <p>
+              Keep each day in one area, with two or three main stops and a proper break. Open the
+              source links and check the walking route.
+            </p>
           </li>
           <li>
             <span className="step-number">03</span>
             <h3>Save and return</h3>
-            <p>Save to your account and return to your trips after signing in.</p>
+            <p>
+              Change any stop, check opening times, and save the itinerary to your account. Explore
+              first; sign in when you want to keep it.
+            </p>
           </li>
         </ol>
       </section>

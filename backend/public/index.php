@@ -20,7 +20,7 @@ try {
     require dirname(__DIR__) . '/src/plans.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
-        '/api/health' => 'GET', '/api/session' => 'GET',
+        '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST',
         '/api/auth/logout' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
         '/api/catalog' => 'GET', '/api/trip-details/validate' => 'POST',
@@ -67,6 +67,11 @@ try {
             respond(['user' => $user, 'csrf_token' => $_SESSION['csrf_token']], $path === '/api/auth/register' ? 201 : 200);
         case '/api/account':
             respond(['user' => require_user($pdo)]);
+        case '/api/places':
+            $destination = filter_var($_GET['destination_id'] ?? null, FILTER_VALIDATE_INT);
+            $places = json_decode(file_get_contents(dirname(__DIR__, 2) . '/database/curated-places.json'), true, 32, JSON_THROW_ON_ERROR);
+            foreach ($places as $city) if ($city['destinationId'] === $destination) respond(['city'=>$city,'method'=>'curated','live_opening_hours'=>false]);
+            throw new HttpError(404, 'Choose a supported destination.');
         case '/api/catalog':
             respond(trip_catalog($pdo));
         case '/api/trip-details/validate':

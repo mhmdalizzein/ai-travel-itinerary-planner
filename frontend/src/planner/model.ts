@@ -1,4 +1,5 @@
 import { normalizeBudget, type ReviewedTrip } from '../trips';
+import type { PlanningInfo } from './curated';
 
 export type Category = 'activity' | 'food' | 'local_travel';
 export type Cost = { category: Category; estimated_amount: string | null; estimate_source: string };
@@ -17,6 +18,7 @@ export type Activity = {
 };
 export type PlanDay = { day_date: string; day_title: string; activities: Activity[] };
 export type Plan = {
+  planning?: PlanningInfo;
   id: string;
   title: string;
   details: ReviewedTrip;

@@ -13,12 +13,12 @@ npm run dev
 
 Open the address printed in the terminal, normally http://127.0.0.1:5180. The launcher starts the PHP API and frontend, and prepares the separate local MySQL instance on port 33319. It does not use the system MySQL data directory or the earlier project database. Press Ctrl+C to stop the web servers. To stop the local database separately, run `python scripts/local_db.py stop`.
 
-On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstring, MySQL 8.0.16+, and Python 3.10+. To use an existing database server instead of the local helper, set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in the process environment; initialize an empty database with `php backend/bin/setup.php` first.
+On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstring, MySQL 8.0.16+, and Python 3.10+. To use an existing database server instead of the local helper, set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in the process environment; initialize an empty database with `php backend/bin/setup.php` first. For an existing installation, run `php backend/bin/migrate.php` with a database account that can ALTER tables.
 
 ## User flow
 
-- **Home:** choose a city and dates, browse supported destinations, or inspect the Rome example preview.
-- **Plan a trip:** set budget and interests, review the outline, and create the itinerary.
+- **Home:** explore seven photographed destinations, choose dates, or inspect the editable Rome example.
+- **Plan a trip:** set budget and interests, review the outline, then answer five travel-style questions to build a suggested itinerary. Empty-day planning and the Rome example remain available.
 - **Current trip:** edit daily activities, review the map and costs, and save the itinerary or unfinished draft to your account.
 - **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
 - **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
@@ -26,7 +26,11 @@ On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstrin
 
 Visitors can explore the example and plan a trip without signing in. Visitor work stays in memory until refresh; signing in carries that work into the account so it can be saved. My trips is shown only after sign-in. There are no shared demo credentials. Create your own account to save trips. Passwords are hashed by PHP; authentication uses server sessions and HTTP-only cookies. Trip ownership and save versions are checked by the API. A working draft uses account-scoped session storage to survive refresh; the trip history comes from the database, and there is no browser-storage management screen.
 
-New itineraries start with empty days. The editable Rome example uses illustrative places and prices. AI generation, travel bookings, live prices and currency conversion are not connected. The optional map shows stop order rather than navigation directions.
+Suggested itineraries use a shared catalog of 61 source-linked places across seven cities. The planner groups each day by a named neighborhood, limits main activities to two or three, includes downtime, and applies start-time, walking and exclusion preferences. Zero-budget suggestions use free public-area visits; meals and extras still need estimates. The catalog covers up to three suggested days per city; remaining days stay open for manual planning.
+
+Walking times begin as clearly labeled distance-based estimates. **Check walking routes** requests pedestrian-route estimates from the FOSSGIS OSRM service using OpenStreetMap data. Failed checks preserve the whole original plan. Editing a checked day's activities resets the route status. Routing is optional; no map or routing request is made on initial page load.
+
+An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown until edited. The editable Rome example uses illustrative places and prices. The optional map shows stop order rather than navigation directions. See [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
 
 ## Checks
 
@@ -47,7 +51,7 @@ Playwright needs `npx playwright install chromium`, or an installed Chrome with 
 - `frontend/src/planner` — itinerary model, editing, account saves and working state
 - `backend/public` — API web root
 - `backend/src` — sessions, authentication, validation and transactional trip persistence
-- `database` — ten-table relational schema and shared catalog data
+- `database` — ten-table relational schema and shared source-linked place catalog
 - `scripts` — local startup and checks
 - `tests/frontend` — model, browser, account-isolation and layout regressions
 
@@ -56,3 +60,7 @@ Database files, credentials, sessions and logs are ignored by Git. The build out
 ## Presentation notes
 
 [Frontend presentation notes](docs/Frontend%20presentation%20notes.pdf) cover the technologies, user flow, implemented changes, demo steps, and practice questions.
+
+## Photos and place data
+
+All destination photographs are served locally as compressed WebP, with smaller responsive versions. Author names, original files, licenses and crop notices are listed on the site's **Photo credits** page and in `frontend/src/data/photo-credits.json`. Place identities and coordinates were checked against Wikipedia/Wikidata source records on 9 December 2026. Neighborhood groupings, visit durations and exclusion tags are editorial planning choices, not live venue data.

@@ -32,6 +32,16 @@ function validate_plan(PDO $pdo, mixed $value): array
     $p['id'] = plan_key($p['id'] ?? null);
     $p['title'] = trim(plan_text($p['title'] ?? null, 120));
     if (!in_array($p['source'] ?? '', ['manual', 'sample'], true)) throw new HttpError(422, 'Choose a valid trip type.');
+    if (isset($p['planning'])) {
+        $meta = $p['planning']; $prefs = $meta['preferences'] ?? [];
+        if (!is_array($meta) || ($meta['method'] ?? '') !== 'curated' || !in_array($meta['routes'] ?? '', ['estimated','checked'], true) || !is_array($prefs) || !in_array($prefs['pace'] ?? 0, [2,3], true) || !in_array($prefs['start'] ?? '', ['08:30','09:30','10:30'], true) || !in_array($prefs['walking'] ?? '', ['walk','short'], true)) throw new HttpError(422, 'Check the planning preferences.');
+        foreach (['focus'=>['History','Art','Nature','Food','Walking','Architecture'], 'avoid'=>['Museums','Shopping','Hills and stairs','Busy landmarks']] as $field=>$allowed) {
+            if (!is_array($prefs[$field] ?? null) || !array_is_list($prefs[$field]) || count($prefs[$field]) > count($allowed) || count(array_filter($prefs[$field], 'is_string')) !== count($prefs[$field]) || count(array_unique($prefs[$field])) !== count($prefs[$field]) || array_diff($prefs[$field], $allowed)) throw new HttpError(422, 'Check the planning choices.');
+        }
+        if (!$prefs['focus']) throw new HttpError(422, 'Choose an interest.');
+        plan_text($prefs['exclude'] ?? '', 300, false);
+        $p['planning'] = ['method'=>'curated','routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude']))];
+    }
     $d = $p['details'] ?? [];
     if (!is_array($d) || ($d['traveler_count'] ?? null) !== 1) throw new HttpError(422, 'Trips support one traveler.');
     $details = validate_trip_details($pdo, [
@@ -113,7 +123,7 @@ function read_plan(PDO $pdo, int $owner, string $key): array
         }
         $days[] = ['day_date' => $day['day_date'], 'day_title' => $day['day_title'], 'activities' => $activities];
     }
-    return ['id' => $key, 'title' => $trip['title'], 'source' => $trip['source'], 'version' => (int)$trip['version_no'], 'saved_at' => str_replace(' ', 'T', $trip['saved_at']) . 'Z', 'details' => $details, 'days' => $days];
+    return ['id' => $key, 'title' => $trip['title'], 'source' => $trip['source'], 'version' => (int)$trip['version_no'], 'saved_at' => str_replace(' ', 'T', $trip['saved_at']) . 'Z', 'details' => $details, 'days' => $days, ...(!empty($trip['planning_preferences']) ? ['planning'=>json_decode($trip['planning_preferences'],true)] : [])];
 }
 
 function list_plans(PDO $pdo, int $owner): array
@@ -140,18 +150,18 @@ function save_plan(PDO $pdo, int $owner, array $body): array
     try {
         $q = $pdo->prepare('SELECT trip_id, version_no FROM trips WHERE user_id = ? AND client_key = ? FOR UPDATE');
         $q->execute([$owner, $plan['id']]); $existing = $q->fetch();
-        $values = [$d['destination']['destination_id'], $plan['title'], $plan['source'], $d['start_date'], $d['end_date'], $d['budget_amount'], $d['currency_code']];
+        $values = [$d['destination']['destination_id'], $plan['title'], $plan['source'], $d['start_date'], $d['end_date'], $d['budget_amount'], $d['currency_code'], isset($plan['planning']) ? json_encode($plan['planning'], JSON_THROW_ON_ERROR) : null];
         if ($existing) {
             if ($expected !== (int)$existing['version_no']) throw new HttpError(409, 'This trip was updated in another session. Open its latest version or save a new copy.');
             $trip = (int)$existing['trip_id'];
-            $pdo->prepare('UPDATE trips SET destination_id=?, title=?, source=?, start_date=?, end_date=?, budget_amount=?, currency_code=?, version_no=version_no+1, saved_at=UTC_TIMESTAMP() WHERE trip_id=? AND user_id=?')->execute([...$values, $trip, $owner]);
+            $pdo->prepare('UPDATE trips SET destination_id=?, title=?, source=?, start_date=?, end_date=?, budget_amount=?, currency_code=?, planning_preferences=?, version_no=version_no+1, saved_at=UTC_TIMESTAMP() WHERE trip_id=? AND user_id=?')->execute([...$values, $trip, $owner]);
             clear_plan_days($pdo, $trip);
             $pdo->prepare('DELETE FROM trip_interests WHERE trip_id = ?')->execute([$trip]);
         } else {
             if ($expected !== null) throw new HttpError(404, 'This trip could not be found in your account.');
             $q = $pdo->prepare('SELECT COUNT(*) FROM trips WHERE user_id = ?'); $q->execute([$owner]);
             if ((int)$q->fetchColumn() >= 100) throw new HttpError(422, 'Your account has reached 100 saved trips. Delete an older trip before saving another.');
-            $pdo->prepare('INSERT INTO trips (destination_id,title,source,start_date,end_date,budget_amount,currency_code,user_id,client_key) VALUES (?,?,?,?,?,?,?,?,?)')->execute([...$values, $owner, $plan['id']]);
+            $pdo->prepare('INSERT INTO trips (destination_id,title,source,start_date,end_date,budget_amount,currency_code,planning_preferences,user_id,client_key) VALUES (?,?,?,?,?,?,?,?,?,?)')->execute([...$values, $owner, $plan['id']]);
             $trip = (int)$pdo->lastInsertId();
         }
         foreach ($d['interests'] as $interest) $pdo->prepare('INSERT INTO trip_interests (trip_id,interest_id) VALUES (?,?)')->execute([$trip, $interest['interest_id']]);
