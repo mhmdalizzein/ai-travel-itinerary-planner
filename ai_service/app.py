@@ -1,0 +1,49 @@
+from secrets import compare_digest
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from .models import PlanningRequest
+from .planner import PlanningError, build_catalog_preview
+
+
+def create_app(service_token: str):
+    if len(service_token) < 32:
+        raise ValueError("A private service token of at least 32 characters is required")
+    app = FastAPI(
+        title="Itinerary planning service",
+        version="0.1.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+
+    def authorize(x_service_token: str = Header(default="")):
+        if not compare_digest(x_service_token.encode(), service_token.encode()):
+            raise HTTPException(401, "This service is accessed through the application API.")
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, error: RequestValidationError):
+        # Do not echo submitted payloads, credentials or internal exception details.
+        return JSONResponse(
+            {"error": {"message": "Check the trip details and planning preferences."}},
+            status_code=422,
+        )
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok", "service": "itinerary-planner"}
+
+    @app.get("/v1/status", dependencies=[Depends(authorize)])
+    def status():
+        return {"catalog_preview": True, "live_generation": False, "training": False}
+
+    @app.post("/v1/preview", dependencies=[Depends(authorize)])
+    def preview(body: PlanningRequest):
+        try:
+            return {"plan": build_catalog_preview(body)}
+        except PlanningError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    return app

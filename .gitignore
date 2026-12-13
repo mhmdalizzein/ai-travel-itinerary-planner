@@ -12,3 +12,8 @@ backend/.env
 backend/storage/*
 !backend/storage/.gitkeep
 __pycache__/
+
+.venv/
+.pytest_cache/
+*.pyc
+.ruff_cache/

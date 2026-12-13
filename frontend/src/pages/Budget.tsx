@@ -44,8 +44,7 @@ export function Budget() {
         <div>
           <h2>Budget</h2>
           <p>
-            Activities, food and local travel for one traveler. Flights and accommodation are
-            separate.
+            Activities, food and local travel for your trip. Flights and accommodation are separate.
           </p>
         </div>
         <button

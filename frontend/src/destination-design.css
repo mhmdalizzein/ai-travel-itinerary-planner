@@ -697,3 +697,95 @@ body {
     transition: none;
   }
 }
+
+/* One shared planning form on Home and direct planning entry. */
+.photo-hero {
+  min-height: 330px;
+}
+.hero-plan-link {
+  margin-top: 25px;
+  background: white;
+  color: #253b2c;
+  border-color: white;
+}
+.photo-hero .search-assurances {
+  margin-top: 26px;
+}
+.embedded-planner {
+  margin: 32px 0 60px;
+  padding: 0;
+  scroll-margin-top: 24px;
+}
+.embedded-planner .trip-page-top {
+  display: none;
+}
+.embedded-planner .trip-heading {
+  background: transparent;
+  border: 0;
+  padding: 0 0 20px;
+}
+.embedded-planner .trip-heading h2 {
+  font-size: 29px;
+  margin-bottom: 10px;
+}
+.inline-preferences {
+  display: grid;
+  gap: 25px;
+  border-top: 1px solid #d8ddcf;
+  margin-top: 28px;
+  padding-top: 28px;
+}
+.inline-preferences > fieldset {
+  border-bottom: 1px solid #e0e4da;
+  padding-bottom: 22px;
+}
+.inline-preferences legend {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 17px;
+}
+.inline-preferences legend > span {
+  font-size: 12px;
+  color: #65745a;
+  margin-right: 12px;
+}
+.inline-preferences p {
+  color: #596755;
+  font-size: 13px;
+  margin-top: 10px;
+}
+.inline-preferences .choice-pair label {
+  padding: 16px;
+}
+.trip-form-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 800px) {
+  .embedded-planner .trip-sidebar {
+    grid-row: auto;
+  }
+}
+
+.hero-plan-link:hover {
+  background: #eff3e8;
+  color: #203429;
+}
+
+.embedded-planner {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+.inline-preferences {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.inline-preferences > fieldset:first-child,
+.inline-preferences > fieldset:last-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 650px) {
+  .inline-preferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

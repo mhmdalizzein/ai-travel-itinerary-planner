@@ -1,15 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { SessionGate } from '../components/Layout';
+import { TripDetails } from './TripDetails';
+import { useTripDraft } from '../trip-draft';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
 import { Arrow } from '../components/Arrow';
 import { romeDetails } from '../demo/rome';
 import rawDays from '../demo/rome.json';
 import { cents, estimate, money, type PlanDay } from '../planner/model';
-import { dateLabel, dayCount, parseDate, cityLabel } from '../trips';
+import { dateLabel } from '../trips';
 import catalog from '../demo/catalog.json';
 import { TravelIcon } from '../components/Icon';
-import type { TripSearch } from '../trip-search';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
 
 const days = rawDays as PlanDay[];
@@ -24,9 +26,7 @@ function ExampleCard() {
     <section className="home-example" aria-label="Rome sample itinerary">
       <div className="example-heading">
         <p className="example-label">Rome example</p>
-        <span>
-          {days.length} days · {details.traveler_count} traveler
-        </span>
+        <span>{days.length} days</span>
       </div>
       <div className="example-destination">
         <div>
@@ -94,50 +94,20 @@ const cityRegions: Record<string, string> = {
 const cityOrder = [6, 5, 3, 7, 1, 2, 4];
 
 export function Home() {
-  const { user, ready } = useAuth();
+  const { user } = useAuth();
+  const { input, update } = useTripDraft();
   const { plan, saved } = usePlanner();
-  const navigate = useNavigate();
-  const [search, setSearch] = useState<TripSearch>({
-    destination_id: '',
-    start_date: '',
-    end_date: '',
-  });
+
   const [region, setRegion] = useState('All cities');
-  const [searchError, setSearchError] = useState('');
-  const cityField = useRef<HTMLSelectElement>(null);
-  const feedback = useRef<HTMLParagraphElement>(null);
   const matchingCities = cityOrder
     .map((id) => catalog.destinations.find((city) => city.destination_id === id)!)
     .filter((city) => region === 'All cities' || cityRegions[city.country_code] === region);
 
-  function change(patch: Partial<TripSearch>) {
-    setSearch((value) => ({ ...value, ...patch }));
-    setSearchError('');
-  }
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    let error = '';
-    if (!catalog.destinations.some((city) => String(city.destination_id) === search.destination_id))
-      error = 'Choose a destination city.';
-    else if (parseDate(search.start_date) === null || parseDate(search.end_date) === null)
-      error = 'Choose a valid start date and end date.';
-    else {
-      const count = dayCount(search.start_date, search.end_date);
-      if (count === null) error = 'The end date must be on or after the start date.';
-      else if (count > catalog.rules.max_days) error = 'Choose a trip of 30 days or fewer.';
-    }
-    if (error) {
-      setSearchError(error);
-      requestAnimationFrame(() => feedback.current?.focus());
-      return;
-    }
-    navigate('/trips/new', { state: { tripSearch: search } });
-  }
   function chooseCity(id: number) {
-    change({ destination_id: String(id) });
-    cityField.current?.focus({ preventScroll: true });
+    update({ destination_id: String(id) });
+    document.getElementById('destination_id')?.focus({ preventScroll: true });
     document.getElementById('trip-search')?.scrollIntoView({
-      block: 'center',
+      block: 'start',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
@@ -160,77 +130,10 @@ export function Home() {
           <h1 id="search-title">Plan your next trip.</h1>
           <p>Real places, thoughtful days, and time to slow down. Where are you heading?</p>
         </div>
-        <form id="trip-search" className="trip-search-box" noValidate onSubmit={submitSearch}>
-          <div className="search-box-heading">
-            <span>
-              <TravelIcon name="map" /> Build an itinerary
-            </span>
-            <span>One city · Up to 30 days</span>
-          </div>
-          <div className="search-fields">
-            <label className="search-cell search-destination" htmlFor="home-city">
-              <span>Where to?</span>
-              <select
-                id="home-city"
-                ref={cityField}
-                aria-label="Search destination"
-                value={search.destination_id}
-                onChange={(event) => change({ destination_id: event.target.value })}
-              >
-                <option value="">Choose a destination</option>
-                {catalog.destinations.map((city) => (
-                  <option key={city.destination_id} value={city.destination_id}>
-                    {cityLabel(city)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="search-cell" htmlFor="home-start">
-              <span>Start date</span>
-              <input
-                id="home-start"
-                aria-label="Search start date"
-                type="date"
-                min="1000-01-01"
-                max="9999-12-31"
-                value={search.start_date}
-                onChange={(event) => change({ start_date: event.target.value })}
-              />
-            </label>
-            <label className="search-cell" htmlFor="home-end">
-              <span>End date</span>
-              <input
-                id="home-end"
-                aria-label="Search end date"
-                type="date"
-                min={parseDate(search.start_date) !== null ? search.start_date : '1000-01-01'}
-                max="9999-12-31"
-                value={search.end_date}
-                onChange={(event) => change({ end_date: event.target.value })}
-              />
-            </label>
-            <div className="search-cell search-traveler">
-              <span>Travelers</span>
-              <strong>
-                <TravelIcon name="person" /> 1 traveler
-              </strong>
-            </div>
-            <button className="button search-submit" disabled={!ready} type="submit">
-              <TravelIcon name="search" /> Plan my trip
-            </button>
-          </div>
-          {searchError ? (
-            <p ref={feedback} role="alert" tabIndex={-1} className="search-error">
-              {searchError}
-            </p>
-          ) : null}
-          <div className="search-box-bottom">
-            <p>Next: your budget, interests, and five questions about how you travel.</p>
-            <Link to="/plan" className="text-link">
-              Start planning <Arrow />
-            </Link>
-          </div>
-        </form>
+        <a href="#trip-search" className="button hero-plan-link">
+          Start planning <Arrow />
+        </a>
+
         <div className="search-assurances">
           <a
             className="home-how-link"
@@ -301,7 +204,7 @@ export function Home() {
               className="city-choice"
               type="button"
               key={city.destination_id}
-              aria-pressed={search.destination_id === String(city.destination_id)}
+              aria-pressed={input.destination_id === String(city.destination_id)}
               onClick={() => chooseCity(city.destination_id)}
             >
               <img
@@ -328,6 +231,9 @@ export function Home() {
           ))}
         </div>
       </section>
+      <SessionGate>
+        <TripDetails embedded />
+      </SessionGate>
       <section className="home-trip-example" aria-labelledby="example-title">
         <div className="example-introduction">
           <span className="example-section-label">TAKE A LOOK BEFORE YOU PLAN</span>

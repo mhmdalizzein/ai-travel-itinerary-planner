@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { keepTripDraft, readTripDraft } from './planner/storage';
 import { useAuth } from './auth';
+import type { PlanningPreferences } from './planner/curated';
 import { emptyTrip, type ReviewedTrip, type TripInput } from './trips';
 
 type DraftContextValue = {
+  preferences: PlanningPreferences;
+  setPreferences: (next: PlanningPreferences) => void;
   input: TripInput;
   update: (patch: Partial<TripInput>) => void;
   reviewed: ReviewedTrip | null;
@@ -21,6 +24,17 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const owner = user?.user_id;
   const [restored] = useState(() => (owner ? (visitorDraft ?? readTripDraft(owner)) : null));
+  const [preferences, setPreferences] = useState<PlanningPreferences>(
+    () =>
+      restored?.preferences ?? {
+        focus: [],
+        pace: 2,
+        start: '09:30',
+        walking: 'walk',
+        avoid: [],
+        exclude: '',
+      },
+  );
   const [input, setInput] = useState<TripInput>(() => restored?.input ?? emptyTrip());
   const [reviewed, setReviewed] = useState<ReviewedTrip | null>(restored?.reviewed ?? null);
   const [workKept, setWorkKept] = useState(true);
@@ -28,7 +42,7 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (owner) {
       visitorDraft = null;
-      setWorkKept(keepTripDraft(input, reviewed, planId, owner));
+      setWorkKept(keepTripDraft(input, reviewed, planId, owner, preferences));
     } else
       visitorDraft =
         input.destination_id ||
@@ -38,15 +52,16 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
         input.interest_ids.length ||
         input.currency_code !== 'EUR' ||
         reviewed
-          ? { input, reviewed, planId }
+          ? { input, reviewed, planId, preferences }
           : null;
-  }, [owner, input, reviewed, planId]);
+  }, [owner, input, reviewed, planId, preferences]);
   const update = (patch: Partial<TripInput>) => {
     bindPlan(null);
     setInput((current) => ({ ...current, ...patch }));
     setReviewed(null);
   };
   const reset = () => {
+    setPreferences({ focus: [], pace: 2, start: '09:30', walking: 'walk', avoid: [], exclude: '' });
     bindPlan(null);
     setInput(emptyTrip());
     setReviewed(null);
@@ -67,6 +82,8 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
     <DraftContext.Provider
       value={{
         input,
+        preferences,
+        setPreferences,
         update,
         reviewed,
         review: setReviewed,

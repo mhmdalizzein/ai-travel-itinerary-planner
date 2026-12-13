@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -30,7 +31,26 @@ const env = {
   APP_ORIGIN: `http://127.0.0.1:${webPort}`,
   VITE_API_TARGET: `http://127.0.0.1:${apiPort}`,
 };
+const aiPort = testing ? 8021 : preview ? 8022 : 8020;
+env.AI_SERVICE_PORT = String(aiPort);
+env.PLANNING_LIMIT = testing ? '1000' : '20';
+const aiPython = fileURLToPath(
+  new URL(
+    process.platform === 'win32' ? '../.venv/Scripts/python.exe' : '../.venv/bin/python',
+    import.meta.url,
+  ),
+);
+if (!existsSync(aiPython)) {
+  console.error('Install the planning service once with: npm run setup:ai');
+  process.exit(1);
+}
 const children = [
+  spawn(aiPython, ['-m', 'ai_service', '--port', String(aiPort)], {
+    cwd: root,
+    env,
+    stdio: 'inherit',
+    windowsHide: true,
+  }),
   spawn(
     'php',
     ['-S', `127.0.0.1:${apiPort}`, '-t', 'backend/public', 'backend/public/router.php'],
@@ -60,7 +80,14 @@ let stopping = false;
 function stop(code = 0) {
   if (stopping) return;
   stopping = true;
-  for (const child of children) child.kill();
+  for (const child of children) {
+    if (process.platform === 'win32' && child.pid)
+      spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+        windowsHide: true,
+        stdio: 'ignore',
+      });
+    else child.kill();
+  }
   process.exitCode = code;
 }
 for (const child of children) {

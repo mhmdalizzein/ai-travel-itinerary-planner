@@ -31,7 +31,7 @@ test('the live outline and review agree without changing the entered decimal bud
   await start(page);
   await fill(page);
   await expect(page.getByTestId('outline-city')).toHaveText('Rome, Italy');
-  await expect(page.getByTestId('outline-dates')).toContainText('3 days · One traveler');
+  await expect(page.getByTestId('outline-dates')).toContainText('3 days');
   await expect(page.getByTestId('outline-budget')).toContainText(/EUR\s+200\.50/);
   await expect(page.getByTestId('outline-budget')).toContainText(/About EUR\s+66\.83 per day/);
   await expect(page.locator('.outline-interests li')).toHaveCount(3);
@@ -92,7 +92,7 @@ test('currency guidance, invalid yen, whole-yen rounding, and zero budgets stay 
   await page.getByLabel('End date', { exact: true }).fill('2027-04-12');
   await review(page);
   await expect(page.getByTestId('review-budget')).toHaveText(/EUR\s+0\.00/);
-  await expect(page.locator('.review-details')).toContainText('1 day · One traveler');
+  await expect(page.locator('.review-details')).toContainText('1 day');
 });
 
 test('calendar limits include both days and never silently change the chosen dates', async ({
@@ -111,7 +111,7 @@ test('calendar limits include both days and never silently change the chosen dat
   await expect(page.getByLabel('End date', { exact: true })).toHaveValue('2028-03-29');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-28');
   await review(page);
-  await expect(page.locator('.review-details')).toContainText('30 days · One traveler');
+  await expect(page.locator('.review-details')).toContainText('30 days');
   await page.getByRole('link', { name: 'Edit travel dates', exact: true }).click();
   await page.getByLabel('Start date', { exact: true }).fill('2028-03-31');
   await page.getByRole('button', { name: 'Review trip details' }).click();

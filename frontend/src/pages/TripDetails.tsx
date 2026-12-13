@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { PlanningChoices } from '../components/PlanningChoices';
+import { usePlanner } from '../planner/context';
+import type { Plan } from '../planner/model';
+import { isPlan } from '../planner/storage';
+import type { ReviewedTrip } from '../trips';
 import { ApiError } from '../api';
 import bundledCatalog from '../demo/catalog.json';
 import { useAuth } from '../auth';
@@ -7,22 +12,27 @@ import { Arrow } from '../components/Arrow';
 import { detailsInput, romeDetails } from '../demo/rome';
 import { useTripDraft } from '../trip-draft';
 import { TripOutline } from '../components/TripOutline';
-import { TripSteps } from '../components/TripSteps';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { tripSearchFromState } from '../trip-search';
 import { parseDate, normalizeBudget } from '../trips';
 import { cityLabel, dayCount, validateTrip, type Catalog, type TripInput } from '../trips';
 
-export function TripDetails() {
-  const { user, refresh } = useAuth();
-  const { input, update, review, reset } = useTripDraft();
+export function TripDetails({ embedded = false }: { embedded?: boolean }) {
+  const { plan, setPlan, hasChanges } = usePlanner();
+  const [pendingPlan, setPendingPlan] = useState<ReviewedTrip | null>(null);
+  const { user, refresh, post } = useAuth();
+  const generation = useRef<AbortController | null>(null);
+  const currentPlan = useRef(plan);
+  currentPlan.current = plan;
+  useEffect(() => () => generation.current?.abort(), []);
+  const { input, update, review, reset, bindPlan, preferences, setPreferences } = useTripDraft();
   const [catalog, setCatalog] = useState<Catalog | null>(bundledCatalog);
   const [loadError, setLoadError] = useState('');
   const [catalogStale, setCatalogStale] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
-  const busy = false;
+  const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmExample, setConfirmExample] = useState(false);
   const [notice, setNotice] = useState('');
@@ -34,6 +44,13 @@ export function TripDetails() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const location = useLocation();
+  useEffect(() => {
+    if (!embedded || location.hash !== '#trip-search') return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById('trip-search')?.scrollIntoView({ block: 'start' }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [embedded, location.hash]);
   const [pendingSearch, setPendingSearch] = useState(() => tripSearchFromState(location.state));
   const [confirmSearch, setConfirmSearch] = useState(false);
   const searchHandled = useRef(false);
@@ -239,7 +256,7 @@ export function TripDetails() {
     setMessage('');
     setConfirmExample(false);
     setConfirmClear(false);
-    review({
+    const details: ReviewedTrip = {
       destination: catalog.destinations.find(
         (city) => String(city.destination_id) === input.destination_id,
       )!,
@@ -252,8 +269,67 @@ export function TripDetails() {
         input.interest_ids.includes(interest.interest_id),
       ),
       traveler_count: 1,
-    });
-    navigate('/trips/review');
+    };
+    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value');
+    setPreferences({ ...preferences, focus: details.interests.map((i) => i.name) });
+    if (action === 'review') {
+      review(details);
+      navigate('/trips/review');
+      return;
+    }
+    if (plan && hasChanges) setPendingPlan(details);
+    else build(details);
+  }
+  async function build(details: ReviewedTrip) {
+    if (busy) return;
+    const controller = new AbortController();
+    generation.current = controller;
+    const previous = currentPlan.current;
+    setPendingPlan(null);
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await post<{ plan: Plan }>(
+        '/planning/preview',
+        {
+          details: {
+            destination_id: details.destination.destination_id,
+            start_date: details.start_date,
+            end_date: details.end_date,
+            budget_amount: details.budget_amount,
+            currency_code: details.currency_code,
+            interest_ids: details.interests.map((i) => i.interest_id),
+          },
+          preferences: { ...preferences, focus: details.interests.map((i) => i.name) },
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (!isPlan(response.plan))
+        throw new Error('The itinerary could not be validated. Your existing trip is unchanged.');
+      if (currentPlan.current !== previous)
+        throw new Error(
+          'Your open trip changed while this plan was being built. Try again to use the latest version.',
+        );
+      review(response.plan.details);
+      setPlan(response.plan);
+      bindPlan(response.plan.id);
+      setPendingPlan(null);
+      navigate('/itinerary');
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setPendingPlan(null);
+        if (error instanceof ApiError) setErrors(error.fields);
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : 'The itinerary could not be built. Your inputs are still here.',
+        );
+        requestAnimationFrame(() => feedback.current?.focus());
+      }
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
   }
 
   const describedBy = (field: string, hint?: string) =>
@@ -266,7 +342,23 @@ export function TripDetails() {
     ) : null;
 
   return (
-    <section className="trip-page trip-creation-page">
+    <section
+      id={embedded ? 'trip-search' : undefined}
+      className={`trip-page trip-creation-page ${embedded ? 'embedded-planner' : ''}`}
+      aria-label="Plan your itinerary"
+    >
+      <ConfirmDialog
+        open={!!pendingPlan}
+        title="Replace the open itinerary?"
+        confirmLabel="Build itinerary"
+        cancelLabel="Keep editing"
+        onCancel={() => setPendingPlan(null)}
+        onConfirm={() => {
+          if (pendingPlan) build(pendingPlan);
+        }}
+      >
+        <p>Your unsaved open itinerary will be replaced. Saved trips stay in your account.</p>
+      </ConfirmDialog>
       <ConfirmDialog
         open={confirmSearch}
         title="Use these search details?"
@@ -288,19 +380,19 @@ export function TripDetails() {
         </p>
       </ConfirmDialog>
 
-      <div className="trip-page-top">
+      <div className="trip-page-top" hidden={embedded}>
         <Link to={user ? '/my-trips' : '/'} className="back-link">
           {user ? '← My trips' : '← Home'}
         </Link>
-        <TripSteps step="details" />
+        <span className="field-hint">Plan at your pace</span>
       </div>
       <div className="trip-heading">
-        <h1>Where are you heading?</h1>
-        <p>Choose a destination, dates, a budget and your interests.</p>
+        {embedded ? <h2>Build your itinerary</h2> : <h1>Where are you heading?</h1>}
+        <p>Your trip details and five travel-style answers, together in one place.</p>
       </div>
       <div className="trip-scope">
         <span>One city</span>
-        <span>One traveler</span>
+
         <span>{catalog ? `1–${catalog.rules.max_days} days` : 'Your dates, your pace'}</span>
         <p>All fields are required.</p>
       </div>
@@ -368,7 +460,6 @@ export function TripDetails() {
               <fieldset disabled={busy}>
                 <section className="trip-section" aria-labelledby="place-title">
                   <div className="section-heading">
-                    <span>01</span>
                     <h2 id="place-title">Destination and dates</h2>
                   </div>
                   <div className="field">
@@ -449,7 +540,6 @@ export function TripDetails() {
                 </section>
                 <section className="trip-section" aria-labelledby="budget-title">
                   <div className="section-heading">
-                    <span>02</span>
                     <h2 id="budget-title">Budget</h2>
                   </div>
                   <p className="section-copy">
@@ -508,7 +598,7 @@ export function TripDetails() {
                 </section>
                 <section className="trip-section" aria-labelledby="interests-title">
                   <div className="section-heading">
-                    <span>03</span>
+                    <span>01</span>
                     <h2 id="interests-title">Interests</h2>
                     <span className="interest-count" aria-live="polite">
                       {input.interest_ids.length} selected
@@ -549,12 +639,23 @@ export function TripDetails() {
                     {errorText('interest_ids')}
                   </fieldset>
                 </section>
+                <PlanningChoices prefs={preferences} setPrefs={setPreferences} />
                 <div className="trip-form-actions">
-                  <button className="button" type="submit">
+                  <button className="button" type="submit" value="build">
+                    {busy ? 'Building itinerary…' : 'Build itinerary'} <Arrow />
+                  </button>
+                  {busy ? (
+                    <p role="status">Organizing nearby stops and checking the schedule…</p>
+                  ) : null}
+                  <p>
+                    Catalog preview covers up to three suggested days per city. Extra dates stay
+                    open for your own plans. Check current opening hours and prices before visiting.
+                  </p>
+                  <button className="button secondary" type="submit" value="review">
                     {busy ? 'Checking your details…' : 'Review trip details'}
                     <Arrow />
                   </button>
-                  <p>For one traveler. You can change these details on the review page.</p>
+                  <p>You can edit every stop after building. Reviewing the outline is optional.</p>
                   <button
                     ref={clearButton}
                     className="text-button clear-details"

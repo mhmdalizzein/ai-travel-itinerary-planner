@@ -5,17 +5,17 @@ For the required target behavior, read [the confirmed itinerary requirements](it
 ## Demonstrate the new flow
 
 1. Start with `npm run dev` and open the printed URL, normally http://127.0.0.1:5180.
-2. Show the destination photographs, region filters and Home search.
-3. Choose Rome and three dates. Add a total budget and interests, then review the trip.
-4. Choose **Build a suggested itinerary**. Answer the five questions: interests, two or three main activities, earliest start, walking preference, and things to avoid.
-5. Build the plan. Show one neighborhood per day, source-linked places and a lunch/free-time break.
+2. Show the destination photographs, region filters and the complete Home form.
+3. Choose Rome and three dates, then add a total budget and interests.
+4. Answer the remaining travel-style questions on the same form: two or three main activities, earliest start, walking preference and things to avoid.
+5. Choose **Build itinerary** to call the PHP/Python catalog-preview backend directly. Show one neighborhood per day, source-linked places and a lunch/free-time break.
 6. Open **Places and sources**. Use **Check walking routes** to replace rough walking times with pedestrian-route estimates. The service is external and optional.
 7. Open a day, edit a stop and review costs. Unknown admission and meal prices remain visibly unknown. Check current hours directly with the venue.
 8. Sign in to save. Open My trips and reopen the itinerary; its preferences and route status remain attached to the saved trip.
 
 ## What runs today
 
-The UI uses React, TypeScript, React Router and plain CSS. PHP serves the public catalog and account API; MySQL stores private trips. No new UI framework, remote font or image-generation service is required.
+The UI uses React, TypeScript, React Router and plain CSS. PHP serves the public catalog and account API; MySQL stores private trips. A private Python/FastAPI service now performs catalog-preview scheduling through the PHP boundary. See [the current service guide](python-planning-service.md). No new UI framework, remote font or image-generation service is required.
 
 `database/curated-places.json` is the canonical shared catalog. It contains 61 places in Rome, Paris, London, Tokyo, Istanbul, Beirut and New York. Each record has a Wikidata ID, name, coordinates, neighborhood, source URL and source-check date. Durations and avoidance tags are editorial. Opening hours are explicitly null rather than fabricated.
 

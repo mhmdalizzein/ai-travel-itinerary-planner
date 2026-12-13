@@ -38,7 +38,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
         <div>
           <div className="trip-meta-line">
             <span>{plan.details.destination.city_name}</span>
-            <span>One traveler</span>
+
             {isSample(plan) ? <span className="sample-tag">Example itinerary</span> : null}
           </div>
           <h1>{plan.title}</h1>

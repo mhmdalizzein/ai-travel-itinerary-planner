@@ -67,10 +67,9 @@ test('homepage search survives registration and creates a private saved draft', 
   page,
 }) => {
   await page.goto('/');
-  await page.getByLabel('Search destination').selectOption('1');
-  await page.getByLabel('Search start date').fill('2027-02-02');
-  await page.getByLabel('Search end date').fill('2027-02-05');
-  await page.getByRole('button', { name: 'Plan my trip', exact: true }).click();
+  await page.getByLabel('Destination city').selectOption('1');
+  await page.getByLabel('Start date', { exact: true }).fill('2027-02-02');
+  await page.getByLabel('End date', { exact: true }).fill('2027-02-05');
   await expect(page.getByLabel('Destination city')).toHaveValue('1');
   await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByRole('link', { name: 'Create an account', exact: true }).click();

@@ -37,8 +37,11 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Install PHP extensions
-        run: sudo apt-get update && sudo apt-get install -y php-cli php-mysql php-mbstring
+        run: sudo apt-get update && sudo apt-get install -y php-cli php-mysql php-mbstring python3-venv
       - run: npm ci
+      - run: npm run setup:ai
+      - run: npm run check:ai
+      - run: npm run test:ai
       - run: php backend/bin/setup.php
       - run: npm run check:php
       - run: npm run typecheck

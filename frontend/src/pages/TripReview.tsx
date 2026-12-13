@@ -74,7 +74,7 @@ export function TripReview() {
               <dd>
                 {dateLabel(reviewed.start_date)} — {dateLabel(reviewed.end_date)}
                 <span className="detail-subline">
-                  {reviewed.day_count} {reviewed.day_count === 1 ? 'day' : 'days'} · One traveler
+                  {reviewed.day_count} {reviewed.day_count === 1 ? 'day' : 'days'}
                 </span>
               </dd>
             </div>

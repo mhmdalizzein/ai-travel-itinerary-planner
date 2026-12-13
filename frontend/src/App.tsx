@@ -1,3 +1,4 @@
+import { useTripDraft } from './trip-draft';
 import { type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { accountLink } from './account-entry';
@@ -27,6 +28,14 @@ function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?:
   );
 }
 export default function App() {
+  const { input } = useTripDraft();
+  const keepPlanner = !!(
+    input.destination_id ||
+    input.start_date ||
+    input.end_date ||
+    input.budget_amount ||
+    input.interest_ids.length
+  );
   const { user } = useAuth();
   const location = useLocation();
   return (
@@ -185,7 +194,7 @@ export default function App() {
           <Link to="/">Home</Link>
           <Link to="/help">Help</Link>
           <Link to="/photo-credits">Photo credits</Link>
-          <Link {...(user ? { to: '/account' } : accountLink(location, '/login'))}>
+          <Link {...(user ? { to: '/account' } : accountLink(location, '/login', keepPlanner))}>
             {user ? 'Account' : 'Sign in'}
           </Link>
         </nav>

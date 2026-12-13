@@ -12,7 +12,7 @@ The MySQL schema keeps the existing users, destinations, interests, trips, trip_
 
 The API client uses same-origin HTTP-only session cookies and server CSRF tokens. The planner loads history from the API. Temporary working plans and outlines are scoped to the current account in session storage and cleared on explicit sign-out. They are separate from saved database records. Storage failures preserve in-memory editing and show a save-before-refresh message.
 
-Homepage city and date selections travel through allowlisted router state across account entry. Applying them to existing details asks for confirmation. New trips contain one empty day per inclusive date and can be saved as drafts. All summaries derive costs from the same activity cost rows using integer cents.
+Home and direct planning entry share one form with all five personalization answers. Inputs and preferences survive account entry. The primary build request goes through PHP to the private Python service; outline review and manual empty-day planning remain optional. Replacing an unsaved plan requires confirmation. All summaries derive costs from the same activity cost rows using integer cents.
 
 ## Interface and maps
 
@@ -23,3 +23,7 @@ Leaflet loads only after Show map. OpenStreetMap tiles include attribution. Stop
 ## Verification and delivery
 
 All regression files remain in the active suite. Coverage includes real registration and login, sign-out, account isolation, CSRF, optimistic save versions, rollback after invalid input, schedule editing, estimates, search handoff, keyboard access, dialog behavior and responsive layouts. CI provisions MySQL and runs PHP, TypeScript, formatting, browser and build checks. Deployment requires a PHP/MySQL service alongside the frontend; it is not a static-only application.
+
+## Python planning service
+
+The source-based catalog preview now runs in a private Python/FastAPI service. PHP validates input, enforces CSRF/rate limits and authenticates to the loopback service, then business-validates its returned plan. Python performs preference filtering, compact neighborhood selection and scheduling; PHP/MySQL still own accounts and saved records. Live provider/LLM integration and model training remain pending. See [the service guide](python-planning-service.md) for setup, ports and verification.

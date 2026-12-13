@@ -6,6 +6,9 @@
     "**/__pycache__": true,
     "**/*.tsbuildinfo": true,
     "test-results": true,
-    "playwright-report": true
+    "playwright-report": true,
+    ".venv": true,
+    ".pytest_cache": true,
+    ".ruff_cache": true
   }
 }

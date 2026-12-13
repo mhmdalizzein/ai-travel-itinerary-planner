@@ -62,7 +62,7 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
                   <br />
                   {dateLabel(input.end_date)}
                   <small>
-                    {days} {days === 1 ? 'day' : 'days'} · One traveler
+                    {days} {days === 1 ? 'day' : 'days'}
                   </small>
                 </>
               ) : input.start_date && input.end_date ? (

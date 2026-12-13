@@ -1,0 +1,215 @@
+"""Source-backed catalog preview, deliberately separate from future live AI generation."""
+
+import json
+import math
+import re
+import unicodedata
+from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
+from uuid import uuid4
+
+from .models import PlanningRequest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PlanningError(ValueError):
+    pass
+
+
+def normalized(value):
+    text = "".join(
+        c for c in unicodedata.normalize("NFD", value.lower()) if not unicodedata.combining(c)
+    )
+    return re.sub(r"\b(museum|market|park|mall|landmark)s\b", r"\1", text)
+
+
+def excluded(place, preferences):
+    if set(place["avoidTags"]) & set(preferences.avoid):
+        return True
+    searchable = normalized(" ".join([place["name"], place["tag"], *place["avoidTags"]]))
+    return any(
+        normalized(term.strip()) in searchable
+        for term in re.split(r"[,;\n]", preferences.exclude)
+        if term.strip()
+    )
+
+
+def distance_km(a, b):
+    lat1, lat2 = math.radians(a["latitude"]), math.radians(b["latitude"])
+    dlat, dlon = lat2 - lat1, math.radians(b["longitude"] - a["longitude"])
+    hav = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(min(1, max(0, hav))))
+
+
+def clock(at):
+    return f"{at // 60:02d}:{at % 60:02d}"
+
+
+def cluster_candidates(areas, request):
+    """Rank named source neighborhoods and enforce a compact coordinate-based route."""
+    prefs = request.preferences
+    ranked = []
+    for area in areas:
+        choices = [
+            p
+            for p in area["places"]
+            if not excluded(p, prefs) and (Decimal(request.details.budget_amount) != 0 or p["free"])
+        ]
+        if choices:
+            ranked.append((sum(p["tag"] in prefs.focus for p in choices), area["name"], choices))
+    # Stable sorting preserves catalog order for equal interest coverage.
+    ranked.sort(key=lambda item: -item[0])
+    groups = []
+    for _, name, choices in ranked:
+        choices.sort(key=lambda place: place["tag"] not in prefs.focus)
+        ordered = []
+        while choices and len(ordered) < prefs.pace:
+            if ordered:
+                choices.sort(key=lambda p: distance_km(ordered[-1], p))
+            candidate = choices.pop(0)
+            # Pairwise bounds also prevent a chain of short legs sprawling across the city.
+            radius = 1.0 if prefs.walking == "short" else 2.5
+            if any(distance_km(candidate, prior) > radius for prior in ordered):
+                continue
+            ordered.append(candidate)
+        groups.append((name, ordered))
+    return groups
+
+
+def build_catalog_preview(request: PlanningRequest):
+    with (ROOT / "database/curated-places.json").open(encoding="utf-8") as stream:
+        catalog = json.load(stream)
+    city = next(
+        (c for c in catalog if c["destinationId"] == request.details.destination.destination_id),
+        None,
+    )
+    if city is None:
+        raise PlanningError("Choose a supported catalog destination.")
+    groups = cluster_candidates(city["neighborhoods"], request)
+    if not groups:
+        raise PlanningError(
+            "These exclusions leave no matching places. Adjust them or start with empty days."
+        )
+    prefs = request.preferences
+    start = sum(int(part) * factor for part, factor in zip(prefs.start.split(":"), [60, 1]))
+    days = []
+    for index in range(request.details.day_count):
+        day = {
+            "day_date": (request.details.start_date + timedelta(days=index)).isoformat(),
+            "day_title": "A day to make your own",
+            "activities": [],
+        }
+        if index < len(groups):
+            name, selected = groups[index]
+            day["day_title"] = name
+            # Reserve a full break and buffers before adding each main activity.
+            activities, at, previous, break_added = [], start, None, False
+            for place in selected:
+                travel = (
+                    max(5, math.ceil(distance_km(previous, place) * 1.35 / 4.2 * 60))
+                    if previous
+                    else 0
+                )
+                begins = at + (travel + 15 if previous else 0)
+                ends = begins + place["duration"]
+                if ends + (75 if not break_added else 0) > 18 * 60 + 30:
+                    continue
+                activities.append(
+                    {
+                        "activity_id": f"place-{place['id']}-{index}",
+                        "place_id": None,
+                        "sequence_no": len(activities) + 1,
+                        "title": place["name"],
+                        "start_time": clock(begins),
+                        "end_time": clock(ends),
+                        "travel_minutes_before": travel if previous else None,
+                        "origin": "user",
+                        "place": {
+                            "name": place["name"],
+                            "latitude": place["latitude"],
+                            "longitude": place["longitude"],
+                        },
+                        "notes": f"{name}. Source: {place['source']}\nIdentity and coordinates checked {place['checked']}. Catalog preview, not live AI. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+                        "costs": [
+                            {
+                                "category": "activity",
+                                "estimated_amount": "0.00" if place["free"] else None,
+                                "estimate_source": "Public-area visit; extras excluded"
+                                if place["free"]
+                                else "Check current admission",
+                            },
+                            {
+                                "category": "local_travel",
+                                "estimated_amount": "0.00",
+                                "estimate_source": "Walking; transport not included",
+                            },
+                        ],
+                    }
+                )
+                at, previous = ends, place
+                if not break_added and (
+                    len(activities) == (1 if prefs.pace == 2 else 2) or place is selected[-1]
+                ):
+                    activities.append(
+                        {
+                            "activity_id": f"break-{index}-{uuid4().hex[:12]}",
+                            "place_id": None,
+                            "sequence_no": len(activities) + 1,
+                            "title": "Lunch, coffee & free time",
+                            "start_time": clock(at + 15),
+                            "end_time": clock(at + 75),
+                            "travel_minutes_before": 0,
+                            "origin": "user",
+                            "place": None,
+                            "notes": f"Unbooked downtime in {name}. Choose a nearby place to eat or rest. No availability or reservation is assumed.",
+                            "costs": [
+                                {
+                                    "category": "food",
+                                    "estimated_amount": None,
+                                    "estimate_source": "Choose a nearby cafe or restaurant",
+                                }
+                            ],
+                        }
+                    )
+                    at += 75
+                    break_added = True
+            if activities and not break_added:
+                activities.append(
+                    {
+                        "activity_id": f"break-{index}-{uuid4().hex[:12]}",
+                        "place_id": None,
+                        "sequence_no": len(activities) + 1,
+                        "title": "Lunch, coffee & free time",
+                        "start_time": clock(at + 15),
+                        "end_time": clock(at + 75),
+                        "travel_minutes_before": 0,
+                        "origin": "user",
+                        "place": None,
+                        "notes": f"Unbooked downtime in {name}.",
+                        "costs": [
+                            {
+                                "category": "food",
+                                "estimated_amount": None,
+                                "estimate_source": "Choose a nearby cafe or restaurant",
+                            }
+                        ],
+                    }
+                )
+            day["activities"] = activities
+        days.append(day)
+    if not any(day["activities"] for day in days):
+        raise PlanningError("No matching stops fit the requested schedule.")
+    return {
+        "id": f"trip-{uuid4()}",
+        "source": "manual",
+        "title": f"{request.details.destination.city_name} at your pace",
+        "details": request.details.model_dump(mode="json"),
+        "planning": {
+            "method": "curated",
+            "routes": "estimated",
+            "preferences": prefs.model_dump(),
+        },
+        "days": days,
+    }

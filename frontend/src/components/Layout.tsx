@@ -1,3 +1,4 @@
+import { useTripDraft } from '../trip-draft';
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -54,6 +55,14 @@ export function RouteFocus() {
 }
 
 export function Header() {
+  const { input } = useTripDraft();
+  const keepPlanner = !!(
+    input.destination_id ||
+    input.start_date ||
+    input.end_date ||
+    input.budget_amount ||
+    input.interest_ids.length
+  );
   const { user } = useAuth();
   const { plan } = usePlanner();
   const location = useLocation();
@@ -89,7 +98,10 @@ export function Header() {
             Account
           </NavLink>
         ) : (
-          <NavLink className="button header-account-link" {...accountLink(location, '/login')}>
+          <NavLink
+            className="button header-account-link"
+            {...accountLink(location, '/login', keepPlanner)}
+          >
             Sign in
           </NavLink>
         )}

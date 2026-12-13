@@ -1,3 +1,4 @@
+import type { PlanningPreferences } from './curated';
 import type { Plan } from './model';
 import { scheduleError } from './model';
 import { dayCount, normalizeBudget, type ReviewedTrip, type TripInput } from '../trips';
@@ -185,6 +186,7 @@ export function keepWorkingPlan(plan: Plan | null, userId: number): boolean {
 }
 export function readTripDraft(userId: number): {
   input: TripInput;
+  preferences?: PlanningPreferences;
   reviewed: ReviewedTrip | null;
   planId: string | null;
 } | null {
@@ -219,6 +221,7 @@ export function readTripDraft(userId: number): {
         : null;
     return {
       input: i,
+      preferences: validPreferences(value.preferences) ? value.preferences : undefined,
       reviewed,
       planId:
         reviewed && typeof value.planId === 'string' && value.planId.length <= 150
@@ -234,11 +237,12 @@ export function keepTripDraft(
   reviewed: ReviewedTrip | null,
   planId: string | null,
   userId: number,
+  preferences?: PlanningPreferences,
 ): boolean {
   try {
     sessionStorage.setItem(
       `${tripDraftKey}.${userId}`,
-      JSON.stringify({ input, reviewed, planId }),
+      JSON.stringify({ input, reviewed, planId, preferences }),
     );
     return true;
   } catch {
@@ -270,4 +274,26 @@ export function parseBackup(raw: string): Plan[] {
   )
     throw new Error('This file contains trip details we could not read. Nothing was imported.');
   return data.trips;
+}
+
+function validPreferences(value: unknown): value is PlanningPreferences {
+  if (!value || typeof value !== 'object') return false;
+  const p = value as PlanningPreferences;
+  return (
+    [2, 3].includes(p.pace) &&
+    ['08:30', '09:30', '10:30'].includes(p.start) &&
+    ['walk', 'short'].includes(p.walking) &&
+    Array.isArray(p.focus) &&
+    p.focus.length <= 6 &&
+    p.focus.every((x) =>
+      ['History', 'Art', 'Nature', 'Food', 'Walking', 'Architecture'].includes(x),
+    ) &&
+    Array.isArray(p.avoid) &&
+    p.avoid.length <= 4 &&
+    p.avoid.every((x) =>
+      ['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].includes(x),
+    ) &&
+    typeof p.exclude === 'string' &&
+    p.exclude.length <= 300
+  );
 }

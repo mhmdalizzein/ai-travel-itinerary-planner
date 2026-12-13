@@ -2,6 +2,7 @@ import { tripSearchFromState } from './trip-search';
 
 const destinations = {
   workspace: '/my-trips',
+  planner: '/#trip-search',
   details: '/trips/new',
   example: '/start?goal=example',
   trips: '/my-trips',
@@ -25,6 +26,7 @@ export function accountEntry(params: URLSearchParams) {
 export function accountLink(
   location: { pathname: string; search: string; state: unknown },
   path: '/login' | '/register',
+  keepPlanner = false,
 ) {
   if (location.pathname !== '/login' && location.pathname !== '/register') {
     const next =
@@ -34,7 +36,9 @@ export function accountLink(
           ? 'review'
           : location.pathname === '/trips/new'
             ? 'details'
-            : null;
+            : location.pathname === '/' && keepPlanner
+              ? 'planner'
+              : null;
     return { to: next ? `${path}?next=${next}` : path };
   }
   const entry = accountEntry(new URLSearchParams(location.search));

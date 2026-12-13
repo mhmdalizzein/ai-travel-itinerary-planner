@@ -18,15 +18,15 @@ export function Help() {
       <section id="planning">
         <h2>Plan a trip</h2>
         <p>
-          Choose a city and dates on Home, then add a budget and at least one interest. Review the
-          details, then build a suggested itinerary or start with empty days. Trips cover 1–30 days
-          for one traveler.
+          Choose your destination, dates, budget and interests on Home. Answer the remaining
+          travel-style questions on the same form and choose Build itinerary. Trips cover 1–30 days;
+          outline review is optional.
         </p>
         <p>
-          Choose Build a suggested itinerary on the review page to answer five questions about your
-          travel style. The planner selects source-linked places from our curated catalog, keeps
-          each day in one neighborhood, and includes a break. You can also start with empty days or
-          explore the Rome example. Suggested timings are not bookings or live opening-hour checks.
+          The catalog preview groups source-linked places by neighborhood, limits main activities to
+          two or three and includes a break. Current catalog coverage provides up to three suggested
+          days per city; extra dates stay open for your own plans. You can also start with empty
+          days or explore the Rome example. Check opening hours and admission before visiting.
         </p>
         <Link className="text-link" to="/plan">
           Start a trip

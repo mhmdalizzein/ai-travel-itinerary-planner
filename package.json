@@ -13,7 +13,10 @@
     "test": "playwright test",
     "format:check": "prettier --check frontend/src frontend/*.json frontend/*.ts frontend/index.html tests scripts/*.mjs playwright.config.ts package.json .prettierrc.json",
     "dev:test": "node scripts/dev.mjs --test",
-    "check:php": "node scripts/check-php.mjs"
+    "check:php": "node scripts/check-php.mjs",
+    "setup:ai": "node scripts/setup-ai.mjs",
+    "test:ai": "node scripts/test-ai.mjs",
+    "check:ai": "node scripts/check-ai.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

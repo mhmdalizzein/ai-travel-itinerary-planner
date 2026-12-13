@@ -1,0 +1,46 @@
+<?php
+declare(strict_types=1);
+
+function planning_service(string $path, ?array $payload = null): array
+{
+    $port = filter_var(config('AI_SERVICE_PORT', '8020'), FILTER_VALIDATE_INT);
+    if ($port === false || $port < 1024 || $port > 65535) throw new HttpError(503, 'The planning service is not configured.');
+    $token = config('AI_SERVICE_TOKEN');
+    if ($token === '' && config('APP_ENV') !== 'production') {
+        $file = dirname(__DIR__) . '/storage/planner-' . $port . '.token';
+        $token = is_file($file) ? trim(file_get_contents($file)) : '';
+    }
+    if (strlen($token) < 32 || preg_match('/[\r\n]/', $token)) throw new HttpError(503, 'The planning service is unavailable. Run npm run setup:ai, then restart npm run dev.');
+    $context = stream_context_create(['http'=>[
+        'method'=>$payload === null ? 'GET' : 'POST',
+        'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
+        'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
+        'timeout'=>10, 'ignore_errors'=>true, 'follow_location'=>0,
+    ]]);
+    // The destination is loopback-only; no URL or credentials come from the request body.
+    $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
+    if ($raw === false || strlen($raw) > 2000000) throw new HttpError(503, 'The planning service could not be reached. Your inputs are still here. Try again shortly.');
+    try { $result = json_decode($raw, true, 32, JSON_THROW_ON_ERROR); }
+    catch (JsonException) { throw new HttpError(503, 'The planning response could not be read. Your existing trip is unchanged.'); }
+    $status = 0;
+    foreach ($http_response_header ?? [] as $line) if (preg_match('/^HTTP\/\S+ (\d{3})/', $line, $match)) $status = (int)$match[1];
+    if ($status === 422) throw new HttpError(422, $result['error']['message'] ?? 'Check the trip and preferences.');
+    if ($status !== 200 || !is_array($result)) throw new HttpError(503, 'The planning service is unavailable. Your existing trip is unchanged.');
+    return $result;
+}
+
+function preview_itinerary(PDO $pdo, array $body): array
+{
+    rate_limit('planning:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    if (!($body['details'] ?? null) instanceof stdClass || !($body['preferences'] ?? null) instanceof stdClass) throw new HttpError(422, 'Send trip details and travel preferences.');
+    $details = validate_trip_details($pdo, (array)$body['details']);
+    $preferences = (array)$body['preferences'];
+    $preferences['focus'] = array_column($details['interests'], 'name');
+    // PHP resolves trusted city, dates, budget and interests before the private Python boundary.
+    $response = planning_service('/v1/preview', ['details'=>$details, 'preferences'=>$preferences]);
+    if (!is_array($response['plan'] ?? null)) throw new HttpError(503, 'No usable itinerary was returned.');
+    // Reuse the same business validation as account saves, including dates, costs and travel gaps.
+    $validated = validate_plan($pdo, json_decode(json_encode($response['plan'], JSON_THROW_ON_ERROR)));
+    if ($validated['details'] !== $details) throw new HttpError(503, 'The itinerary does not match your trip details.');
+    return ['plan'=>$validated];
+}

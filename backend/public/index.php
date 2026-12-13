@@ -18,8 +18,10 @@ try {
     require dirname(__DIR__) . '/src/catalog.php';
     require dirname(__DIR__) . '/src/trip_details.php';
     require dirname(__DIR__) . '/src/plans.php';
+    require dirname(__DIR__) . '/src/planning.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
+        '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST',
         '/api/auth/logout' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
@@ -55,6 +57,10 @@ try {
     }
     $pdo = database();
     switch ($path) {
+        case '/api/planning/status':
+            respond(planning_service('/v1/status'));
+        case '/api/planning/preview':
+            respond(preview_itinerary($pdo, json_body(32768)));
         case '/api/session':
             respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token']]);
         case '/api/auth/register':
