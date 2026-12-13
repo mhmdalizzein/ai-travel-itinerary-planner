@@ -23,6 +23,7 @@ const env = {
         STORAGE_PATH: fileURLToPath(
           new URL(`../backend/storage/tests-${process.pid}`, import.meta.url),
         ),
+        AI_EDITS_ENABLED: '0',
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',

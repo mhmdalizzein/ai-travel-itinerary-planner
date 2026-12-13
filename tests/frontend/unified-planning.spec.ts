@@ -10,9 +10,12 @@ test('The planning form builds through the PHP and Python backend without review
   });
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
   await page.getByRole('radio', { name: /See a little more/ }).check();
+  await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
   await page.getByRole('checkbox', { name: 'Museums', exact: true }).check();
+  await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   const response = page.waitForResponse(
     (r) => r.url().endsWith('/api/planning/preview') && r.request().method() === 'POST',
   );
@@ -21,7 +24,7 @@ test('The planning form builds through the PHP and Python backend without review
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
   expect(paths).not.toContain('/trips/review');
   expect(paths).not.toContain('/trips/preferences');
-  await expect(page.getByText('Starts at 10:30.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Starts no earlier than 10:30.', { exact: false })).toBeVisible();
   expect(await page.locator('main').innerText()).not.toMatch(/one traveler|1 traveler/i);
 });
 
@@ -30,9 +33,12 @@ test('all five answers survive sign-in and registration from the planning page',
 }) => {
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
   await page.getByLabel('Walking preference').selectOption('short');
+  await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
   await page.getByRole('checkbox', { name: 'Museums', exact: true }).check();
+  await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Sign in', exact: true })
@@ -43,11 +49,12 @@ test('all five answers survive sign-in and registration from the planning page',
   await page.getByLabel('Email address').fill(`unified-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Unified-planning-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('6');
-  await expect(page.getByLabel('Earliest activity')).toHaveValue('10:30');
-  await expect(page.getByLabel('Walking preference')).toHaveValue('short');
-  await expect(page.getByRole('checkbox', { name: 'Museums', exact: true })).toBeChecked();
+  await expect(page.locator('.answers-table')).toContainText('Rome, Italy');
+  await expect(page.locator('.answers-table')).toContainText('10:30');
+  await expect(page.locator('.answers-table')).toContainText('shorter walks');
+  await expect(page.locator('.answers-table')).toContainText('Museums');
   await page.reload();
+  await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await expect(page.getByLabel('Earliest activity')).toHaveValue('10:30');
 });
 
@@ -58,6 +65,8 @@ test('backend failure retains inputs and does not replace the current trip', asy
   ).toBeVisible();
   await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  if (await page.getByRole('dialog', { name: 'Use the Rome example?' }).isVisible())
+    await page.getByRole('button', { name: 'Use example answers', exact: true }).click();
   await page.route('**/api/planning/preview', (route) =>
     route.fulfill({
       status: 503,
@@ -71,7 +80,7 @@ test('backend failure retains inputs and does not replace the current trip', asy
     .getByRole('button', { name: 'Build itinerary', exact: true })
     .click();
   await expect(page.getByRole('alert')).toContainText('unavailable');
-  await expect(page.getByLabel('Total trip budget')).toHaveValue('200.00');
+  await expect(page.locator('.answers-table')).toContainText('200.00');
   await page.getByRole('link', { name: 'Current trip', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165/);
 });
@@ -96,7 +105,10 @@ test('the Python-built itinerary survives registration, database save and reopen
 }) => {
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
+  await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
+  await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sign in to save trip', exact: true }).click();
@@ -115,7 +127,7 @@ test('the Python-built itinerary survives registration, database save and reopen
   await page.reload();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
-  await expect(page.getByText('Starts at 10:30.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Starts no earlier than 10:30.', { exact: false })).toBeVisible();
   const stored = await (await page.request.get('/api/trips')).json();
   expect(stored.trips[0].days[0].activities[0].notes).toContain('Catalog preview, not live AI.');
   expect(stored.trips[0].planning.preferences.start).toBe('10:30');

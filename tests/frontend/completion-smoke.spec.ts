@@ -1,3 +1,4 @@
+import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { test, expect } from '@playwright/test';
 test('a custom itinerary can be created, saved unfinished and resumed after refresh', async ({
@@ -6,11 +7,13 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
   await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByLabel('Total trip budget').fill('300');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();

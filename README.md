@@ -25,8 +25,8 @@ On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstrin
 ## User flow
 
 - **Home:** explore seven photographed destinations, understand the three-step process and try the editable Rome example. Start planning and destination cards lead to one planning page.
-- **Plan a trip:** enter destination, dates, budget and travel style once. Build opens the complete itinerary directly. Section links make the form easier to navigate; manual empty-day planning is a secondary option. Returning to the form preserves inputs.
-- **Current trip:** check the destination/dates, choose View day 1 or a day card, switch between Schedule and Map & directions on mobile, edit stops, review costs and save to your account.
+- **Plan a trip:** answer five categories with Next/Back, check the review table, then Build. The schedule preview opens automatically. Advanced tools preserve the optional all-fields/manual outline layout.
+- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Guided chat supports start-time, removal, day-name and budget-target requests; real AI interpretation requires server configuration. Manual editing, full trip overview and explicit private saving remain available.
 - **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
 - **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
 - **Help:** searchable step-by-step guides for planning, reading results, editing, maps, costs and saving, with direct links to the relevant screen.
@@ -40,6 +40,8 @@ Walking times begin as clearly labeled distance-based estimates. **Check walking
 Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
 
 An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown until edited. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
+
+See [guided planning and edit proposals](docs/guided-planning-and-edits.md) for the current demo, supported chat requests and honest AI connection status.
 
 ## Checks
 

@@ -1,3 +1,4 @@
+import { ItineraryPreview } from '../planner/ItineraryPreview';
 import { useUnsavedForm } from '../components/UnsavedForms';
 import { Link } from 'react-router-dom';
 import { useRef, useState } from 'react';
@@ -31,9 +32,10 @@ export function Itinerary() {
     missing = unplannedDays(plan);
   return (
     <PlanLayout section="overview">
+      <ItineraryPreview />
       <section className="itinerary-guide" aria-labelledby="itinerary-guide-title">
         <div>
-          <span className="section-kicker">Your next step</span>
+          <span className="section-kicker">Full trip overview</span>
           <h2 id="itinerary-guide-title">
             {missing === plan.days.length
               ? 'Add your first stop'

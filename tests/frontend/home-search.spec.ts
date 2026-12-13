@@ -34,6 +34,7 @@ test('planning details survive account choices and reaches the signed-in trip fo
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-04-12');
   await expect(page.getByLabel('End date', { exact: true })).toHaveValue('2027-04-14');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Total trip budget')).toHaveValue('');
   await page.reload();
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
@@ -44,11 +45,14 @@ test('the single planning form keeps budget and interests when the destination c
 }) => {
   await account(page);
   await page.goto('/plan');
-  await page.getByLabel('Destination city').selectOption('2');
+  await search(page, '2');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('450');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await search(page, '7');
   await expect(page.getByLabel('Destination city')).toHaveValue('7');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Total trip budget')).toHaveValue('450');
   await expect(page.getByRole('checkbox', { name: 'History', exact: true })).toBeChecked();
 });
@@ -62,12 +66,12 @@ test('the unified form validates dates and region cards choose a supported city'
   await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('6');
   await expect(page).toHaveURL(/\/plan$/);
-  await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Please check the highlighted fields.');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
+  await expect(page.getByRole('alert')).toContainText('Check the highlighted answers');
   await expect(page.getByRole('alert')).toBeFocused();
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-05-12');
-  await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.locator('#end_date-error')).toContainText('30 days or fewer');
 });
 

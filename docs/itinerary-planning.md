@@ -7,8 +7,8 @@ For the required target behavior, read [the confirmed itinerary requirements](it
 1. Start with `npm run dev` and open the printed URL, normally http://127.0.0.1:5180.
 2. Show destination photographs, region filters and Start planning. Home contains no duplicate planning form.
 3. Choose a destination card or Start planning to open the single planning page. Choose three dates, then add a total budget and interests.
-4. Answer the remaining travel-style questions on the same form: two or three main activities, earliest start, walking preference and things to avoid.
-5. Choose **Build itinerary** to call the PHP/Python catalog-preview backend directly. Show the prominent destination/dates and View day 1 action, then one neighborhood per day, source-linked places and a lunch/free-time break.
+4. Use Next and Back through the question categories: budget/interests, daily pace/start/walking, exclusions, then the review table.
+5. Choose **Build itinerary** to call the PHP/Python catalog-preview backend directly. The first-day table preview opens automatically. Show day selection, one neighborhood per day, source-linked places and a lunch/free-time break; ask for a change and review its proposal before applying.
 6. Open **Places and sources**. Use **Check walking routes** to replace rough walking times with pedestrian-route estimates. The service is external and optional.
 7. Open a day. On mobile/tablet choose Schedule or Map & directions; on desktop the schedule and map appear together. Open the pinned-stop walking route or an individual place in Google Maps, then edit a stop and review costs. Unknown admission and meal prices remain visibly unknown. Check current hours directly with the venue.
 8. Sign in to save. Open My trips and reopen the itinerary; its preferences and route status remain attached to the saved trip.

@@ -44,3 +44,21 @@ function preview_itinerary(PDO $pdo, array $body): array
     if ($validated['details'] !== $details) throw new HttpError(503, 'The itinerary does not match your trip details.');
     return ['plan'=>$validated];
 }
+
+
+function propose_itinerary_edit(PDO $pdo, array $body): array
+{
+    rate_limit('edit:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $message = $body['message'] ?? null;
+    $day = $body['day_number'] ?? null;
+    if (!is_string($message) || trim($message) === '' || mb_strlen($message) > 500 || !is_int($day) || $day < 1 || $day > count($plan['days'])) throw new HttpError(422, 'Choose a day and enter a request of up to 500 characters.');
+    $response = planning_service('/v1/edit', ['plan'=>$plan, 'message'=>trim($message), 'day_number'=>$day]);
+    if (($response['kind'] ?? '') === 'proposal') {
+        $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
+        if ($changed['id'] !== $plan['id'] || $changed['details']['destination'] !== $plan['details']['destination'] || $changed['details']['start_date'] !== $plan['details']['start_date'] || $changed['details']['end_date'] !== $plan['details']['end_date']) throw new HttpError(503, 'The proposed edit changed protected trip details. Your plan is unchanged.');
+        foreach ($plan['days'] as $index=>$original) if ($index !== $day - 1 && $changed['days'][$index] !== $original) throw new HttpError(503, 'The proposed edit changed another day. Your plan is unchanged.');
+        $response['plan'] = $changed;
+    } elseif (($response['kind'] ?? '') !== 'clarification') throw new HttpError(503, 'No usable edit was returned.');
+    return $response;
+}

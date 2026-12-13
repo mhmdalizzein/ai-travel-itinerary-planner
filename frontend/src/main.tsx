@@ -13,6 +13,7 @@ import './home.css';
 import './app-layout.css';
 import './destination-design.css';
 import './usability.css';
+import './guided-planning.css';
 
 const router = createBrowserRouter([
   {

@@ -1,3 +1,4 @@
+import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -118,8 +119,8 @@ test('the daily map loads with numbered stops, hides on request, and retries fai
       ),
     });
   });
-  await example(page);
   expect(requests).toBe(0);
+  await example(page);
   await page.locator('.day-card').first().click();
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
   expect(requests).toBeGreaterThan(0);
@@ -275,8 +276,11 @@ for (const width of [375, 1440]) {
     await page.goto('/my-trips');
     await check('history-empty');
     await mainNav(page).getByRole('link', { name: 'Plan a trip', exact: true }).click();
+    await openManualFields(page);
     await check('trip-details');
+    await openManualFields(page);
     await page.getByRole('button', { name: 'Use the Rome example' }).click();
+    await openManualFields(page);
     if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
       await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
     await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -321,12 +325,14 @@ test('a thirty-day yen itinerary keeps its budget linked to the reviewed outline
   await account(page);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Tokyo, Japan' });
   await page.getByLabel('Start date', { exact: true }).fill('2028-02-10');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-10');
   await page.getByLabel('Total trip budget').fill('30000');
   await page.getByLabel('Currency', { exact: true }).selectOption('JPY');
   await page.getByRole('checkbox', { name: 'Food', exact: true }).check();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();

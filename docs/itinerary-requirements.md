@@ -70,7 +70,7 @@ The requested intake prompt is: "Before generating the itinerary, ask me 5 clari
 
 ## Current implementation boundary
 
-As updated on 13 December 2026: PHP/MySQL accounts and private trip persistence exist. Home leads to one complete planning page; it no longer embeds a duplicate form. The primary build now calls a private Python/FastAPI catalog-preview scheduler through PHP; optional legacy review/preferences routes still support the frontend preview. Source data remains the bundled 61-place catalog, and optional walking checks occur after construction. These provide useful existing pieces but **do not complete the required backend pipeline above**. Live place/hours retrieval, LLM generation and a model-training pipeline are not connected. See [planning design and demo](itinerary-planning.md) for existing behavior.
+As updated on 13 December 2026: PHP/MySQL accounts and private trip persistence exist. Home leads to a five-category guided planning page with Next/Back; it no longer embeds a duplicate form. Build opens a schedule-table preview automatically. Scoped conversational edit proposals are available in clearly labeled guided mode, with an optional server-side AI interpreter pending activation. The primary build now calls a private Python/FastAPI catalog-preview scheduler through PHP; optional legacy review/preferences routes still support the frontend preview. Source data remains the bundled 61-place catalog, and optional walking checks occur after construction. These provide useful existing pieces but **do not complete the required backend pipeline above**. Live place/hours retrieval, LLM generation and a model-training pipeline are not connected. See [planning design and demo](itinerary-planning.md) for existing behavior.
 
 ## Source
 

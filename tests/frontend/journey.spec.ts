@@ -1,3 +1,4 @@
+import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 
@@ -133,7 +134,9 @@ test('generation retry preserves the reviewed trip and stays a labeled example',
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Plan a trip', exact: true })
     .click();
+  await openManualFields(page);
   await page.getByRole('button', { name: 'Use the Rome example' }).click();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -153,11 +156,13 @@ test('a different destination is never presented as a generated Rome itinerary',
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Plan a trip', exact: true })
     .click();
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -173,12 +178,13 @@ test('validation links work with browser routing and focus their fields', async 
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Plan a trip', exact: true })
     .click();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await page.getByRole('link', { name: 'Choose a city from the list.', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeFocused();
-  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page).toHaveURL(/\/trips\/new$/);
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();

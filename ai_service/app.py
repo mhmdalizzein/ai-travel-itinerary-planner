@@ -4,8 +4,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from .edits import EditRequest, ai_edit_ready, propose_edit
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
+from .providers import ProviderError
 
 
 def create_app(service_token: str):
@@ -38,6 +40,22 @@ def create_app(service_token: str):
     @app.get("/v1/status", dependencies=[Depends(authorize)])
     def status():
         return {"catalog_preview": True, "live_generation": False, "training": False}
+
+    @app.get("/v1/edit-status", dependencies=[Depends(authorize)])
+    def edit_status():
+        return {
+            "mode": "ai" if ai_edit_ready() else "guided",
+            "supported_actions": ["start_day", "remove_stop", "rename_day", "set_budget"],
+        }
+
+    @app.post("/v1/edit", dependencies=[Depends(authorize)])
+    def edit(body: EditRequest):
+        try:
+            return propose_edit(body)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
 
     @app.post("/v1/preview", dependencies=[Depends(authorize)])
     def preview(body: PlanningRequest):

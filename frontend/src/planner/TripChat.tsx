@@ -1,0 +1,294 @@
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth';
+import { request } from '../api';
+import { usePlanner } from './context';
+import type { Plan } from './model';
+import { isPlan } from './storage';
+
+type Change = { label: string; before: string; after: string };
+type Proposal = {
+  kind: 'proposal';
+  plan: Plan;
+  changes: Change[];
+  message: string;
+  mode: 'ai' | 'guided';
+};
+type Reply = Proposal | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
+
+export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplied: () => void }) {
+  const { plan, setPlan } = usePlanner();
+  const { post } = useAuth();
+  const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [conversation, setConversation] = useState<{ role: 'you' | 'editor'; text: string }[]>([]);
+  const [pending, setPending] = useState<{ original: Plan; reply: Proposal } | null>(null);
+  const [undo, setUndo] = useState<{ before: Plan; after: Plan } | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const latest = useRef(plan);
+  latest.current = plan;
+  const sending = useRef(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const proposalTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!pending) return;
+    const frame = requestAnimationFrame(() => {
+      proposalTitle.current?.focus({ preventScroll: true });
+      proposalTitle.current?.closest('.edit-proposal')?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pending]);
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ mode: 'ai' | 'guided' }>('/planning/edit-status', { signal: controller.signal })
+      .then((r) => {
+        if (!controller.signal.aborted) setMode(r.mode === 'ai' ? 'ai' : 'guided');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMode('unavailable');
+      });
+    return () => {
+      controller.abort();
+      abort.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    abort.current?.abort();
+    abort.current = null;
+    sending.current = false;
+    setBusy(false);
+    setPending(null);
+    setStatus('');
+  }, [dayNumber]);
+  if (!plan) return null;
+  async function send() {
+    const text = message.trim();
+    if (!text || sending.current || !plan) return;
+    sending.current = true;
+    setBusy(true);
+    setPending(null);
+    setStatus('');
+    const current = plan;
+    const controller = new AbortController();
+    abort.current = controller;
+    setConversation((previous) => [...previous.slice(-7), { role: 'you', text }]);
+    setMessage('');
+    try {
+      const reply = await post<Reply>(
+        '/planning/edit',
+        { plan: current, day_number: dayNumber, message: text },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (latest.current !== current)
+        throw new Error(
+          'Your trip changed while this request was being checked. Send the request again for the current version.',
+        );
+      if (
+        !reply ||
+        !['proposal', 'clarification'].includes(reply.kind) ||
+        typeof reply.message !== 'string' ||
+        !['ai', 'guided'].includes(reply.mode)
+      )
+        throw new Error('The edit response could not be read. Your trip is unchanged.');
+      setMode(reply.mode);
+      if (reply.kind === 'proposal') {
+        if (
+          !isPlan(reply.plan) ||
+          !Array.isArray(reply.changes) ||
+          !reply.changes.length ||
+          reply.changes.length > 100 ||
+          reply.changes.some(
+            (c) =>
+              !c ||
+              typeof c.label !== 'string' ||
+              typeof c.before !== 'string' ||
+              typeof c.after !== 'string',
+          ) ||
+          reply.plan.id !== current.id
+        )
+          throw new Error('The proposed change could not be validated. Your trip is unchanged.');
+        setPending({ original: current, reply });
+      }
+      setConversation((previous) => [
+        ...previous.slice(-7),
+        { role: 'editor', text: reply.message },
+      ]);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const text =
+          error instanceof Error ? error.message : 'The request failed. Your trip is unchanged.';
+        setStatus(text);
+        setMessage(message);
+      }
+    } finally {
+      if (abort.current === controller) {
+        sending.current = false;
+        if (!controller.signal.aborted) setBusy(false);
+      }
+    }
+  }
+  function apply() {
+    if (!pending) return;
+    if (latest.current !== pending.original) {
+      setPending(null);
+      setStatus('Your itinerary changed. Request a new proposal before applying.');
+      return;
+    }
+    setPlan(pending.reply.plan);
+    setUndo({ before: pending.original, after: pending.reply.plan });
+    setPending(null);
+    setStatus('Changes applied to the preview. Save the trip to update your account copy.');
+    onApplied();
+  }
+  return (
+    <section className="trip-chat" id="trip-chat" aria-labelledby="trip-chat-title">
+      <div className="chat-heading">
+        <div>
+          <span className="section-kicker">Make it your own</span>
+          <h2 id="trip-chat-title" tabIndex={-1}>
+            Ask for a change
+          </h2>
+        </div>
+        <span className="editor-mode">
+          {mode === 'ai'
+            ? 'AI mode enabled'
+            : mode === 'guided'
+              ? 'Guided edit mode'
+              : 'Editor connection pending'}
+        </span>
+      </div>
+      <p>
+        Editing <strong>day {dayNumber}</strong>. Describe a change, review the proposal, then apply
+        it.
+      </p>
+      {mode !== 'ai' ? (
+        <p className="chat-mode-note">
+          Free-form AI is not connected yet. Guided mode understands the example requests below;
+          broader changes will ask for clarification.
+        </p>
+      ) : null}
+      <div className="chat-suggestions" aria-label="Example change requests">
+        {['Start this day at 10:30', 'Remove stop 1', 'Set trip budget to 250'].map((text) => (
+          <button
+            key={text}
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setMessage(text);
+              input.current?.focus();
+            }}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+      {conversation.length ? (
+        <div
+          className="chat-messages"
+          role="log"
+          aria-label="Change conversation"
+          aria-live="polite"
+        >
+          {conversation.map((item, index) => (
+            <div className={`chat-bubble ${item.role}`} key={index}>
+              <strong>{item.role === 'you' ? 'You' : 'Trip editor'}</strong>
+              <p>{item.text}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+      >
+        <label htmlFor="trip-edit-request">What would you like to change?</label>
+        <textarea
+          id="trip-edit-request"
+          ref={input}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          maxLength={500}
+          rows={3}
+          placeholder="For example: Start this day at 10:30"
+          disabled={busy}
+        />
+        <div className="chat-send-row">
+          <span>{message.length}/500</span>
+          <button className="button" disabled={busy || !message.trim()}>
+            {busy ? 'Checking your request…' : 'Preview change'} →
+          </button>
+        </div>
+      </form>
+      {pending ? (
+        <div className="edit-proposal" aria-label="Proposed itinerary changes">
+          <h3 ref={proposalTitle} tabIndex={-1}>
+            Review the proposed changes
+          </h3>
+          <div className="table-scroll">
+            <table>
+              <caption className="visually-hidden">Before and after your edit</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Before</th>
+                  <th scope="col">After</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pending.reply.changes.map((change, index) => (
+                  <tr key={index}>
+                    <th scope="row">{change.label}</th>
+                    <td>{change.before}</td>
+                    <td>{change.after}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="action-row">
+            <button className="button" onClick={apply}>
+              Apply changes
+            </button>
+            <button
+              className="button secondary"
+              onClick={() => {
+                setPending(null);
+                setStatus('Proposal discarded. Your itinerary is unchanged.');
+              }}
+            >
+              Keep original
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {status ? (
+        <p className="chat-status" role="status">
+          {status}
+        </p>
+      ) : null}
+      {undo ? (
+        <button
+          className="text-button"
+          onClick={() => {
+            if (JSON.stringify(latest.current) !== JSON.stringify(undo.after)) {
+              setStatus(
+                'Other changes were made after this edit. Undo is unavailable to protect them.',
+              );
+              return;
+            }
+            setPlan(undo.before);
+            setUndo(null);
+            setStatus('The last chat edit was undone.');
+            onApplied();
+          }}
+        >
+          Undo last chat edit
+        </button>
+      ) : null}
+    </section>
+  );
+}

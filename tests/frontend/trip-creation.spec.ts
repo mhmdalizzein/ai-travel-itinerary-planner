@@ -1,3 +1,4 @@
+import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { budgetGuide } from '../../frontend/src/trip-budget';
@@ -13,6 +14,7 @@ async function start(page: Page) {
   await expect(page.getByLabel('Destination city')).toBeVisible();
 }
 async function fill(page: Page) {
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Rome, Italy' });
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
@@ -21,6 +23,7 @@ async function fill(page: Page) {
     await page.getByRole('checkbox', { name, exact: true }).check();
 }
 async function review(page: Page) {
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -107,6 +110,7 @@ test('calendar limits include both days and never silently change the chosen dat
   await expect(page.getByLabel('End date', { exact: true })).toHaveAttribute('max', '2028-03-28');
   await expect(page.getByTestId('outline-dates')).toContainText('3 days');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-29');
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -118,6 +122,7 @@ test('calendar limits include both days and never silently change the chosen dat
   await expect(page.locator('.review-details')).toContainText('30 days');
   await page.getByRole('link', { name: 'Edit travel dates', exact: true }).click();
   await page.getByLabel('Start date', { exact: true }).fill('2028-03-31');
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -127,6 +132,7 @@ test('calendar limits include both days and never silently change the chosen dat
 
 test('error links and blur validation are usable with the keyboard', async ({ page }) => {
   await start(page);
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
@@ -155,7 +161,9 @@ test('using the sample and clearing details protect the draft and reset the outl
 }) => {
   await start(page);
   await fill(page);
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
+  await openManualFields(page);
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Keep my details' })).toBeFocused();
   await page.keyboard.press('Escape');
@@ -164,6 +172,7 @@ test('using the sample and clearing details protect the draft and reset the outl
   ).toBeFocused();
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
   await expect(page.getByLabel('Total trip budget')).toHaveValue('200.50');
+  await openManualFields(page);
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Yes, use the example' }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('6');
@@ -193,6 +202,7 @@ test('a custom trip remains available when the separate Rome sample is explored'
 }) => {
   await start(page);
   await fill(page);
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption({ label: 'Tokyo, Japan' });
   await page.getByLabel('Currency', { exact: true }).selectOption('JPY');
   await page.getByLabel('Total trip budget').fill('20000');

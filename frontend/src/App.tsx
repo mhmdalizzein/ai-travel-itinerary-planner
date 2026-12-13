@@ -7,6 +7,7 @@ import { useAuth } from './auth';
 import { Home } from './pages/Home';
 import { AuthPage } from './pages/AuthPage';
 import { Account } from './pages/Account';
+import { GuidedPlanner } from './pages/GuidedPlanner';
 import { TripDetails } from './pages/TripDetails';
 import { TripReview } from './pages/TripReview';
 import { StartTrip } from './pages/StartTrip';
@@ -94,7 +95,7 @@ export default function App() {
             path="/plan"
             element={
               <SessionGate>
-                <TripDetails />
+                <GuidedPlanner />
               </SessionGate>
             }
           />

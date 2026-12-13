@@ -21,6 +21,7 @@ try {
     require dirname(__DIR__) . '/src/planning.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
+        '/api/planning/edit-status' => 'GET', '/api/planning/edit' => 'POST',
         '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST',
@@ -57,6 +58,10 @@ try {
     }
     $pdo = database();
     switch ($path) {
+        case '/api/planning/edit-status':
+            respond(planning_service('/v1/edit-status'));
+        case '/api/planning/edit':
+            respond(propose_itinerary_edit($pdo, json_body(2000000, 32)));
         case '/api/planning/status':
             respond(planning_service('/v1/status'));
         case '/api/planning/preview':

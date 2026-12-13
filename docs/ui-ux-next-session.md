@@ -1,5 +1,7 @@
 # UI/UX delivery checkpoint
 
+The primary form/result flow was subsequently updated to guided categories, automatic table preview and edit proposals. Read [the current guided-planning guide](guided-planning-and-edits.md) first. The record below describes the preceding usability checkpoint.
+
 Implemented on 13 December 2026 after the owner resumed the saved review. The work addresses clarity and readability; it does not enable live AI generation or training.
 
 ## Delivered behavior

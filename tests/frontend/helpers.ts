@@ -24,3 +24,12 @@ export async function postTrip(api: APIRequestContext, plan: Plan) {
     data: { plan, expected_version: plan.version ?? null },
   });
 }
+
+// Older outline/edit regressions deliberately exercise the preserved manual layout.
+export async function openManualFields(page: Page) {
+  if (new URL(page.url()).pathname === '/plan') {
+    await expect(page.locator('.guided-planner')).toBeVisible();
+    await page.getByText('Advanced tools', { exact: true }).click();
+    await page.getByRole('link', { name: 'Open all trip fields', exact: true }).click();
+  }
+}

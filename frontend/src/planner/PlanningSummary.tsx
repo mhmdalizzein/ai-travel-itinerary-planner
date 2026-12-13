@@ -48,7 +48,7 @@ export function PlanningSummary() {
         <span className="section-kicker">Your travel style</span>
         <h2>Up to {info.preferences.pace} main stops per day, with a break.</h2>
         <p>
-          Starts at {info.preferences.start}.{' '}
+          Starts no earlier than {info.preferences.start}.{' '}
           {info.preferences.walking === 'short'
             ? 'Shorter walks prioritized.'
             : 'Exploring on foot.'}{' '}

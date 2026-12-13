@@ -66,3 +66,8 @@ Before the live integration block, confirm configured provider credentials, perm
 ## UI/UX delivery - 13 December 2026
 
 The owner resumed the saved review and authorized the usability changes. Home now serves discovery and all planning entries lead to one complete `/plan` form. Readability, destination/result hierarchy, mobile Schedule / Map & directions controls, Google Maps place/walking-route links and task-based searchable Help are implemented. Existing account, editing and private-save behavior is retained. Read [the delivery checkpoint](ui-ux-next-session.md) for the actual scope and demonstration. This supersedes the earlier embedded-Home form decision. Live-provider orchestration remains the next backend task; this UI work does not mark F2/F5 complete.
+
+
+## Guided planning and edit proposals - 13 December 2026
+
+The owner requested one question category at a time, automatic itinerary preview after building, readable schedule tables and free-chat edits. The guided questionnaire, automatic table/map preview and before/after edit conversation are implemented; see [the current delivery guide](guided-planning-and-edits.md). F4 has a working scoped foundation for shifting a day, removing a stop, renaming a day and changing a budget target, with Apply/discard/Undo and existing server validation. Guided mode is explicitly a limited parser. Optional real OpenAI intent interpretation is implemented and contract-tested but requires server credentials/explicit activation and a live smoke test. Broader replacement/optimization requests and the original live-data pipeline remain pending. No model training or provider API calls were performed for this block. Preserve the existing manual editor and account/version boundaries.

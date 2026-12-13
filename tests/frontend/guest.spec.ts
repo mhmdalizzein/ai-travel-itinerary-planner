@@ -1,3 +1,4 @@
+import { openManualFields } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 import { account, testPassword, savedTrips } from './helpers';
@@ -179,12 +180,14 @@ test('visitors can create an itinerary without browser history storage or an acc
 }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await openManualFields(page);
   await page.getByLabel('Destination city').selectOption('1');
   await page.getByLabel('Start date', { exact: true }).fill('2027-02-02');
   await page.getByLabel('End date', { exact: true }).fill('2027-02-05');
   await expect(page.getByLabel('Destination city')).toHaveValue('1');
   await page.getByLabel('Total trip budget').fill('300');
   await page.getByRole('checkbox', { name: 'Food', exact: true }).check();
+  await openManualFields(page);
   if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
     await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details', exact: true }).click();

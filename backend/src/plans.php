@@ -41,6 +41,15 @@ function validate_plan(PDO $pdo, mixed $value): array
         if (!$prefs['focus']) throw new HttpError(422, 'Choose an interest.');
         plan_text($prefs['exclude'] ?? '', 300, false);
         $p['planning'] = ['method'=>'curated','routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude']))];
+        if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
+            $stamp = $meta['checkedAt'];
+            if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');
+            $format = str_contains($stamp, '.') ? 'Y-m-d\TH:i:s.v\Z' : 'Y-m-d\TH:i:s\Z';
+            $checked = DateTimeImmutable::createFromFormat('!' . $format, $stamp, new DateTimeZone('UTC'));
+            if (!$checked || $checked->format($format) !== $stamp) throw new HttpError(422, 'Check the route-check timestamp.');
+            $p['planning']['checkedAt'] = $stamp;
+        }
+
     }
     $d = $p['details'] ?? [];
     if (!is_array($d) || ($d['traveler_count'] ?? null) !== 1) throw new HttpError(422, 'Trips support one traveler.');

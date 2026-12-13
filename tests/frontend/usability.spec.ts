@@ -14,19 +14,21 @@ test('Home discovers destinations and every planning entry uses one form without
     '/plan',
   );
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await page.getByLabel('Destination city').selectOption('5');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
   await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
   await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
   await expect(page).toHaveURL(/\/plan$/);
-  await expect(page.getByLabel('Destination city')).toHaveValue('6');
-  await expect(page.getByLabel('Total trip budget')).toHaveValue('400');
-  await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-04-12');
-  await expect(page.getByRole('checkbox', { name: 'History', exact: true })).toBeChecked();
+  await expect(page.locator('.answers-table')).toContainText('Rome, Italy');
+  await expect(page.locator('.answers-table')).toContainText('400.00');
+  await expect(page.locator('.answers-table')).toContainText('12 Apr 2027');
+  await expect(page.locator('.answers-table')).toContainText('History');
   await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
-  await expect(page.getByLabel('Total trip budget')).toHaveValue('400');
+  await expect(page.locator('.answers-table')).toContainText('400.00');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Build itinerary', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review trip details', exact: true })).toBeHidden();
