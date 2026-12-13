@@ -49,7 +49,7 @@ main {
   gap: 10px;
 }
 .brand-caption {
-  font-size: 9px;
+  font-size: 1rem;
   font-weight: 400;
   letter-spacing: 0.02em;
 }
@@ -61,7 +61,7 @@ main {
   gap: 8px 23px;
 }
 .guest-header .nav-link {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .guest-header .button.header-account-link {
   background: #344c38;
@@ -70,10 +70,10 @@ main {
   border-radius: 5px;
   min-height: 39px;
   padding: 8px 16px;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .guest-status {
-  font-size: 10px;
+  font-size: 1rem;
   border-radius: 4px;
 }
 .travel-tools {
@@ -93,7 +93,7 @@ main {
   padding: 15px 3px 13px;
   border-bottom: 3px solid transparent;
   color: #4b594c;
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -112,7 +112,7 @@ main {
 }
 .button {
   border-radius: 5px;
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 600;
   min-height: 46px;
 }
@@ -138,7 +138,7 @@ main {
 }
 .search-intro > p {
   color: #e0e7dc;
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .trip-search-box {
@@ -162,11 +162,11 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .search-box-heading > span:last-child {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5e685b;
 }
 .search-fields {
@@ -190,7 +190,7 @@ main {
 }
 .search-cell > span {
   color: #5e685b;
-  font-size: 11px;
+  font-size: 1rem;
   line-height: 1.3;
 }
 .search-cell select,
@@ -221,7 +221,7 @@ main {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 600;
   white-space: nowrap;
   min-height: 24px;
@@ -246,21 +246,21 @@ main {
   padding-top: 12px;
 }
 .search-box-bottom > p {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5e685b;
 }
 .search-box-bottom > a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 1rem;
   white-space: nowrap;
 }
 .search-box-bottom > a svg {
   width: 14px;
 }
 .search-error {
-  font-size: 13px;
+  font-size: 1rem;
   color: #873d2d;
   padding: 11px 0 2px;
 }
@@ -276,7 +276,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 1rem;
   color: #e1e8dc;
 }
 .search-assurances svg {
@@ -295,15 +295,15 @@ main {
   border-radius: 7px;
 }
 .home-continue strong {
-  font-size: 14px;
+  font-size: 1rem;
 }
 .home-continue p {
-  font-size: 12px;
+  font-size: 1rem;
   color: #5e685b;
   margin-top: 4px;
 }
 .home-continue .button {
-  font-size: 12px;
+  font-size: 1rem;
 }
 .city-discovery {
   margin: 39px 40px 42px;
@@ -322,11 +322,11 @@ main {
 }
 .travel-section-heading p {
   color: #5e685b;
-  font-size: 13px;
+  font-size: 1rem;
 }
 .travel-section-heading > span {
   color: #5e685b;
-  font-size: 11px;
+  font-size: 1rem;
   padding-bottom: 3px;
   white-space: nowrap;
 }
@@ -343,7 +343,7 @@ main {
   border-radius: 5px;
   min-height: 36px;
   padding: 7px 14px;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .city-regions > button[aria-pressed='true'] {
   background: #e6eddd;
@@ -395,13 +395,13 @@ main {
 }
 .city-choice strong {
   display: block;
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .city-choice small {
   display: block;
   color: #5e685b;
-  font-size: 11px;
+  font-size: 1rem;
   margin-top: 5px;
 }
 .city-choice-arrow {
@@ -419,7 +419,7 @@ main {
   margin: 0 40px;
 }
 .example-section-label {
-  font-size: 10px;
+  font-size: 1rem;
   color: #5e7053;
   letter-spacing: 0.08em;
   font-weight: 600;
@@ -431,7 +431,7 @@ main {
   max-width: 370px;
 }
 .example-introduction > p {
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.9;
   color: #5e685b;
   max-width: 360px;
@@ -446,7 +446,7 @@ main {
   border-bottom: 1px solid #dbe1d4;
 }
 .example-trip-facts dt {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5e685b;
   margin-bottom: 5px;
 }
@@ -457,11 +457,11 @@ main {
   letter-spacing: -0.02em;
 }
 .example-introduction .button {
-  font-size: 13px;
+  font-size: 1rem;
   gap: 15px;
 }
 .example-introduction .example-boundary {
-  font-size: 10px;
+  font-size: 1rem;
   margin-top: 14px;
 }
 .home-example {
@@ -474,11 +474,11 @@ main {
   padding-bottom: 15px;
 }
 .example-label {
-  font-size: 12px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .example-heading > span {
-  font-size: 10px;
+  font-size: 1rem;
 }
 .example-destination {
   padding: 17px 0;
@@ -488,14 +488,14 @@ main {
   font-weight: 600;
 }
 .example-destination p {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .example-days button {
-  font-size: 11px;
+  font-size: 1rem;
   border-radius: 4px 4px 0 0;
 }
 .example-days button span {
-  font-size: 9px;
+  font-size: 1rem;
 }
 .example-schedule {
   min-height: 232px;
@@ -505,14 +505,14 @@ main {
   font-weight: 600;
 }
 .example-day-heading > span {
-  font-size: 10px;
+  font-size: 1rem;
 }
 .example-schedule li {
-  font-size: 12px;
+  font-size: 1rem;
   padding: 8px 0;
 }
 .example-schedule time {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .example-budget strong {
   font-size: 23px;
@@ -520,7 +520,7 @@ main {
 }
 .example-budget > div > span,
 .example-budget p {
-  font-size: 10px;
+  font-size: 1rem;
 }
 .home-approach {
   margin: 0 40px 28px;
@@ -538,7 +538,7 @@ main {
   margin: 0;
 }
 .home-approach-heading > p:last-child {
-  font-size: 12px;
+  font-size: 1rem;
 }
 .home-approach ol {
   gap: 35px;
@@ -547,23 +547,23 @@ main {
 .home-approach .step-number {
   font-family: Arial, Helvetica, sans-serif;
   font-style: normal;
-  font-size: 12px;
+  font-size: 1rem;
   font-weight: 600;
   color: #58714b;
 }
 .home-approach h3 {
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 600;
   margin: 10px 0 8px;
 }
 .home-approach li p {
-  font-size: 12px;
+  font-size: 1rem;
   max-width: 320px;
 }
 .site-footer {
   max-width: 1200px;
   padding: 24px 0;
-  font-size: 11px;
+  font-size: 1rem;
   border-color: #dbe1d4;
 }
 .footer-brand {
@@ -596,20 +596,20 @@ main {
   font-weight: 600;
 }
 .trip-meta-line {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .planner-heading > div > p,
 .save-control > p {
-  font-size: 12px;
+  font-size: 1rem;
 }
 .sample-tag {
   background: #f9fcf5;
   border: 1px solid #c9d5bc;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 1rem;
 }
 .save-control > p {
-  font-size: 10px;
+  font-size: 1rem;
   margin-top: 8px;
 }
 .plan-tabs {
@@ -617,7 +617,7 @@ main {
   gap: 8px 30px;
 }
 .plan-tabs a {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .overview-toolbar h2,
 .budget-title h2 {
@@ -635,7 +635,7 @@ main {
 }
 .trip-facts span,
 .trip-facts small {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .day-card {
   border-radius: 7px;
@@ -650,14 +650,14 @@ main {
 }
 .day-card-top,
 .day-card p {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .day-card ul {
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 2;
 }
 .day-card-bottom {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .budget-overview {
   background: #e8eedf;
@@ -674,7 +674,7 @@ main {
   padding: 24px;
 }
 .budget-grid h3 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .page-heading-row {
   background: #e9eee3;
@@ -686,7 +686,7 @@ main {
   font-size: 31px;
 }
 .page-heading-row p {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .workspace-working,
 .workspace-saved,
@@ -723,14 +723,14 @@ main {
 }
 .section-heading > span {
   font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
+  font-size: 1rem;
   font-style: normal;
 }
 .section-heading > .interest-count {
-  font-size: 11px;
+  font-size: 1rem;
 }
 .field label {
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .field input,
@@ -777,7 +777,7 @@ main {
   border-radius: 4px;
 }
 .account-availability h2 {
-  font-size: 14px;
+  font-size: 1rem;
   font-weight: 600;
 }
 .help-index {
@@ -824,12 +824,12 @@ dialog {
   }
   .search-submit {
     padding: 10px 13px;
-    font-size: 12px;
+    font-size: 1rem;
   }
   .search-cell select,
   .search-cell input,
   .search-traveler strong {
-    font-size: 12px;
+    font-size: 1rem;
   }
   .city-discovery {
     margin-left: 28px;
@@ -889,12 +889,12 @@ dialog {
   .search-submit {
     grid-column: 1 / -1;
     min-height: 46px;
-    font-size: 14px;
+    font-size: 1rem;
   }
   .search-cell select,
   .search-cell input,
   .search-traveler strong {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .city-choice-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -903,7 +903,7 @@ dialog {
     padding: 16px;
   }
   .city-choice strong {
-    font-size: 13px;
+    font-size: 1rem;
   }
   .city-symbol {
     width: 33px;
@@ -921,7 +921,7 @@ dialog {
     gap: 18px;
   }
   .example-trip-facts dd {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .home-example {
     padding: 20px;
@@ -953,12 +953,12 @@ dialog {
     gap: 4px 19px;
   }
   .guest-header .nav-link {
-    font-size: 12px;
+    font-size: 1rem;
     min-height: 38px;
   }
   .guest-header .button.header-account-link {
     min-height: 36px;
-    font-size: 12px;
+    font-size: 1rem;
     padding: 7px 12px;
   }
   .travel-tools {
@@ -967,7 +967,7 @@ dialog {
     padding-right: 20px;
   }
   .travel-tools > a {
-    font-size: 12px;
+    font-size: 1rem;
     padding-top: 13px;
     padding-bottom: 12px;
     gap: 7px;
@@ -986,7 +986,7 @@ dialog {
     margin-bottom: 12px;
   }
   .search-intro > p {
-    font-size: 13px;
+    font-size: 1rem;
   }
   .trip-search-box {
     margin-top: 22px;
@@ -998,10 +998,10 @@ dialog {
     gap: 8px;
   }
   .search-box-heading > span:first-child {
-    font-size: 13px;
+    font-size: 1rem;
   }
   .search-box-heading > span:last-child {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .search-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1020,7 +1020,7 @@ dialog {
   }
   .search-cell select,
   .search-cell input {
-    font-size: 13px;
+    font-size: 1rem;
   }
   .search-box-bottom {
     flex-direction: column;
@@ -1028,7 +1028,7 @@ dialog {
     gap: 8px;
   }
   .search-box-bottom > p {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .search-box-bottom > a {
     min-height: 32px;
@@ -1040,7 +1040,7 @@ dialog {
     margin-top: 19px;
   }
   .search-assurances > span {
-    font-size: 10px;
+    font-size: 1rem;
     gap: 7px;
   }
   .city-discovery {
@@ -1055,7 +1055,7 @@ dialog {
     font-size: 23px;
   }
   .travel-section-heading p {
-    font-size: 12px;
+    font-size: 1rem;
   }
   .travel-section-heading > span {
     display: none;
@@ -1065,7 +1065,7 @@ dialog {
     margin-bottom: 17px;
   }
   .city-regions > button {
-    font-size: 11px;
+    font-size: 1rem;
     padding: 7px 11px;
   }
   .city-choice-grid {
@@ -1078,10 +1078,10 @@ dialog {
     min-height: 78px;
   }
   .city-choice strong {
-    font-size: 13px;
+    font-size: 1rem;
   }
   .city-choice small {
-    font-size: 10px;
+    font-size: 1rem;
     margin-top: 4px;
   }
   .city-symbol {
@@ -1105,7 +1105,7 @@ dialog {
   }
   .example-introduction > p {
     max-width: none;
-    font-size: 13px;
+    font-size: 1rem;
   }
   .example-trip-facts {
     gap: 22px;
@@ -1121,7 +1121,7 @@ dialog {
     flex-wrap: nowrap;
   }
   .example-label {
-    font-size: 12px;
+    font-size: 1rem;
   }
   .example-destination h2 {
     font-size: 31px;
@@ -1131,10 +1131,10 @@ dialog {
     flex-direction: row;
   }
   .example-day-heading h3 {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .example-schedule li {
-    font-size: 12px;
+    font-size: 1rem;
     gap: 12px;
   }
   .home-approach {
@@ -1196,7 +1196,7 @@ dialog {
     gap: 7px 20px;
   }
   .plan-tabs a {
-    font-size: 11px;
+    font-size: 1rem;
   }
   .trip-facts {
     padding: 18px;
@@ -1259,7 +1259,7 @@ dialog {
   }
   .search-cell input,
   .search-cell select {
-    font-size: 14px;
+    font-size: 1rem;
   }
   .guest-header nav {
     gap: 4px 14px;
@@ -1290,7 +1290,7 @@ dialog {
     gap: 17px;
   }
   .example-trip-facts dd {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 
@@ -1332,7 +1332,7 @@ strong {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
+  font-size: 1rem;
   white-space: nowrap;
 }
 .primary-nav .nav-link.active {
@@ -1347,7 +1347,7 @@ strong {
   border-color: #344c38;
   color: #fff;
   min-height: 40px;
-  font-size: 12px;
+  font-size: 1rem;
   padding: 9px 18px;
 }
 .site-header .button.secondary.header-account-link {
@@ -1510,16 +1510,16 @@ strong {
   min-width: 0;
 }
 .continue-trip strong {
-  font-size: 14px;
+  font-size: 1rem;
 }
 .continue-trip p {
-  font-size: 12px;
+  font-size: 1rem;
   color: #5e685b;
   margin-top: 6px;
 }
 .continue-trip .button {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .history-tabs {
   display: flex;
@@ -1534,7 +1534,7 @@ strong {
   background: white;
   border-radius: 5px;
   color: #4d6143;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .history-tabs button[aria-pressed='true'] {
   background: #344c38;
@@ -1578,7 +1578,7 @@ strong {
   align-items: center;
   gap: 9px;
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: 1rem;
   color: #4a623f;
 }
 .saved-page .saved-trip h2 {
@@ -1588,14 +1588,14 @@ strong {
   font-weight: 600;
 }
 .saved-page .saved-trip-main > p {
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 1.6;
   color: #5e685b;
   margin: 0;
 }
 .trip-state {
   display: inline-block;
-  font-size: 10px;
+  font-size: 1rem;
   line-height: 1.3;
   padding: 4px 8px;
   border: 1px solid #ccdac2;
@@ -1623,7 +1623,7 @@ strong {
 }
 .trip-progress small {
   color: #5e685b;
-  font-size: 11px;
+  font-size: 1rem;
 }
 .saved-page .saved-trip-cost {
   min-width: 0;
@@ -1632,7 +1632,7 @@ strong {
 }
 .saved-page .saved-trip-cost > span {
   display: block;
-  font-size: 11px;
+  font-size: 1rem;
   color: #5e685b;
 }
 .saved-page .saved-trip-cost > strong {
@@ -1644,7 +1644,7 @@ strong {
 }
 .saved-page .saved-trip-cost > small {
   display: block;
-  font-size: 10px;
+  font-size: 1rem;
   color: #5e685b;
 }
 .saved-page .saved-actions {
@@ -1662,7 +1662,7 @@ strong {
   min-width: 0;
   min-height: 43px;
   white-space: normal;
-  font-size: 13px;
+  font-size: 1rem;
   padding: 10px 15px;
 }
 .saved-page .delete-trip {
@@ -1682,7 +1682,7 @@ strong {
 .saved-empty p {
   margin: 13px auto 23px;
   max-width: 470px;
-  font-size: 14px;
+  font-size: 1rem;
 }
 .account-profile {
   width: 100%;
@@ -1703,16 +1703,16 @@ strong {
   border-bottom: 1px solid #e0e5d9;
 }
 .account-profile dt {
-  font-size: 12px;
+  font-size: 1rem;
   color: #5e685b;
 }
 .account-profile dd {
   margin: 7px 0 0;
-  font-size: 15px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .account-profile > p {
-  font-size: 13px;
+  font-size: 1rem;
   color: #5e685b;
   margin-bottom: 24px;
 }
@@ -1725,7 +1725,7 @@ strong {
   scroll-margin-top: 20px;
 }
 .help-page > section p {
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.85;
   margin: 14px 0;
   max-width: 850px;
@@ -1810,11 +1810,11 @@ strong {
     gap: 4px 20px;
   }
   .primary-nav .nav-link {
-    font-size: 12px;
+    font-size: 1rem;
     min-height: 40px;
   }
   .site-header .button.header-account-link {
-    font-size: 12px;
+    font-size: 1rem;
     padding: 8px 14px;
     min-height: 38px;
   }
@@ -1918,14 +1918,14 @@ strong {
     gap: 4px 15px;
   }
   .primary-nav .nav-link {
-    font-size: 12px;
+    font-size: 1rem;
   }
   .history-tabs {
     gap: 6px;
   }
   .history-tabs button {
     padding: 8px 12px;
-    font-size: 11px;
+    font-size: 1rem;
   }
   .saved-page .saved-trip {
     padding: 18px;
@@ -1934,7 +1934,7 @@ strong {
 
 .home-how-link {
   color: #e1e8dc;
-  font-size: 11px;
+  font-size: 1rem;
   text-underline-offset: 4px;
 }
 .outline-return {

@@ -21,6 +21,8 @@ async function fill(page: Page) {
     await page.getByRole('checkbox', { name, exact: true }).check();
 }
 async function review(page: Page) {
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await expect(page.getByTestId('review-budget')).toBeVisible();
 }
@@ -105,6 +107,8 @@ test('calendar limits include both days and never silently change the chosen dat
   await expect(page.getByLabel('End date', { exact: true })).toHaveAttribute('max', '2028-03-28');
   await expect(page.getByTestId('outline-dates')).toContainText('3 days');
   await page.getByLabel('End date', { exact: true }).fill('2028-03-29');
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await expect(page.locator('#end_date-error')).toHaveText('Choose a trip of 30 days or fewer.');
   await expect(page.getByTestId('outline-dates')).toHaveText('Check your dates');
@@ -114,6 +118,8 @@ test('calendar limits include both days and never silently change the chosen dat
   await expect(page.locator('.review-details')).toContainText('30 days');
   await page.getByRole('link', { name: 'Edit travel dates', exact: true }).click();
   await page.getByLabel('Start date', { exact: true }).fill('2028-03-31');
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await expect(page.locator('#end_date-error')).toContainText('on or after');
   await expect(page.getByLabel('End date', { exact: true })).toHaveValue('2028-03-28');
@@ -121,6 +127,8 @@ test('calendar limits include both days and never silently change the chosen dat
 
 test('error links and blur validation are usable with the keyboard', async ({ page }) => {
   await start(page);
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await expect(page.getByRole('alert')).toBeFocused();
   await expect(page.locator('.error-links a')).toHaveCount(5);

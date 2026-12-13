@@ -94,7 +94,7 @@ export default function App() {
             path="/plan"
             element={
               <SessionGate>
-                <PlannerEntry goal="details" />
+                <TripDetails />
               </SessionGate>
             }
           />

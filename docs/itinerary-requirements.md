@@ -62,7 +62,7 @@ The requested intake prompt is: "Before generating the itinerary, ask me 5 clari
 
 ## Related decisions to retain
 
-- Simplify Home into one coherent planning form; avoid entering information only to repeat it on another page. Remove the fixed "1 traveler" / "one traveler" display. This does not by itself authorize claiming working group-price calculations.
+- The latest UI instruction uses Home for discovery and one complete form on the planning page; all entry links lead there. Avoid entering information only to repeat it on another page. Remove the fixed "1 traveler" / "one traveler" display. This does not by itself authorize claiming working group-price calculations.
 - Python is permitted for the AI/backend work. Proposed direction: Python planning service alongside the existing PHP/MySQL account and persistence backend. The original documents specify React, PHP, SQL/MySQL, OpenAI and Google Maps; integrations remain proposals until implemented and tested.
 - Current information, account preference memory and model-weight training are different mechanisms. Retrieve fresh information for generation. Store personal feedback within account boundaries. Do not describe saved answers, retrieval, or a static catalog as a model that retrains itself.
 - Whether the academic requirement includes training a model ourselves is still unresolved. Do not assume there is already a trained local model or silently replace that requirement with an API call. Choose any training dataset, feedback-learning method and evaluation plan explicitly before claiming continuous learning.
@@ -70,7 +70,7 @@ The requested intake prompt is: "Before generating the itinerary, ask me 5 clari
 
 ## Current implementation boundary
 
-As updated on 13 December 2026: PHP/MySQL accounts and private trip persistence exist. Home and direct planning entry share one complete form. The primary build now calls a private Python/FastAPI catalog-preview scheduler through PHP; optional legacy review/preferences routes still support the frontend preview. Source data remains the bundled 61-place catalog, and optional walking checks occur after construction. These provide useful existing pieces but **do not complete the required backend pipeline above**. Live place/hours retrieval, LLM generation and a model-training pipeline are not connected. See [planning design and demo](itinerary-planning.md) for existing behavior.
+As updated on 13 December 2026: PHP/MySQL accounts and private trip persistence exist. Home leads to one complete planning page; it no longer embeds a duplicate form. The primary build now calls a private Python/FastAPI catalog-preview scheduler through PHP; optional legacy review/preferences routes still support the frontend preview. Source data remains the bundled 61-place catalog, and optional walking checks occur after construction. These provide useful existing pieces but **do not complete the required backend pipeline above**. Live place/hours retrieval, LLM generation and a model-training pipeline are not connected. See [planning design and demo](itinerary-planning.md) for existing behavior.
 
 ## Source
 

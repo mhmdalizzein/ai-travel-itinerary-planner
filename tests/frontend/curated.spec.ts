@@ -77,6 +77,8 @@ test('long trips leave extra days open and a fully excluded catalog returns an e
 async function suggested(page: import('@playwright/test').Page) {
   await page.goto('/trips/new');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('link', { name: 'Build a suggested itinerary', exact: true }).click();
   await expect(page.locator('fieldset')).toHaveCount(5);
@@ -158,6 +160,8 @@ for (const width of [375, 1440])
     ).toEqual([]);
     await page.goto('/trips/new');
     await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+    if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+      await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
     await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
     await page.getByRole('link', { name: 'Build a suggested itinerary', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

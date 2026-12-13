@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-test('Home builds through the PHP and Python backend without review or preference-page redirects', async ({
+test('The planning form builds through the PHP and Python backend without review or preference-page redirects', async ({
   page,
 }) => {
   const paths: string[] = [];
   page.on('framenavigated', (frame) => {
     if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
   });
-  await page.goto('/');
+  await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
   await page.getByRole('radio', { name: /See a little more/ }).check();
@@ -25,8 +25,10 @@ test('Home builds through the PHP and Python backend without review or preferenc
   expect(await page.locator('main').innerText()).not.toMatch(/one traveler|1 traveler/i);
 });
 
-test('all five answers survive sign-in and registration from Home', async ({ page }) => {
-  await page.goto('/');
+test('all five answers survive sign-in and registration from the planning page', async ({
+  page,
+}) => {
+  await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
   await page.getByLabel('Walking preference').selectOption('short');
@@ -54,7 +56,7 @@ test('backend failure retains inputs and does not replace the current trip', asy
   await expect(
     page.getByRole('heading', { name: 'Three days in Rome', exact: true }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
+  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.route('**/api/planning/preview', (route) =>
     route.fulfill({
@@ -77,7 +79,7 @@ test('backend failure retains inputs and does not replace the current trip', asy
 for (const width of [375, 1440])
   test(`unified form fits and has accessible controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 950 });
-    await page.goto('/');
+    await page.goto('/plan');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -92,7 +94,7 @@ for (const width of [375, 1440])
 test('the Python-built itinerary survives registration, database save and reopening', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByLabel('Earliest activity').selectOption('10:30');
   await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();

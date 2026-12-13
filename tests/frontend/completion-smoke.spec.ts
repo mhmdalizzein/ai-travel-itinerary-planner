@@ -11,6 +11,8 @@ test('a custom itinerary can be created, saved unfinished and resumed after refr
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByLabel('Total trip budget').fill('300');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await page.getByRole('button', { name: 'Create itinerary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Paris trip', exact: true })).toBeVisible();

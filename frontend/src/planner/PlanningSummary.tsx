@@ -45,8 +45,8 @@ export function PlanningSummary() {
   return (
     <section className="planning-summary" aria-label="How this itinerary was planned">
       <div>
-        <span className="section-kicker">BUILT AROUND YOUR ANSWERS</span>
-        <h2>Up to {info.preferences.pace} main stops. One area. Time to breathe.</h2>
+        <span className="section-kicker">Your travel style</span>
+        <h2>Up to {info.preferences.pace} main stops per day, with a break.</h2>
         <p>
           Starts at {info.preferences.start}.{' '}
           {info.preferences.walking === 'short'

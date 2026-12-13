@@ -18,7 +18,7 @@
   border-bottom: 1px solid #e2e6db;
 }
 .example-heading > span {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5d6857;
   white-space: nowrap;
 }
@@ -26,7 +26,7 @@
   padding: 20px 0 24px;
 }
 .example-destination p {
-  font-size: 12px;
+  font-size: 1rem;
   color: #5d6857;
   margin-bottom: 4px;
 }
@@ -49,11 +49,11 @@
   background: #f2f3eb;
   color: #4c5d43;
   border-radius: 3px 3px 0 0;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .example-days button span {
   display: block;
-  font-size: 10px;
+  font-size: 1rem;
   margin-top: 3px;
 }
 .example-days button[aria-pressed='true'] {
@@ -69,13 +69,13 @@
   padding: 20px 0 17px;
 }
 .example-day-heading h3 {
-  font-family: Georgia, serif;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 20px;
   letter-spacing: -0.025em;
 }
 .example-day-heading > span {
   color: #5d6857;
-  font-size: 11px;
+  font-size: 1rem;
   white-space: nowrap;
 }
 .example-schedule ol {
@@ -88,11 +88,11 @@
   align-items: center;
   gap: 15px;
   padding: 7px 0;
-  font-size: 13px;
+  font-size: 1rem;
 }
 .example-schedule time {
   flex: 0 0 34px;
-  font-size: 12px;
+  font-size: 1rem;
   color: #5d6857;
   font-variant-numeric: tabular-nums;
 }
@@ -112,17 +112,17 @@
   padding-top: 17px;
 }
 .example-budget > div > span {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5d6857;
   display: block;
 }
 .example-budget strong {
   font-weight: 400;
   font-size: 22px;
-  font-family: Georgia, serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 .example-budget p {
-  font-size: 11px;
+  font-size: 1rem;
   color: #5d6857;
   padding-bottom: 4px;
 }
@@ -148,7 +148,7 @@
 }
 .example-caption {
   margin-top: 13px;
-  font-size: 10px;
+  font-size: 1rem;
   color: #5d6857;
   line-height: 1.7;
 }
@@ -167,7 +167,7 @@
 }
 .home-approach-heading > p:last-child {
   color: #626b5f;
-  font-size: 13px;
+  font-size: 1rem;
 }
 .home-approach ol {
   display: grid;
@@ -178,17 +178,17 @@
   padding: 0;
 }
 .step-number {
-  font-family: Georgia, serif;
+  font-family: Arial, Helvetica, sans-serif;
   font-size: 18px;
   font-style: italic;
   color: #64725b;
 }
 .home-approach h3 {
-  font-size: 15px;
+  font-size: 1rem;
   margin: 12px 0 8px;
 }
 .home-approach li p {
-  font-size: 13px;
+  font-size: 1rem;
   color: #626b5f;
   max-width: 275px;
   line-height: 1.85;

@@ -12,7 +12,7 @@ npm run dev
 
 Python 3.11+ is required. Setup creates an isolated `.venv` and installs pinned dependencies from `ai_service/requirements.txt`. Normal development startup performs no package downloads. Open the printed frontend URL, normally http://127.0.0.1:5180/.
 
-On Home, fill destination/dates/budget and the five personalization answers, or use the Rome example to prefill the form. Choose **Build itinerary**. The result opens directly; the separate outline review and preferences routes remain optional compatibility paths. Fixed traveler-count labels have been removed. Building never silently saves a trip; sign in and Save trip when ready.
+Open Plan a trip from Home or the navigation, then fill destination/dates/budget and the five personalization answers, or use the Rome example to prefill the form. Choose **Build itinerary**. The result opens directly; the separate outline review and preferences routes remain optional compatibility paths. Fixed traveler-count labels have been removed. Building never silently saves a trip; sign in and Save trip when ready.
 
 ## Actual request path
 

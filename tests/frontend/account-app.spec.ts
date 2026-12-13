@@ -67,6 +67,7 @@ test('homepage search survives registration and creates a private saved draft', 
   page,
 }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
   await page.getByLabel('Destination city').selectOption('1');
   await page.getByLabel('Start date', { exact: true }).fill('2027-02-02');
   await page.getByLabel('End date', { exact: true }).fill('2027-02-05');
@@ -81,6 +82,8 @@ test('homepage search survives registration and creates a private saved draft', 
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-02-02');
   await page.getByLabel('Total trip budget').fill('300');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('button', { name: 'Create itinerary', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Beirut trip', exact: true })).toBeVisible();
@@ -267,6 +270,8 @@ for (const width of [375, 1440]) {
     await page.getByLabel('Destination city').waitFor();
     await check('Trip details');
     await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+    if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+      await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
     await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
     await check('Trip review');
     await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();

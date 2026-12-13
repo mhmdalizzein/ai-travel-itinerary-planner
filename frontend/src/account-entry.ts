@@ -2,7 +2,7 @@ import { tripSearchFromState } from './trip-search';
 
 const destinations = {
   workspace: '/my-trips',
-  planner: '/#trip-search',
+  planner: '/plan',
   details: '/trips/new',
   example: '/start?goal=example',
   trips: '/my-trips',
@@ -36,7 +36,7 @@ export function accountLink(
           ? 'review'
           : location.pathname === '/trips/new'
             ? 'details'
-            : location.pathname === '/' && keepPlanner
+            : location.pathname === '/plan' || (location.pathname === '/' && keepPlanner)
               ? 'planner'
               : null;
     return { to: next ? `${path}?next=${next}` : path };

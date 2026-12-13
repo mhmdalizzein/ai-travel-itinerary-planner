@@ -8,7 +8,7 @@ async function search(page: Page, destination = '5') {
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
 }
 
-test('homepage search survives account choices and reaches the signed-in trip form', async ({
+test('planning details survive account choices and reaches the signed-in trip form', async ({
   page,
 }) => {
   const registered = await account(page);
@@ -16,7 +16,7 @@ test('homepage search survives account choices and reaches the signed-in trip fo
     headers: { 'X-CSRF-Token': registered.csrf_token },
     data: {},
   });
-  await page.goto('/');
+  await page.goto('/plan');
   await search(page);
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
   await page
@@ -39,11 +39,11 @@ test('homepage search survives account choices and reaches the signed-in trip fo
   await expect(page.getByLabel('Destination city')).toHaveValue('5');
 });
 
-test('the shared Home form keeps budget and interests when the destination changes', async ({
+test('the single planning form keeps budget and interests when the destination changes', async ({
   page,
 }) => {
   await account(page);
-  await page.goto('/');
+  await page.goto('/plan');
   await page.getByLabel('Destination city').selectOption('2');
   await page.getByLabel('Total trip budget').fill('450');
   await page.getByRole('checkbox', { name: 'History', exact: true }).check();
@@ -57,14 +57,14 @@ test('the unified form validates dates and region cards choose a supported city'
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Please check the highlighted fields.');
-  await expect(page.getByRole('alert')).toBeFocused();
   await page.getByRole('button', { name: 'Europe', exact: true }).click();
   await expect(page.locator('.city-choice')).toHaveCount(4);
   await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('6');
-  await expect(page.getByLabel('Destination city')).toBeFocused();
+  await expect(page).toHaveURL(/\/plan$/);
+  await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Please check the highlighted fields.');
+  await expect(page.getByRole('alert')).toBeFocused();
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-05-12');
   await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();

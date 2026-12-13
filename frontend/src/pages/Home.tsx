@@ -1,8 +1,5 @@
-import { SessionGate } from '../components/Layout';
-import { TripDetails } from './TripDetails';
-import { useTripDraft } from '../trip-draft';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
 import { Arrow } from '../components/Arrow';
@@ -95,22 +92,18 @@ const cityOrder = [6, 5, 3, 7, 1, 2, 4];
 
 export function Home() {
   const { user } = useAuth();
-  const { input, update } = useTripDraft();
   const { plan, saved } = usePlanner();
 
+  const navigate = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash === '#trip-search') navigate('/plan', { replace: true });
+  }, [hash, navigate]);
   const [region, setRegion] = useState('All cities');
   const matchingCities = cityOrder
     .map((id) => catalog.destinations.find((city) => city.destination_id === id)!)
     .filter((city) => region === 'All cities' || cityRegions[city.country_code] === region);
 
-  function chooseCity(id: number) {
-    update({ destination_id: String(id) });
-    document.getElementById('destination_id')?.focus({ preventScroll: true });
-    document.getElementById('trip-search')?.scrollIntoView({
-      block: 'start',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
-  }
   return (
     <>
       <section className="travel-search-hero photo-hero" aria-labelledby="search-title">
@@ -130,9 +123,9 @@ export function Home() {
           <h1 id="search-title">Plan your next trip.</h1>
           <p>Real places, thoughtful days, and time to slow down. Where are you heading?</p>
         </div>
-        <a href="#trip-search" className="button hero-plan-link">
+        <Link to="/plan" className="button hero-plan-link">
           Start planning <Arrow />
-        </a>
+        </Link>
 
         <div className="search-assurances">
           <a
@@ -158,11 +151,11 @@ export function Home() {
             <TravelIcon name="saved" /> Private account history
           </span>
           <span>
-            <TravelIcon name="map" /> Optional map of your stops
+            <TravelIcon name="map" /> Maps and walking directions
           </span>
         </div>
       </section>
-      {user ? (
+      {user || plan ? (
         <div className="home-continue">
           <div>
             <strong>Your plans are right here.</strong>
@@ -182,7 +175,7 @@ export function Home() {
         <div className="travel-section-heading">
           <div>
             <h2 id="cities-title">Where would you like to go?</h2>
-            <p>Choose a city to start planning.</p>
+            <p>Pick a destination, then set your dates and travel style on the planning page.</p>
           </div>
           <span>{catalog.destinations.length} destinations</span>
         </div>
@@ -200,12 +193,11 @@ export function Home() {
         </div>
         <div className="city-choice-grid">
           {matchingCities.map((city) => (
-            <button
+            <Link
               className="city-choice"
-              type="button"
               key={city.destination_id}
-              aria-pressed={input.destination_id === String(city.destination_id)}
-              onClick={() => chooseCity(city.destination_id)}
+              to={`/plan?destination=${city.destination_id}`}
+              aria-label={`Plan a trip to ${city.city_name}, ${destinationMedia[city.destination_id].country}`}
             >
               <img
                 className="destination-photograph"
@@ -227,13 +219,10 @@ export function Home() {
               <span className="city-choice-arrow" aria-hidden="true">
                 →
               </span>
-            </button>
+            </Link>
           ))}
         </div>
       </section>
-      <SessionGate>
-        <TripDetails embedded />
-      </SessionGate>
       <section className="home-trip-example" aria-labelledby="example-title">
         <div className="example-introduction">
           <span className="example-section-label">TAKE A LOOK BEFORE YOU PLAN</span>
@@ -278,7 +267,7 @@ export function Home() {
             <span className="step-number">01</span>
             <h3>Choose your trip</h3>
             <p>
-              Pick a destination and dates. Five short questions help shape a plan around your
+              Open Plan a trip. Choose your destination and dates, then shape the days around your
               interests, pace, and things you want to skip.
             </p>
           </li>

@@ -16,10 +16,10 @@ body {
   padding-bottom: 16px;
 }
 .site-header .primary-nav .nav-link {
-  font-size: 14px;
+  font-size: 1rem;
 }
 .site-header .brand-caption {
-  font-size: 10px;
+  font-size: 1rem;
 }
 .photo-hero {
   position: relative;
@@ -55,7 +55,7 @@ body {
 }
 .hero-eyebrow {
   display: block;
-  font-size: 10px;
+  font-size: 1rem;
   letter-spacing: 0.13em;
   font-weight: 600;
   margin-bottom: 17px;
@@ -75,7 +75,7 @@ body {
   margin-bottom: 17px;
 }
 .photo-hero .search-intro p {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.65;
   max-width: 460px;
   color: #f1f3eb;
@@ -100,7 +100,7 @@ body {
 }
 .photo-hero .search-assurances span,
 .photo-hero .home-how-link {
-  font-size: 11px;
+  font-size: 1rem;
   color: #f2f4eb;
 }
 .travel-section-heading h2 {
@@ -109,7 +109,7 @@ body {
   line-height: 1.2;
 }
 .travel-section-heading p {
-  font-size: 14px;
+  font-size: 1rem;
 }
 .city-discovery {
   padding-top: 43px;
@@ -120,7 +120,7 @@ body {
 }
 .city-regions button {
   border: 1px solid #d8dfd1;
-  font-size: 12px;
+  font-size: 1rem;
   min-height: 37px;
   padding: 8px 17px;
   border-radius: 30px;
@@ -174,7 +174,7 @@ body {
   gap: 5px;
 }
 .city-card-copy small {
-  font-size: 11px;
+  font-size: 1rem;
   color: #626c5c;
 }
 .city-card-copy strong {
@@ -183,7 +183,7 @@ body {
   color: #23372a;
 }
 .city-card-copy .city-description {
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 1.6;
   color: #586551;
   margin-top: 5px;
@@ -206,7 +206,7 @@ body {
   max-width: 420px;
 }
 .example-introduction > p {
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.8;
   max-width: 420px;
 }
@@ -215,7 +215,7 @@ body {
   padding-bottom: 34px;
 }
 .home-approach li p {
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.8;
   max-width: 300px;
 }
@@ -245,7 +245,7 @@ body {
   left: 28px;
   z-index: 1;
   color: white;
-  font-size: 13px;
+  font-size: 1rem;
 }
 .trip-cover + .planner-heading {
   margin-top: 0;
@@ -260,7 +260,7 @@ body {
   margin-bottom: 20px;
 }
 .section-kicker {
-  font-size: 10px;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: #5c6c51;
@@ -281,7 +281,7 @@ body {
   margin-bottom: 13px;
 }
 .preferences-intro p {
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.7;
   color: #5d6959;
 }
@@ -312,12 +312,12 @@ body {
   max-width: 100%;
 }
 .preferences-form legend > span {
-  font-size: 11px;
+  font-size: 1rem;
   color: #6d7b60;
   margin-right: 12px;
 }
 .preferences-form fieldset p {
-  font-size: 12px;
+  font-size: 1rem;
   color: #62705a;
   line-height: 1.7;
   margin: 8px 0 15px;
@@ -341,7 +341,7 @@ body {
   border: 1px solid #dbe2d3;
   border-radius: 5px;
   padding: 10px 13px;
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 400;
   cursor: pointer;
 }
@@ -382,11 +382,11 @@ body {
   accent-color: #344c38;
 }
 .choice-pair strong {
-  font-size: 13px;
+  font-size: 1rem;
 }
 .choice-pair span {
   grid-column: 2;
-  font-size: 11px;
+  font-size: 1rem;
   line-height: 1.7;
   color: #586551;
   font-weight: 400;
@@ -413,12 +413,12 @@ body {
   margin-bottom: 8px;
 }
 .preferences-summary h3 {
-  font-size: 15px;
+  font-size: 1rem;
   margin: 20px 0 13px;
 }
 .preferences-summary p,
 .preferences-summary li {
-  font-size: 13px;
+  font-size: 1rem;
   color: #596752;
   line-height: 1.8;
 }
@@ -431,7 +431,7 @@ body {
   margin: 22px 0;
 }
 .preferences-summary .field-hint {
-  font-size: 11px;
+  font-size: 1rem;
   margin-top: 18px;
 }
 .suggested-plan-action {
@@ -446,7 +446,7 @@ body {
   margin-bottom: 10px;
 }
 .suggested-plan-action p {
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.7;
   color: #54624d;
   margin-bottom: 16px;
@@ -467,7 +467,7 @@ body {
   margin: 0 0 10px;
 }
 .planning-summary p {
-  font-size: 13px;
+  font-size: 1rem;
   line-height: 1.8;
   color: #4b5c43;
 }
@@ -477,7 +477,7 @@ body {
   padding-top: 15px;
 }
 .planning-summary summary {
-  font-size: 13px;
+  font-size: 1rem;
   cursor: pointer;
 }
 .planning-summary details ul {
@@ -486,7 +486,7 @@ body {
   gap: 9px 20px;
   padding-left: 18px;
   margin: 15px 0;
-  font-size: 12px;
+  font-size: 1rem;
 }
 .plan-evidence {
   display: flex;
@@ -495,7 +495,7 @@ body {
   margin-top: 13px;
 }
 .plan-evidence span {
-  font-size: 10px;
+  font-size: 1rem;
   padding: 5px 8px;
   border: 1px solid #cad7bd;
   border-radius: 4px;
@@ -509,14 +509,14 @@ body {
   align-items: flex-start;
 }
 .route-check small {
-  font-size: 10px;
+  font-size: 1rem;
   line-height: 1.8;
   color: #596e4d;
 }
 .venue-source {
   display: inline-block;
   margin: 8px 0;
-  font-size: 12px;
+  font-size: 1rem;
 }
 @media (max-width: 1000px) {
   .city-choice-grid {
@@ -619,14 +619,14 @@ body {
     padding: 32px 18px 23px;
   }
   .hero-eyebrow {
-    font-size: 8px;
+    font-size: 1rem;
     letter-spacing: 0.09em;
   }
   .photo-hero .search-intro h1 {
     font-size: 37px;
   }
   .photo-hero .search-intro p {
-    font-size: 14px;
+    font-size: 1rem;
     max-width: 290px;
   }
   .photo-hero .trip-search-box {
@@ -636,14 +636,14 @@ body {
     gap: 12px 16px;
   }
   .photo-hero .search-assurances span {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .travel-section-heading h2 {
     font-size: 25px;
   }
   .city-regions button {
     padding: 7px 13px;
-    font-size: 11px;
+    font-size: 1rem;
   }
   .destination-photograph {
     height: 145px;
@@ -659,7 +659,7 @@ body {
     font-size: 18px;
   }
   .city-card-copy small {
-    font-size: 10px;
+    font-size: 1rem;
   }
   .city-description {
     display: none !important;
@@ -745,13 +745,13 @@ body {
   margin-bottom: 17px;
 }
 .inline-preferences legend > span {
-  font-size: 12px;
+  font-size: 1rem;
   color: #65745a;
   margin-right: 12px;
 }
 .inline-preferences p {
   color: #596755;
-  font-size: 13px;
+  font-size: 1rem;
   margin-top: 10px;
 }
 .inline-preferences .choice-pair label {

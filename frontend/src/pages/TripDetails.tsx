@@ -17,7 +17,7 @@ import { tripSearchFromState } from '../trip-search';
 import { parseDate, normalizeBudget } from '../trips';
 import { cityLabel, dayCount, validateTrip, type Catalog, type TripInput } from '../trips';
 
-export function TripDetails({ embedded = false }: { embedded?: boolean }) {
+export function TripDetails() {
   const { plan, setPlan, hasChanges } = usePlanner();
   const [pendingPlan, setPendingPlan] = useState<ReviewedTrip | null>(null);
   const { user, refresh, post } = useAuth();
@@ -44,17 +44,20 @@ export function TripDetails({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const location = useLocation();
-  useEffect(() => {
-    if (!embedded || location.hash !== '#trip-search') return;
-    const frame = requestAnimationFrame(() =>
-      document.getElementById('trip-search')?.scrollIntoView({ block: 'start' }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [embedded, location.hash]);
   const [pendingSearch, setPendingSearch] = useState(() => tripSearchFromState(location.state));
   const [confirmSearch, setConfirmSearch] = useState(false);
   const searchHandled = useRef(false);
   const edit = query.get('edit');
+  const destinationChoice = query.get('destination');
+  useEffect(() => {
+    if (!destinationChoice || !catalog) return;
+    if (catalog.destinations.some((city) => String(city.destination_id) === destinationChoice)) {
+      update({ destination_id: destinationChoice });
+    }
+    const remaining = new URLSearchParams(location.search);
+    remaining.delete('destination');
+    navigate(`${location.pathname}${remaining.size ? `?${remaining}` : ''}`, { replace: true });
+  }, [destinationChoice, catalog, update, navigate, location.pathname, location.search]);
   const draftRef = useRef({ input, update });
   draftRef.current = { input, update };
   useEffect(() => {
@@ -343,8 +346,8 @@ export function TripDetails({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <section
-      id={embedded ? 'trip-search' : undefined}
-      className={`trip-page trip-creation-page ${embedded ? 'embedded-planner' : ''}`}
+      id="trip-search"
+      className="trip-page trip-creation-page"
       aria-label="Plan your itinerary"
     >
       <ConfirmDialog
@@ -380,22 +383,28 @@ export function TripDetails({ embedded = false }: { embedded?: boolean }) {
         </p>
       </ConfirmDialog>
 
-      <div className="trip-page-top" hidden={embedded}>
+      <div className="trip-page-top">
         <Link to={user ? '/my-trips' : '/'} className="back-link">
           {user ? '← My trips' : '← Home'}
         </Link>
         <span className="field-hint">Plan at your pace</span>
       </div>
       <div className="trip-heading">
-        {embedded ? <h2>Build your itinerary</h2> : <h1>Where are you heading?</h1>}
-        <p>Your trip details and five travel-style answers, together in one place.</p>
+        <h1>Plan your trip</h1>
+        <p>Choose where and when, tell us what you enjoy, then build your day-by-day itinerary.</p>
       </div>
       <div className="trip-scope">
         <span>One city</span>
 
         <span>{catalog ? `1–${catalog.rules.max_days} days` : 'Your dates, your pace'}</span>
-        <p>All fields are required.</p>
+        <p>Choose a city, dates, budget and interests. Exclusions are optional.</p>
       </div>
+      <nav className="planning-waypoints" aria-label="Planning sections">
+        <a href="#place-title">1. Destination & dates</a>
+        <a href="#budget-title">2. Budget</a>
+        <a href="#interests-title">3. Your travel style</a>
+        <a href="#build-trip">4. Build itinerary</a>
+      </nav>
       <div className="trip-layout">
         <div className="trip-form-panel">
           {loadError ? (
@@ -640,7 +649,7 @@ export function TripDetails({ embedded = false }: { embedded?: boolean }) {
                   </fieldset>
                 </section>
                 <PlanningChoices prefs={preferences} setPrefs={setPreferences} />
-                <div className="trip-form-actions">
+                <div className="trip-form-actions" id="build-trip">
                   <button className="button" type="submit" value="build">
                     {busy ? 'Building itinerary…' : 'Build itinerary'} <Arrow />
                   </button>
@@ -651,11 +660,16 @@ export function TripDetails({ embedded = false }: { embedded?: boolean }) {
                     Catalog preview covers up to three suggested days per city. Extra dates stay
                     open for your own plans. Check current opening hours and prices before visiting.
                   </p>
-                  <button className="button secondary" type="submit" value="review">
-                    {busy ? 'Checking your details…' : 'Review trip details'}
-                    <Arrow />
-                  </button>
-                  <p>You can edit every stop after building. Reviewing the outline is optional.</p>
+                  <p>
+                    You’ll see the complete itinerary next. You can change any stop before saving.
+                  </p>
+                  <details className="manual-planning-option">
+                    <summary>Prefer to arrange your own days?</summary>
+                    <p>Review the outline and start with empty days instead of suggested stops.</p>
+                    <button className="button secondary" type="submit" value="review">
+                      Review trip details
+                    </button>
+                  </details>
                   <button
                     ref={clearButton}
                     className="text-button clear-details"

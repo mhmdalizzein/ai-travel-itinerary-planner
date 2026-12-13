@@ -31,6 +31,23 @@ export function Itinerary() {
     missing = unplannedDays(plan);
   return (
     <PlanLayout section="overview">
+      <section className="itinerary-guide" aria-labelledby="itinerary-guide-title">
+        <div>
+          <span className="section-kicker">Your next step</span>
+          <h2 id="itinerary-guide-title">
+            {missing === plan.days.length
+              ? 'Add your first stop'
+              : `Explore ${plan.details.destination.city_name}, day by day`}
+          </h2>
+          <p>
+            Choose a day to see its schedule and map. Follow the walking route, edit any stop, then
+            save your trip.
+          </p>
+        </div>
+        <Link className="button" to="/itinerary/day/1">
+          {missing === plan.days.length ? 'Plan day 1' : 'View day 1'} →
+        </Link>
+      </section>
       <div className="overview-toolbar">
         <h2>Trip overview</h2>
         <div className="small-actions">
@@ -104,7 +121,6 @@ export function Itinerary() {
           </div>
         </form>
       ) : null}
-      <PlanningSummary />
       <div className="trip-facts">
         <div>
           <span>Duration</span>
@@ -168,12 +184,13 @@ export function Itinerary() {
                       : `${money(cost.known, currency)}${cost.unknown ? ' + unknown' : ''}`
                     : 'Add your first stop'}
                 </strong>
-                <span aria-hidden="true">→</span>
+                <span className="day-card-action">View day {index + 1} & route →</span>
               </div>
             </Link>
           );
         })}
       </div>
+      <PlanningSummary />
       <div className="overview-bottom">
         <section>
           <h3>Interests</h3>

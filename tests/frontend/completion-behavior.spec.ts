@@ -102,7 +102,7 @@ test('Back and Escape protect unapplied form changes and restore focus', async (
   await expect(page.getByText('Over budget', { exact: true })).toBeVisible();
 });
 
-test('map tiles load only on request, markers select stops, and failure has a retry', async ({
+test('the daily map loads with numbered stops, hides on request, and retries failed tiles', async ({
   page,
 }) => {
   let requests = 0,
@@ -119,9 +119,8 @@ test('map tiles load only on request, markers select stops, and failure has a re
     });
   });
   await example(page);
-  await page.locator('.day-card').first().click();
   expect(requests).toBe(0);
-  await page.getByRole('button', { name: 'Show map', exact: true }).click();
+  await page.locator('.day-card').first().click();
   await expect(page.locator('.leaflet-tile-loaded').first()).toBeVisible();
   expect(requests).toBeGreaterThan(0);
   await expect(page.locator('.trip-marker')).toHaveCount(4);
@@ -134,7 +133,6 @@ test('map tiles load only on request, markers select stops, and failure has a re
   await page.getByRole('button', { name: 'Hide map', exact: true }).click();
   fail = true;
   await page.reload();
-  await page.getByRole('button', { name: 'Show map', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The map couldn’t load.' })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Retry map', exact: true }).click();
@@ -279,6 +277,8 @@ for (const width of [375, 1440]) {
     await mainNav(page).getByRole('link', { name: 'Plan a trip', exact: true }).click();
     await check('trip-details');
     await page.getByRole('button', { name: 'Use the Rome example' }).click();
+    if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+      await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
     await page.getByRole('button', { name: 'Review trip details' }).click();
     await check('trip-review');
     await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
@@ -327,6 +327,8 @@ test('a thirty-day yen itinerary keeps its budget linked to the reviewed outline
   await page.getByLabel('Total trip budget').fill('30000');
   await page.getByLabel('Currency', { exact: true }).selectOption('JPY');
   await page.getByRole('checkbox', { name: 'Food', exact: true }).check();
+  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
+    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
   await page.getByRole('button', { name: 'Review trip details' }).click();
   await page.getByRole('button', { name: 'Create itinerary', exact: true }).click();
   await expect(page.locator('.day-card')).toHaveCount(30);

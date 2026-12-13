@@ -5,12 +5,12 @@ For the required target behavior, read [the confirmed itinerary requirements](it
 ## Demonstrate the new flow
 
 1. Start with `npm run dev` and open the printed URL, normally http://127.0.0.1:5180.
-2. Show the destination photographs, region filters and the complete Home form.
-3. Choose Rome and three dates, then add a total budget and interests.
+2. Show destination photographs, region filters and Start planning. Home contains no duplicate planning form.
+3. Choose a destination card or Start planning to open the single planning page. Choose three dates, then add a total budget and interests.
 4. Answer the remaining travel-style questions on the same form: two or three main activities, earliest start, walking preference and things to avoid.
-5. Choose **Build itinerary** to call the PHP/Python catalog-preview backend directly. Show one neighborhood per day, source-linked places and a lunch/free-time break.
+5. Choose **Build itinerary** to call the PHP/Python catalog-preview backend directly. Show the prominent destination/dates and View day 1 action, then one neighborhood per day, source-linked places and a lunch/free-time break.
 6. Open **Places and sources**. Use **Check walking routes** to replace rough walking times with pedestrian-route estimates. The service is external and optional.
-7. Open a day, edit a stop and review costs. Unknown admission and meal prices remain visibly unknown. Check current hours directly with the venue.
+7. Open a day. On mobile/tablet choose Schedule or Map & directions; on desktop the schedule and map appear together. Open the pinned-stop walking route or an individual place in Google Maps, then edit a stop and review costs. Unknown admission and meal prices remain visibly unknown. Check current hours directly with the venue.
 8. Sign in to save. Open My trips and reopen the itinerary; its preferences and route status remain attached to the saved trip.
 
 ## What runs today
@@ -19,7 +19,7 @@ The UI uses React, TypeScript, React Router and plain CSS. PHP serves the public
 
 `database/curated-places.json` is the canonical shared catalog. It contains 61 places in Rome, Paris, London, Tokyo, Istanbul, Beirut and New York. Each record has a Wikidata ID, name, coordinates, neighborhood, source URL and source-check date. Durations and avoidance tags are editorial. Opening hours are explicitly null rather than fabricated.
 
-The browser requests the selected city's catalog from `GET /api/places?destination_id=6`. The bundled copy keeps planning usable if that request fails. Incoming catalog payloads are validated before use. No paid API key is needed for this version.
+The browser requests the selected city's catalog from `GET /api/places?destination_id=6`. The bundled copy keeps planning usable if that request fails. Incoming catalog payloads are validated before use. No paid API key is needed for the catalog preview or Google Maps URL links. Google Maps API data and embedded Google maps are not enabled.
 
 The scheduler filters excluded places, ranks neighborhoods by interests, chooses at most two or three main stops in each neighborhood, and orders them by proximity. It caps pairwise distance for shorter-walk preferences, starts no earlier than requested, includes a break and buffers, and stops by 18:30. A zero budget selects free public areas. Extra days and unavailable matches stay open rather than receiving invented filler.
 
@@ -29,7 +29,7 @@ Saving validates preferences and the itinerary on the PHP server, then writes th
 
 ## Adding an LLM later
 
-No model is connected or represented as active today. Provider credentials belong in server environment variables, never frontend code or Git. The next integration should retain the current source and schedule checks:
+No model is connected or represented as active today. Tested provider adapters and validation contracts exist separately; see [the live-provider boundary](live-provider-boundary.md). Provider credentials belong in server environment variables, never frontend code or Git. The next integration should retain the current source and schedule checks:
 
 1. Fetch candidate records from the curated catalog or a configured Places provider. Preserve provider ID, coordinates, source, opening-hour timezone and fetched timestamp. Treat missing hours and prices as unknown.
 2. Filter the five user answers and negative constraints. Cluster candidates by neighborhood/proximity and allocate days; do not ask the model to invent new attractions.
