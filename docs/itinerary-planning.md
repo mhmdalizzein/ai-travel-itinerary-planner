@@ -1,5 +1,7 @@
 # Suggested itinerary design
 
+For the required target behavior, read [the confirmed itinerary requirements](itinerary-requirements.md). The descriptions below document the current implementation and earlier demo; they do not override that target.
+
 ## Demonstrate the new flow
 
 1. Start with `npm run dev` and open the printed URL, normally http://127.0.0.1:5180.

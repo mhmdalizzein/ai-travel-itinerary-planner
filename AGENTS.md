@@ -1,0 +1,9 @@
+# Project working instructions
+
+Before changing itinerary generation, planning forms, place retrieval, routing, personalization or training, read [the required itinerary behavior](docs/itinerary-requirements.md). It records the project owner's confirmed requirements and acceptance examples.
+
+The required order is: collect/reuse five clarifying answers -> retrieve source-backed places -> filter exclusions -> cluster geographically -> check travel legs -> let the LLM assemble using only supplied places -> validate on the server. Prompt instructions alone do not replace backend enforcement.
+
+Use [README.md](README.md) and [the implementation notes](docs/itinerary-planning.md) to distinguish working features from proposed integrations. Do not claim that the static catalog is live data, that routing estimates are guaranteed arrival times, or that preference storage/retrieval trains model weights. Python is allowed; retain the working account/ownership/persistence behavior unless the owner changes that scope.
+
+The owner wants a single coherent planning entry flow without duplicate inputs or fixed traveler-count filler. Consult the requirements before implementing that pending change. New user instructions take precedence over this record.

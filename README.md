@@ -2,6 +2,10 @@
 
 A React, TypeScript, PHP and MySQL application for planning trips and saving private itineraries.
 
+## Required planning behavior
+
+[Confirmed itinerary requirements](docs/itinerary-requirements.md) define the required AI/data pipeline, five clarifying answers, geographic grouping, activity limits, negative constraints and acceptance cases. Read these before implementing backend generation. Current behavior is documented separately below.
+
 ## Start locally
 
 This computer has the required tools installed. From this folder:
