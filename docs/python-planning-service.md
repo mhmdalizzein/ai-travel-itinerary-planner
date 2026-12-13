@@ -47,6 +47,10 @@ npm run build
 
 Python tests cover all seven cities across pace/start/walking combinations, source IDs, daily limits, downtime, coordinate bounds, exclusions, zero budgets, extra dates, strict invalid inputs and private-service authentication. Browser coverage includes the real PHP/Python request path, no forced review redirect, preference preservation through registration/refresh, failed generation retaining the previous plan, CSRF/forged input rejection, account save/reopen, accessibility and responsive layouts.
 
+## Tested live-provider preparation
+
+Google Places/Routes and OpenAI Responses adapters, transient evidence schemas and independent schedule validation are implemented and fixture-tested. They remain disconnected from the public endpoint; no provider requests or training were performed. The full Python suite now has 84 passing cases. Read [the live-provider boundary](live-provider-boundary.md) for exact coverage, known gaps and the ordered activation checklist.
+
 ## Next implementation block
 
-Configure provider access and permitted API spending; implement current place/hours retrieval and source-specific handling rules; check actual route legs before model assembly; connect structured LLM output and reject invented IDs/invalid schedules. Provider content retention, attribution and map-display requirements must be accounted for before enabling a live provider. Do not silently relabel this catalog-preview endpoint as live AI. Model training remains a separate dataset/evaluation decision.
+Configure provider access and permitted API spending; connect the tested adapters through a live clustering/routing orchestrator and source-specific handling rules; resolve validated structured output into editable plans; verify real provider responses and failures. Provider content retention, attribution and map-display requirements must be accounted for before enabling a live provider. Do not silently relabel this catalog-preview endpoint as live AI. Model training remains a separate dataset/evaluation decision.

@@ -37,6 +37,8 @@ Suggested itineraries use a shared catalog of 61 source-linked places across sev
 
 Walking times begin as clearly labeled distance-based estimates. **Check walking routes** requests pedestrian-route estimates from the FOSSGIS OSRM service using OpenStreetMap data. Failed checks preserve the whole original plan. Editing a checked day's activities resets the route status. Routing is optional; no map or routing request is made on initial page load.
 
+Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
+
 An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown until edited. The editable Rome example uses illustrative places and prices. The optional map shows stop order rather than navigation directions. See [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
 
 ## Checks
