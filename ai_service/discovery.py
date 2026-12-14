@@ -258,6 +258,7 @@ def discover_places(destination, interests="", exclusion="", client=None):
                 {
                     "id": f"wiki-en-{p['pageid']}",
                     "name": title,
+                    "description": desc[:500],
                     "latitude": plat,
                     "longitude": plon,
                     "tag": tag,
@@ -296,9 +297,29 @@ def build_discovery_preview(request):
     places = discover_places(
         request.details.destination, request.preferences.interests_text, request.preferences.exclude
     )
+    groups = geographic_groups(places, request.details.day_count)
+    city = {"destinationId": request.details.destination.destination_id, "neighborhoods": groups}
+    plan = build_catalog_preview(request, city=city, method="discovery")
+    plan["title"] = f"Your {request.details.destination.city_name} trip"
+    for day in plan["days"]:
+        for a in day["activities"]:
+            a["notes"] = (
+                a["notes"]
+                .replace(
+                    "Catalog preview, not live AI.",
+                    "Source-backed discovery preview, not AI generation. Opening hours and admission are unverified.",
+                )
+                .replace(
+                    "Identity and coordinates checked", "Source page and coordinates retrieved"
+                )
+            )
+    return plan
+
+
+def geographic_groups(places, day_count):
     # Farthest-first geographic seeds, followed by coordinate clustering. Nearby
     # sub-sites stay in one zone instead of spilling into repeated visits on later days.
-    desired = min(request.details.day_count, len(places))
+    desired = min(day_count, len(places))
     centers = [places[0]]
     while len(centers) < desired:
         candidate = max(places, key=lambda p: min(distance_km(p, c) for c in centers))
@@ -329,19 +350,4 @@ def build_discovery_preview(request):
             continue
         zone.sort(key=lambda p: distance_km(p, centers[n]))
         groups.append({"name": f"Around {zone[0]['name']}"[:120], "places": zone})
-    city = {"destinationId": request.details.destination.destination_id, "neighborhoods": groups}
-    plan = build_catalog_preview(request, city=city, method="discovery")
-    plan["title"] = f"Your {request.details.destination.city_name} trip"
-    for day in plan["days"]:
-        for a in day["activities"]:
-            a["notes"] = (
-                a["notes"]
-                .replace(
-                    "Catalog preview, not live AI.",
-                    "Source-backed discovery preview, not AI generation. Opening hours and admission are unverified.",
-                )
-                .replace(
-                    "Identity and coordinates checked", "Source page and coordinates retrieved"
-                )
-            )
-    return plan
+    return groups

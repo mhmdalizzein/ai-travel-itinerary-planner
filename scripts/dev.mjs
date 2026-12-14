@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { serverEnvironments } from './ai-env.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -24,6 +25,7 @@ const env = {
           new URL(`../backend/storage/tests-${process.pid}`, import.meta.url),
         ),
         AI_EDITS_ENABLED: '0',
+        AI_GENERATION_ENABLED: '0',
         FLIGHTS_ENABLED: '0',
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
@@ -46,17 +48,22 @@ if (!existsSync(aiPython)) {
   console.error('Install the planning service once with: npm run setup:ai');
   process.exit(1);
 }
+const serverEnv = serverEnvironments(
+  env,
+  fileURLToPath(new URL('../.env.ai.local', import.meta.url)),
+  testing,
+);
 const children = [
   spawn(aiPython, ['-m', 'ai_service', '--port', String(aiPort)], {
     cwd: root,
-    env,
+    env: serverEnv.ai,
     stdio: 'inherit',
     windowsHide: true,
   }),
   spawn(
     'php',
     ['-S', `127.0.0.1:${apiPort}`, '-t', 'backend/public', 'backend/public/router.php'],
-    { cwd: root, env, stdio: 'inherit', windowsHide: true },
+    { cwd: root, env: serverEnv.app, stdio: 'inherit', windowsHide: true },
   ),
   spawn(
     process.execPath,
@@ -72,7 +79,7 @@ const children = [
     ],
     {
       cwd: fileURLToPath(new URL('../frontend', import.meta.url)),
-      env,
+      env: serverEnv.app,
       stdio: 'inherit',
       windowsHide: true,
     },

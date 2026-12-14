@@ -64,7 +64,7 @@ class RouteLeg(StrictModel):
 class Assignment(StrictModel):
     day_date: date
     area: str = Field(min_length=1, max_length=120)
-    place_ids: list[str] = Field(min_length=1, max_length=3)
+    place_ids: list[str] = Field(max_length=3)
 
 
 class Evidence(StrictModel):
@@ -89,7 +89,7 @@ class ProposedStop(StrictModel):
 class ProposedDay(StrictModel):
     day_date: date
     summary: str = Field(min_length=1, max_length=500)
-    stops: list[ProposedStop] = Field(min_length=2, max_length=5)
+    stops: list[ProposedStop] = Field(max_length=5)
 
 
 class ProposedSchedule(StrictModel):
@@ -175,8 +175,10 @@ def validate_schedule(
         main = [s for s in day.stops if s.kind == "main"]
         if [s.place_id for s in main] != assignment.place_ids:
             raise ScheduleError("The model changed the assigned places or route order")
-        if not any(s.kind == "break" for s in day.stops):
+        if assignment.place_ids and not any(s.kind == "break" for s in day.stops):
             raise ScheduleError("A rest period is required")
+        if not assignment.place_ids and day.stops:
+            raise ScheduleError("An open day must not acquire invented filler")
         previous_end = None
         last_place = None
         for stop in day.stops:

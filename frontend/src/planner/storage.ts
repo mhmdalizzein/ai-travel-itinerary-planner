@@ -71,7 +71,7 @@ function checkPlan(value: unknown): value is Plan {
   if (plan.planning) {
     const p = plan.planning.preferences;
     if (
-      !['curated', 'discovery'].includes(plan.planning.method) ||
+      !['curated', 'discovery', 'ai'].includes(plan.planning.method) ||
       !['estimated', 'checked'].includes(plan.planning.routes) ||
       !p ||
       ![2, 3].includes(p.pace) ||
@@ -89,7 +89,11 @@ function checkPlan(value: unknown): value is Plan {
         ['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].includes(s),
       ) ||
       typeof p.exclude !== 'string' ||
-      p.exclude.length > 1000
+      p.exclude.length > 1000 ||
+      (p.resolved_exclusions !== undefined &&
+        (!Array.isArray(p.resolved_exclusions) ||
+          p.resolved_exclusions.length > 30 ||
+          p.resolved_exclusions.some((t) => typeof t !== 'string' || !t.trim() || t.length > 100)))
     )
       return false;
   }

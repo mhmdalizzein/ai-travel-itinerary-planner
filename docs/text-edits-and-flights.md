@@ -1,5 +1,7 @@
 # Text-only itinerary changes and flight search
 
+The later [real AI connection](real-ai-connection.md) implements configured AI building and compound text edits. Runtime activation still needs a private API key/credits. The source-preview and flight boundaries below remain applicable.
+
 Checkpoint: 14 December 2026. This supersedes the manual editor described in older demonstration notes. The owner explicitly requested removal of manual itinerary editing and a simpler interface.
 
 ## Delivered flow

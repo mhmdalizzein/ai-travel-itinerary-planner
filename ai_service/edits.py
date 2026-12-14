@@ -73,7 +73,7 @@ class EditRequest(StrictModel):
             metadata = plan["planning"]
             if (
                 not isinstance(metadata, dict)
-                or metadata.get("method") not in ["curated", "discovery"]
+                or metadata.get("method") not in ["curated", "discovery", "ai"]
                 or metadata.get("routes") not in ["estimated", "checked"]
             ):
                 raise ValueError("Invalid planning metadata")
@@ -150,7 +150,7 @@ def ai_edit_ready():
     return (
         os.getenv("AI_EDITS_ENABLED") == "1"
         and bool(os.getenv("OPENAI_API_KEY", "").strip())
-        and bool(os.getenv("AI_EDIT_MODEL", "").strip())
+        and bool((os.getenv("AI_EDIT_MODEL") or os.getenv("AI_MODEL", "")).strip())
     )
 
 
@@ -462,16 +462,14 @@ def apply_intent(body, intent):
     }
 
 
-def propose_edit(body):
+def propose_edit(body, checkpoint=lambda: None, progress=lambda stage: None):
     if body.day_number > len(body.plan["days"]):
         raise ValueError("Choose a day in this itinerary.")
     if ai_edit_ready():
-        with httpx.Client() as client:
-            intent = model_intent(
-                body, client, os.environ["OPENAI_API_KEY"], os.environ["AI_EDIT_MODEL"]
-            )
-        mode = "ai"
-    else:
-        intent = guided_intent(body)
-        mode = "guided"
-    return {**apply_intent(body, intent), "mode": mode}
+        from .change_requests import propose_changes
+        from .geography import USER_AGENT
+
+        with httpx.Client(headers={"User-Agent": USER_AGENT}) as client:
+            return propose_changes(body, client, checkpoint, progress)
+    intent = guided_intent(body)
+    return {**apply_intent(body, intent), "mode": "guided"}

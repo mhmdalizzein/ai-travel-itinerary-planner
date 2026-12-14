@@ -46,7 +46,8 @@ function PlannerProvider({ children }: { children: ReactNode }) {
           current.planning?.routes === 'checked' &&
           next.planning?.routes === 'checked' &&
           current.planning.checkedAt === next.planning.checkedAt &&
-          JSON.stringify(current.days) !== JSON.stringify(next.days)
+          JSON.stringify(current.days.map((day) => day.activities)) !==
+            JSON.stringify(next.days.map((day) => day.activities))
         ) {
           return {
             ...next,

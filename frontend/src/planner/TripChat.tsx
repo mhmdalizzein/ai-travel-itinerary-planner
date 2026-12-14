@@ -4,6 +4,7 @@ import { request } from '../api';
 import { usePlanner } from './context';
 import type { Plan } from './model';
 import { isPlan } from './storage';
+import { runAIJob } from './ai-jobs';
 
 type Change = { label: string; before: string; after: string };
 type Proposal = {
@@ -13,7 +14,9 @@ type Proposal = {
   message: string;
   mode: 'ai' | 'guided';
 };
-type Reply = Proposal | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
+type Reply =
+  | (Proposal & { day_number?: number })
+  | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
 
 export function TripChat({
   dayNumber,
@@ -39,6 +42,8 @@ export function TripChat({
   const latest = useRef(plan);
   latest.current = plan;
   const sending = useRef(false);
+  const submittedText = useRef('');
+  const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const proposalTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -91,13 +96,26 @@ export function TripChat({
     const controller = new AbortController();
     abort.current = controller;
     setConversation((previous) => [...previous.slice(-7), { role: 'you', text }]);
+    submittedText.current = text;
     setMessage('');
     try {
-      const reply = await post<Reply>(
-        '/planning/edit',
-        { plan: current, day_number: targetDay, message: text },
-        controller.signal,
-      );
+      const payload = { plan: current, day_number: targetDay, message: text };
+      const fingerprint = JSON.stringify(payload);
+      if (!activeRequest.current || activeRequest.current.fingerprint !== fingerprint)
+        activeRequest.current = { fingerprint, id: crypto.randomUUID() };
+      const reply =
+        mode === 'ai'
+          ? await runAIJob<Reply>(
+              post,
+              { kind: 'edit', ...payload },
+              activeRequest.current.id,
+              controller.signal,
+              setStatus,
+              () => {
+                activeRequest.current = null;
+              },
+            )
+          : await post<Reply>('/planning/edit', payload, controller.signal);
       if (controller.signal.aborted) return;
       if (latest.current !== current)
         throw new Error(
@@ -127,7 +145,11 @@ export function TripChat({
           reply.plan.id !== current.id
         )
           throw new Error('The proposed change could not be validated. Your trip is unchanged.');
-        setPending({ original: current, reply, targetDay });
+        const resolvedDay = reply.day_number ?? targetDay;
+        if (!Number.isInteger(resolvedDay) || resolvedDay < 1 || resolvedDay > current.days.length)
+          throw new Error('The proposed day could not be validated.');
+        setStatus('');
+        setPending({ original: current, reply, targetDay: resolvedDay });
       }
       setConversation((previous) => [
         ...previous.slice(-7),
@@ -172,7 +194,7 @@ export function TripChat({
           {mode === 'ai'
             ? 'AI editor'
             : mode === 'guided'
-              ? plan.planning?.method === 'discovery'
+              ? ['discovery', 'ai'].includes(plan.planning?.method ?? '')
                 ? 'Source-based edits'
                 : 'Catalog edits'
               : 'Connecting editor'}
@@ -224,6 +246,19 @@ export function TripChat({
           </button>
         </div>
       </form>
+      {busy ? (
+        <button
+          className="text-button"
+          onClick={() => {
+            abort.current?.abort();
+            setBusy(false);
+            setStatus('Change request cancelled. Your trip is unchanged.');
+            setMessage(submittedText.current);
+          }}
+        >
+          Cancel request
+        </button>
+      ) : null}
       {pending ? (
         <div className="edit-proposal" aria-label="Proposed itinerary changes">
           <h3 ref={proposalTitle} tabIndex={-1}>

@@ -1,15 +1,18 @@
+from contextlib import asynccontextmanager
 from secrets import compare_digest
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from .ai import configured
 from .discovery import build_discovery_preview
 from .edits import EditRequest, ai_edit_ready, propose_edit
 from .flights import FlightSearch
 from .flights import ready as flights_ready
 from .flights import search as search_flights
 from .geography import CityQuery, resolve_city
+from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
@@ -18,7 +21,15 @@ from .providers import ProviderError
 def create_app(service_token: str):
     if len(service_token) < 32:
         raise ValueError("A private service token of at least 32 characters is required")
+    manager = JobManager()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        manager.close()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Itinerary planning service",
         version="0.1.0",
         docs_url=None,
@@ -53,7 +64,11 @@ def create_app(service_token: str):
 
     @app.get("/v1/status", dependencies=[Depends(authorize)])
     def status():
-        return {"catalog_preview": True, "live_generation": False, "training": False}
+        return {
+            "catalog_preview": True,
+            "live_generation": configured("AI_GENERATION_ENABLED"),
+            "training": False,
+        }
 
     @app.get("/v1/edit-status", dependencies=[Depends(authorize)])
     def edit_status():
@@ -90,6 +105,31 @@ def create_app(service_token: str):
             return search_flights(body)
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+
+    @app.post("/v1/jobs", dependencies=[Depends(authorize)])
+    def start_job(body: JobStart):
+        try:
+            return manager.start(body)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError:
+            return JSONResponse(
+                {"error": {"message": "Check the AI request and trip details."}}, status_code=422
+            )
+
+    @app.get("/v1/jobs/{job_id}", dependencies=[Depends(authorize)])
+    def read_job(job_id: str):
+        try:
+            return manager.read(job_id)
+        except JobError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=404)
+
+    @app.post("/v1/jobs/{job_id}/cancel", dependencies=[Depends(authorize)])
+    def cancel_job(job_id: str):
+        try:
+            return manager.cancel(job_id)
+        except JobError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=404)
 
     @app.post("/v1/discover", dependencies=[Depends(authorize)])
     def discover(body: PlanningRequest):

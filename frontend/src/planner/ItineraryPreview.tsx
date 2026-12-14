@@ -136,6 +136,12 @@ export function ItineraryPreview() {
                             {plan.planning?.routes === 'checked' ? 'route checked' : 'estimate'}
                           </p>
                         ) : null}
+                        {plan.planning?.method === 'ai' &&
+                        activity.notes.match(/AI suggestion: ([^\n]+)/)?.[1] ? (
+                          <p className="preview-fit">
+                            {activity.notes.match(/AI suggestion: ([^\n]+)/)![1]}
+                          </p>
+                        ) : null}
                         {sourcePlace(activity) ? (
                           <a
                             className="text-link venue-source"

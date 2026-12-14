@@ -1,5 +1,7 @@
 # Written planning and worldwide destinations
 
+The later [real AI connection](real-ai-connection.md) implements configured AI building and compound text edits. Runtime activation still needs a private API key/credits. The source-preview and flight boundaries below remain applicable.
+
 Current checkpoint: 14 December 2026. This supersedes the closed city/interest selectors, walking-preference question and legacy manual intake described in earlier notes.
 
 ## Delivered flow

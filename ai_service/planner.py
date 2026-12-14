@@ -31,7 +31,7 @@ def excluded(place, preferences):
     searchable = normalized(" ".join([place["name"], place["tag"], *place["avoidTags"]]))
     return any(
         normalized(term.strip()) in searchable
-        for term in re.split(r"[,;\n]", preferences.exclude)
+        for term in [*re.split(r"[,;\n]", preferences.exclude), *preferences.resolved_exclusions]
         if term.strip()
     )
 

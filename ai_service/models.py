@@ -34,6 +34,7 @@ class Preferences(StrictModel):
     exclude: str = Field(max_length=1000)
     interests_text: str = Field(default="", max_length=1000)
     day_style: str = Field(default="", max_length=1000)
+    resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
 
     @model_validator(mode="after")
     def unique_choices(self):
@@ -41,6 +42,8 @@ class Preferences(StrictModel):
             raise ValueError("Choose each preference once")
         if any(ord(c) < 32 and c not in "\n\t" for c in self.exclude):
             raise ValueError("Invalid exclusion text")
+        if any(not term.strip() or len(term) > 100 for term in self.resolved_exclusions):
+            raise ValueError("Invalid resolved exclusions")
         return self
 
 

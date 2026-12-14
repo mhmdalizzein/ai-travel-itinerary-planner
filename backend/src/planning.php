@@ -25,6 +25,11 @@ function planning_service(string $path, ?array $payload = null): array
     $status = 0;
     foreach ($http_response_header ?? [] as $line) if (preg_match('/^HTTP\/\S+ (\d{3})/', $line, $match)) $status = (int)$match[1];
     if ($status === 422) throw new HttpError(422, $result['error']['message'] ?? 'Check the trip and preferences.');
+    if ($status===404 && str_starts_with($path,'/v1/jobs/')) throw new HttpError(404,'This AI request expired or the server restarted. Start the request again; your answers are preserved.');
+    if ($status===503 && is_string($result['error']['message'] ?? null)) {
+        $message=$result['error']['message'];
+        if (mb_strlen($message)<=600 && !preg_match('/[\x00-\x1F]/',$message)) throw new HttpError(503,$message);
+    }
     if ($status !== 200 || !is_array($result)) throw new HttpError(503, 'The planning service is unavailable. Your existing trip is unchanged.');
     return $result;
 }

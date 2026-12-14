@@ -4,6 +4,8 @@ import { useAuth } from '../auth';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { isPlan } from '../planner/storage';
+import { request } from '../api';
+import { runAIJob } from '../planner/ai-jobs';
 import type { Plan } from '../planner/model';
 import { PlanningChoices } from '../components/PlanningChoices';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -65,6 +67,16 @@ export function GuidedPlanner() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [aiAvailable, setAIAvailable] = useState(false);
+  const [buildStage, setBuildStage] = useState('');
+  const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    request<{ live_generation: boolean }>('/planning/status', { signal: abort.signal })
+      .then((s) => setAIAvailable(s.live_generation === true))
+      .catch(() => {});
+    return () => abort.abort();
+  }, []);
   const [resolving, setResolving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [clear, setClear] = useState(false);
@@ -239,36 +251,51 @@ export function GuidedPlanner() {
     controller.current = abort;
     const before = latest.current;
     try {
-      const response = await post<{ plan: Plan }>(
-        input.example_mode ? '/planning/preview' : '/planning/discover',
-        {
-          details: {
-            destination_id: city!.destination_id,
-            start_date: input.start_date,
-            end_date: input.end_date,
-            budget_amount: details.budget_amount,
-            currency_code: input.currency_code,
-            interest_ids: input.interest_ids,
-          },
-          preferences: {
-            ...preferences,
-            focus: interests.map((i) => i.name),
-            interests_text: input.interests_text ?? interests.map((i) => i.name).join(', '),
-          },
+      const payload = {
+        details: {
+          destination_id: city!.destination_id,
+          start_date: input.start_date,
+          end_date: input.end_date,
+          budget_amount: details.budget_amount,
+          currency_code: input.currency_code,
+          interest_ids: input.interest_ids,
         },
-        abort.signal,
+        preferences: {
+          ...preferences,
+          focus: interests.map((i) => i.name),
+          interests_text: input.interests_text ?? interests.map((i) => i.name).join(', '),
+        },
+      };
+      setBuildStage(
+        aiAvailable && !input.example_mode ? 'Starting AI planning…' : 'Building your preview…',
       );
+      const fingerprint = JSON.stringify(payload);
+      if (!activeRequest.current || activeRequest.current.fingerprint !== fingerprint)
+        activeRequest.current = { fingerprint, id: crypto.randomUUID() };
+      const response =
+        aiAvailable && !input.example_mode
+          ? await runAIJob<{ plan: Plan }>(
+              post,
+              { kind: 'generate', ...payload },
+              activeRequest.current.id,
+              abort.signal,
+              setBuildStage,
+              () => {
+                activeRequest.current = null;
+              },
+            )
+          : await post<{ plan: Plan }>(
+              input.example_mode ? '/planning/preview' : '/planning/discover',
+              payload,
+              abort.signal,
+            );
       if (abort.signal.aborted) return;
       if (!isPlan(response.plan))
         throw new Error('We couldn’t validate this itinerary. Your current trip is unchanged.');
       if (latest.current !== before)
         throw new Error('Your open trip changed while this was building. Try again.');
       review(details);
-      setPreferences({
-        ...preferences,
-        focus: interests.map((i) => i.name),
-        interests_text: input.interests_text ?? interests.map((i) => i.name).join(', '),
-      });
+      setPreferences(response.plan.planning?.preferences ?? preferences);
       setPlan(response.plan);
       bindPlan(response.plan.id);
       navigate('/itinerary#trip-preview');
@@ -281,7 +308,8 @@ export function GuidedPlanner() {
       }
     } finally {
       inFlight.current = false;
-      if (!abort.signal.aborted) setBusy(false);
+      setBusy(false);
+      setBuildStage('');
     }
   }
   const fieldError = (name: string) =>
@@ -322,11 +350,12 @@ export function GuidedPlanner() {
         <div>
           <p className="section-kicker">Plan a trip</p>
           <h1>Plan your trip</h1>
-          <p>A few choices, then a complete day-by-day preview.</p>
+          <p>A few answers, then your day-by-day itinerary.</p>
         </div>
         <button
           type="button"
           className="text-button"
+          disabled={busy || resolving}
           onClick={() =>
             input.destination_id || input.budget_amount ? setExample(true) : useExample()
           }
@@ -555,7 +584,9 @@ export function GuidedPlanner() {
                   <p className="preview-boundary">
                     {input.example_mode
                       ? 'Example preview uses the bundled place catalog.'
-                      : 'Finds source-listed places near your destination. This is a discovery preview; AI generation is not connected yet.'}{' '}
+                      : aiAvailable
+                        ? 'AI uses your written answers and source-listed places, checks walking routes, then validates your schedule.'
+                        : 'Finds source-listed places near your destination. This is a discovery preview; AI generation is not connected yet.'}{' '}
                     Current hours and missing prices need confirmation.
                   </p>
                 </>
@@ -574,20 +605,29 @@ export function GuidedPlanner() {
                   {resolving
                     ? 'Finding destination…'
                     : busy
-                      ? 'Building your preview…'
+                      ? 'Building your itinerary…'
                       : step === 4
                         ? 'Build itinerary'
                         : `Next: ${categories[step + 1]}`}{' '}
                   <span aria-hidden="true">→</span>
                 </button>
               </div>
-              {busy ? (
-                <p role="status">
-                  Arranging nearby stops. Your itinerary preview will open automatically.
-                </p>
-              ) : null}
             </fieldset>
           </form>
+          {busy ? <p role="status">{buildStage}. Your itinerary will open automatically.</p> : null}
+          {busy ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                controller.current?.abort();
+                setBusy(false);
+                setMessage('Building cancelled. Your current trip is unchanged.');
+              }}
+            >
+              Cancel building
+            </button>
+          ) : null}
         </div>
         <aside className="wizard-outline">
           <TripOutline input={input} catalog={catalog} />

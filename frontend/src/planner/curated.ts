@@ -11,10 +11,11 @@ export type PlanningPreferences = {
   exclude: string;
   interests_text?: string;
   day_style?: string;
+  resolved_exclusions?: string[];
 };
 export type PlanningInfo = {
   preferences: PlanningPreferences;
-  method: 'curated' | 'discovery';
+  method: 'curated' | 'discovery' | 'ai';
   routes: 'estimated' | 'checked';
   checkedAt?: string;
 };

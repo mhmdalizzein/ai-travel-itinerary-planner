@@ -11,7 +11,7 @@ from .planner import distance_km, excluded, normalized
 
 
 def candidates(body):
-    if body.plan.get("planning", {}).get("method") == "discovery":
+    if body.plan.get("planning", {}).get("method") in ["discovery", "ai"]:
         if body._discovery_places is None:
             from .discovery import discover_places
             from .models import Destination

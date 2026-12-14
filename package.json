@@ -16,7 +16,10 @@
     "check:php": "node scripts/check-php.mjs",
     "setup:ai": "node scripts/setup-ai.mjs",
     "test:ai": "node scripts/test-ai.mjs",
-    "check:ai": "node scripts/check-ai.mjs"
+    "check:ai": "node scripts/check-ai.mjs",
+    "setup:openai": "node scripts/setup-openai.mjs",
+    "test:config": "node --test tests/runtime/*.test.mjs",
+    "verify:openai": "node scripts/verify-openai.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

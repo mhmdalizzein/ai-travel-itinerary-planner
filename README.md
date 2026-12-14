@@ -22,11 +22,15 @@ Open the address printed in the terminal, normally http://127.0.0.1:5180. The la
 
 On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstring, MySQL 8.0.16+, and Python 3.11+. To use an existing database server instead of the local helper, set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in the process environment; initialize an empty database with `php backend/bin/setup.php` first. For an existing installation, run `php backend/bin/migrate.php` with a database account that can ALTER tables.
 
+## Real AI setup
+
+Run `npm run setup:openai`, then the explicitly confirmed `npm run verify:openai`, then restart `npm run dev`. A private OpenAI API key and available API credits are required, separately from ChatGPT. Keys stay in the ignored `.env.ai.local` file and Python process; do not paste them into chat. See [real AI connection and demo](docs/real-ai-connection.md). Without setup the labeled source preview remains usable.
+
 ## User flow
 
 - **Home:** explore seven photographed destinations, understand the three-step process and try the editable Rome example. Start planning and destination cards lead to one planning page.
 - **Plan a trip:** write any city/country and your interests, day style and exclusions; answer five categories with Next/Back, check the review table, then Build. The schedule preview opens automatically. The result uses one schedule/map workspace and text-only change proposals.
-- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Text edits support day-addressed removal, source-listed additions/replacements, less walking, times, names and the budget target. Review and apply each change; save privately when ready. Free-form AI interpretation still requires server configuration.
+- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Text edits support day-addressed removal, source-listed additions/replacements, less walking, times, names and the budget target. Review and apply each change; save privately when ready. Configured real AI interprets written preferences, builds a source-grounded checked-route itinerary, and proposes compound text changes. Activation and a real-account smoke test still require the private setup above.
 - **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
 - **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
 - **Help:** searchable step-by-step guides for planning, reading results, editing, maps, costs and saving, with direct links to the relevant screen.
@@ -39,13 +43,14 @@ Walking times begin as clearly labeled distance-based estimates. **Check walking
 
 Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
 
-An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
+The real LLM build/edit path is implemented behind explicit server configuration; no real-account call has been made in this checkpoint. Live opening hours, live admission prices, bookings and currency conversion remain unconnected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
 
 See [text-only changes and flights](docs/text-edits-and-flights.md) for the current demo, eight supported operations, flight search and the pending real AI/live fare connections.
 
 ## Checks
 
 ```sh
+npm run test:config
 npm run check:ai
 npm run test:ai
 npm run check:php

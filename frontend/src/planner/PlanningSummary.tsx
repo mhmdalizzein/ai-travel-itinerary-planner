@@ -53,7 +53,11 @@ export function PlanningSummary() {
         </p>
         <div className="plan-evidence">
           <span>
-            {info.method === 'discovery' ? 'Source-listed places' : 'Example catalog places'}
+            {['discovery', 'ai'].includes(info.method)
+              ? info.method === 'ai'
+                ? 'AI itinerary · source-listed places'
+                : 'Source-listed places'
+              : 'Example catalog places'}
           </span>
           <span>
             {info.routes === 'checked' ? 'Walking routes checked' : 'Walking times estimated'}
@@ -79,7 +83,7 @@ export function PlanningSummary() {
       <details>
         <summary>Places and sources ({sources.length})</summary>
         <p>
-          {info.method === 'discovery'
+          {['discovery', 'ai'].includes(info.method)
             ? 'Places and coordinates were retrieved from Wikipedia for this preview. Source links do not confirm public access, current prices or opening hours.'
             : 'Example place identities and coordinates were checked on 9 December 2026. Confirm current details with the venue.'}
         </p>
