@@ -55,7 +55,7 @@ class JobManager:
             configured("AI_GENERATION_ENABLED") if body.kind == "generate" else ai_edit_ready()
         ):
             raise ProviderError(
-                "Real AI is not configured yet. Run npm run setup:openai and restart the app."
+                "Real AI is not configured yet. Run npm run setup:gemini and restart the app."
             )
         fingerprint = hashlib.sha256(
             (body.kind + json.dumps(body.payload, sort_keys=True, ensure_ascii=False)).encode()

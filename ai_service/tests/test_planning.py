@@ -141,6 +141,8 @@ def test_private_api_auth_validation_and_honest_status(payload):
             "catalog_preview": True,
             "live_generation": False,
             "training": False,
+            "provider": "gemini",
+            "free_only": True,
         }
         response = client.post("/v1/preview", headers=headers, json=payload)
         assert response.status_code == 200

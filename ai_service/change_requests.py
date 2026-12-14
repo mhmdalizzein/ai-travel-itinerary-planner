@@ -60,6 +60,7 @@ def propose_changes(body, client, checkpoint=lambda: None, progress=lambda s: No
             ],
         },
         tokens=2000,
+        checkpoint=checkpoint,
         model=os.getenv("AI_EDIT_MODEL") or os.getenv("AI_MODEL"),
     )
     if intent.day_number > len(body.plan["days"]):

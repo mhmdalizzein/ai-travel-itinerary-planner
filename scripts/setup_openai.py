@@ -9,6 +9,8 @@ from pathlib import Path
 
 
 def main():
+    if os.getenv("AI_FREE_ONLY", "1") != "0":
+        raise SystemExit("Paid setup is disabled. Use npm run setup:gemini.")
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise SystemExit("Run npm run setup:openai in your interactive terminal.")
     config = Path(__file__).resolve().parents[1] / ".env.ai.local"

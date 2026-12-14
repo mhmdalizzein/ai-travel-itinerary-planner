@@ -8,6 +8,10 @@ if (!process.stdin.isTTY) {
   );
   process.exit(1);
 }
+if (process.env.AI_FREE_ONLY !== '0') {
+  console.error('Paid verification is disabled. Use npm run verify:gemini.');
+  process.exit(1);
+}
 const root = fileURLToPath(new URL('..', import.meta.url));
 const { ai } = serverEnvironments(
   process.env,

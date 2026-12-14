@@ -19,7 +19,9 @@
     "check:ai": "node scripts/check-ai.mjs",
     "setup:openai": "node scripts/setup-openai.mjs",
     "test:config": "node --test tests/runtime/*.test.mjs",
-    "verify:openai": "node scripts/verify-openai.mjs"
+    "verify:openai": "node scripts/verify-openai.mjs",
+    "setup:gemini": "node scripts/setup-gemini.mjs",
+    "verify:gemini": "node scripts/verify-gemini.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

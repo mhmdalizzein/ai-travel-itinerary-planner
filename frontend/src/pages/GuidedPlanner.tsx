@@ -68,12 +68,18 @@ export function GuidedPlanner() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [aiAvailable, setAIAvailable] = useState(false);
+  const [aiProvider, setAIProvider] = useState('');
   const [buildStage, setBuildStage] = useState('');
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   useEffect(() => {
     const abort = new AbortController();
-    request<{ live_generation: boolean }>('/planning/status', { signal: abort.signal })
-      .then((s) => setAIAvailable(s.live_generation === true))
+    request<{ live_generation: boolean; provider?: string }>('/planning/status', {
+      signal: abort.signal,
+    })
+      .then((s) => {
+        setAIAvailable(s.live_generation === true);
+        setAIProvider(s.provider ?? '');
+      })
       .catch(() => {});
     return () => abort.abort();
   }, []);
@@ -589,6 +595,18 @@ export function GuidedPlanner() {
                         : 'Finds source-listed places near your destination. This is a discovery preview; AI generation is not connected yet.'}{' '}
                     Current hours and missing prices need confirmation.
                   </p>
+                  {aiAvailable && aiProvider === 'gemini' && !input.example_mode ? (
+                    <p className="free-ai-note">
+                      Free Gemini processes your trip text. Use non-sensitive trip examples.{' '}
+                      <a
+                        href="https://aistudio.google.com/docs/terms#data-use-unpaid"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Google's free-tier data terms ↗
+                      </a>
+                    </p>
+                  ) : null}
                 </>
               ) : null}
               <div className="wizard-actions">

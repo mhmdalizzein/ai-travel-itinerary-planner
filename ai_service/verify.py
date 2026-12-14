@@ -1,13 +1,12 @@
-"""One explicit paid connection check, invoked only by the interactive npm command."""
+"""One explicit provider connection check, invoked only by the interactive npm command."""
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 
-from .ai import structured
+from .ai import settings, structured
 from .models import StrictModel
 from .providers import ProviderError
 
@@ -18,6 +17,7 @@ class Check(StrictModel):
 
 def main():
     try:
+        provider, _, model = settings()
         with httpx.Client() as client:
             checked = structured(
                 client,
@@ -34,14 +34,17 @@ def main():
         raise SystemExit(1) from None
     result = {
         "success": True,
-        "model": os.getenv("AI_MODEL"),
+        "model": model,
+        "provider": provider,
         "checked_at": datetime.now(timezone.utc).isoformat(),
     }
     path = Path(__file__).resolve().parents[1] / "backend/storage/ai-check.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result), encoding="utf-8")
     path.chmod(0o600)
-    print("OpenAI connection passed. The configured model returned a valid structured response.")
+    print(
+        f"{provider.title()} connection passed. The configured model returned a valid structured response."
+    )
 
 
 if __name__ == "__main__":

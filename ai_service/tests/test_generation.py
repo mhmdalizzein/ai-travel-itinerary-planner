@@ -45,6 +45,8 @@ def inputs(monkeypatch):
     monkeypatch.setattr("ai_service.generation._last_route", 0.0)
     for k, v in {
         "AI_GENERATION_ENABLED": "1",
+        "AI_PROVIDER": "openai",
+        "AI_FREE_ONLY": "0",
         "AI_EDITS_ENABLED": "1",
         "AI_MODEL": "model-under-test",
         "AI_EDIT_MODEL": "model-under-test",

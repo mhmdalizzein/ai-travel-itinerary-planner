@@ -7,21 +7,56 @@ import httpx
 
 from .providers import ProviderError, response_json
 
+FREE_GEMINI_MODELS = {"gemini-3.1-flash-lite", "gemini-3-flash-preview"}
+
+
+def settings(model=None):
+    provider = os.getenv("AI_PROVIDER", "gemini").strip().lower()
+    free_only = os.getenv("AI_FREE_ONLY", "1") != "0"
+    selected = model or os.getenv("AI_MODEL", "").strip() or os.getenv("AI_EDIT_MODEL", "").strip()
+    if provider == "gemini":
+        key = os.getenv("GEMINI_API_KEY", "").strip()
+        if free_only and (
+            selected not in FREE_GEMINI_MODELS or os.getenv("GEMINI_FREE_PROJECT_CONFIRMED") != "1"
+        ):
+            raise ProviderError(
+                "Free Gemini setup is incomplete. Run npm run setup:gemini using a Free-tier project with billing disabled."
+            )
+    elif provider == "openai":
+        if free_only:
+            raise ProviderError(
+                "Paid AI is disabled by the free-only policy. Use npm run setup:gemini."
+            )
+        key = os.getenv("OPENAI_API_KEY", "").strip()
+    else:
+        raise ProviderError("Choose a supported AI provider. Free setup: npm run setup:gemini.")
+    if not key or not selected or len(selected) > 100 or any(c in key + selected for c in "\r\n"):
+        raise ProviderError(
+            "Real AI is not configured. Run npm run setup:gemini on the server computer."
+        )
+    return provider, key, selected
+
 
 def configured(feature):
-    return (
-        os.getenv(feature) == "1"
-        and bool(os.getenv("OPENAI_API_KEY", "").strip())
-        and bool(os.getenv("AI_MODEL", "").strip())
-    )
+    if os.getenv(feature) != "1":
+        return False
+    try:
+        settings()
+        return True
+    except ProviderError:
+        return False
 
 
-def structured(client, schema, name, instructions, payload, *, tokens=3000, model=None):
-    key = os.getenv("OPENAI_API_KEY", "").strip()
-    model = model or os.getenv("AI_MODEL", "").strip() or os.getenv("AI_EDIT_MODEL", "").strip()
-    if not key or not model or len(model) > 100 or any(c in key + model for c in "\r\n"):
-        raise ProviderError(
-            "Real AI is not configured. Run npm run setup:openai on the server computer."
+def structured(
+    client, schema, name, instructions, payload, *, tokens=3000, model=None, checkpoint=lambda: None
+):
+    provider, key, model = settings(model)
+    checkpoint()
+    if provider == "gemini":
+        from .gemini import structured_gemini
+
+        return structured_gemini(
+            client, schema, instructions, payload, key, model, tokens, checkpoint
         )
     body = {
         "model": model,

@@ -47,7 +47,7 @@ _route_lock = threading.Lock()
 _last_route = 0.0
 
 
-def select_places(request, places, client):
+def select_places(request, places, client, checkpoint=lambda: None):
     selection = structured(
         client,
         Selection,
@@ -61,6 +61,7 @@ def select_places(request, places, client):
             ],
         },
         tokens=4500,
+        checkpoint=checkpoint,
     )
     known = {p["id"]: p for p in places}
     chosen = [c.place_id for c in selection.choices]
@@ -262,6 +263,7 @@ def assemble(request, evidence, client, checkpoint=lambda: None, progress=lambda
             _schedule_instructions,
             {"trip": scoped.model_dump(mode="json"), "evidence": proof.model_dump(mode="json")},
             tokens=6500,
+            checkpoint=checkpoint,
         )
         validate_schedule(scoped, proof, proposed)
         days.extend(proposed.model_dump()["days"])
@@ -350,7 +352,7 @@ def to_plan(request, evidence, proposal):
 def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda: None):
     if not configured("AI_GENERATION_ENABLED"):
         raise ProviderError(
-            "Real AI is not configured yet. Run npm run setup:openai, then restart the app."
+            "Real AI is not configured yet. Run npm run setup:gemini, then restart the app."
         )
     owned = client is None
     if owned:
@@ -365,7 +367,7 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
             )
         checkpoint()
         progress("Understanding your interests and exclusions")
-        effective, selected, selection = select_places(request, places, client)
+        effective, selected, selection = select_places(request, places, client, checkpoint)
         checkpoint()
         progress("Grouping nearby stops")
         assignments = assign_places(effective, selected, selection.must_visit_ids)

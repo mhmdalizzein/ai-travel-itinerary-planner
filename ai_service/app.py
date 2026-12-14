@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 from secrets import compare_digest
 
@@ -66,6 +67,8 @@ def create_app(service_token: str):
     def status():
         return {
             "catalog_preview": True,
+            "provider": os.getenv("AI_PROVIDER", "gemini"),
+            "free_only": os.getenv("AI_FREE_ONLY", "1") != "0",
             "live_generation": configured("AI_GENERATION_ENABLED"),
             "training": False,
         }
@@ -74,6 +77,8 @@ def create_app(service_token: str):
     def edit_status():
         return {
             "mode": "ai" if ai_edit_ready() else "guided",
+            "provider": os.getenv("AI_PROVIDER", "gemini"),
+            "free_only": os.getenv("AI_FREE_ONLY", "1") != "0",
             "supported_actions": [
                 "start_day",
                 "remove_stop",

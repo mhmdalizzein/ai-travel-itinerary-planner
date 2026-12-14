@@ -22,9 +22,9 @@ Open the address printed in the terminal, normally http://127.0.0.1:5180. The la
 
 On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstring, MySQL 8.0.16+, and Python 3.11+. To use an existing database server instead of the local helper, set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in the process environment; initialize an empty database with `php backend/bin/setup.php` first. For an existing installation, run `php backend/bin/migrate.php` with a database account that can ALTER tables.
 
-## Real AI setup
+## Free AI setup
 
-Run `npm run setup:openai`, then the explicitly confirmed `npm run verify:openai`, then restart `npm run dev`. A private OpenAI API key and available API credits are required, separately from ChatGPT. Keys stay in the ignored `.env.ai.local` file and Python process; do not paste them into chat. See [real AI connection and demo](docs/real-ai-connection.md). Without setup the labeled source preview remains usable.
+Use a **Free-tier Google AI Studio project with billing disabled**, then run `npm run setup:gemini` and `npm run verify:gemini`. Restart the app after setup. Keys stay in the ignored `.env.ai.local` file and Python service; never paste them into chat. The app enforces free-only mode and has no paid fallback. See [free AI setup, limits and data terms](docs/free-ai-options.md). Without a key the labeled source preview remains usable.
 
 ## User flow
 
@@ -43,7 +43,7 @@ Walking times begin as clearly labeled distance-based estimates. **Check walking
 
 Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
 
-The real LLM build/edit path is implemented behind explicit server configuration; no real-account call has been made in this checkpoint. Live opening hours, live admission prices, bookings and currency conversion remain unconnected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
+The real LLM build/edit path is implemented behind explicit server configuration; the free Gemini account connection still requires the private setup above. Live opening hours, live admission prices, bookings and currency conversion remain unconnected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
 
 See [text-only changes and flights](docs/text-edits-and-flights.md) for the current demo, eight supported operations, flight search and the pending real AI/live fare connections.
 

@@ -7,8 +7,16 @@ const python = fileURLToPath(
   ),
 );
 for (const args of [
-  ['-m', 'ruff', 'check', 'ai_service', 'scripts/setup_openai.py'],
-  ['-m', 'ruff', 'format', '--check', 'ai_service', 'scripts/setup_openai.py'],
+  ['-m', 'ruff', 'check', 'ai_service', 'scripts/setup_openai.py', 'scripts/setup_gemini.py'],
+  [
+    '-m',
+    'ruff',
+    'format',
+    '--check',
+    'ai_service',
+    'scripts/setup_openai.py',
+    'scripts/setup_gemini.py',
+  ],
 ]) {
   const result = spawnSync(python, args, {
     cwd: fileURLToPath(new URL('..', import.meta.url)),

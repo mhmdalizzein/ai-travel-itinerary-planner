@@ -175,6 +175,8 @@ def test_edit_endpoints_remain_private_and_validate_scope(body):
 
 
 def test_ai_requires_explicit_opt_in_and_both_server_credentials(monkeypatch):
+    monkeypatch.setenv("AI_PROVIDER", "openai")
+    monkeypatch.setenv("AI_FREE_ONLY", "0")
     for name in ["AI_EDITS_ENABLED", "OPENAI_API_KEY", "AI_EDIT_MODEL"]:
         monkeypatch.delenv(name, raising=False)
     assert not ai_edit_ready()

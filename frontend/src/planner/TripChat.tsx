@@ -27,6 +27,7 @@ export function TripChat({
 }) {
   const { plan, setPlan } = usePlanner();
   const { post } = useAuth();
+  const [provider, setProvider] = useState('');
   const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,9 +57,14 @@ export function TripChat({
   }, [pending]);
   useEffect(() => {
     const controller = new AbortController();
-    request<{ mode: 'ai' | 'guided' }>('/planning/edit-status', { signal: controller.signal })
+    request<{ mode: 'ai' | 'guided'; provider?: string }>('/planning/edit-status', {
+      signal: controller.signal,
+    })
       .then((r) => {
-        if (!controller.signal.aborted) setMode(r.mode === 'ai' ? 'ai' : 'guided');
+        if (!controller.signal.aborted) {
+          setMode(r.mode === 'ai' ? 'ai' : 'guided');
+          setProvider(r.provider ?? '');
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setMode('unavailable');
@@ -201,6 +207,12 @@ export function TripChat({
         </span>
       </div>
       <p>Type a change for day {dayNumber}, or name another day. Review it before applying.</p>
+      {mode === 'ai' && provider === 'gemini' ? (
+        <p className="chat-mode-note">
+          Free Gemini processes change requests. Keep personal or sensitive details out of your
+          message.
+        </p>
+      ) : null}
       {mode !== 'ai' ? (
         <p className="chat-mode-note">
           Text requests use source-listed places. Free-form AI is not connected; current hours and

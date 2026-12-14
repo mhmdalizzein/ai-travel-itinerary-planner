@@ -2,7 +2,6 @@
 
 import copy
 import json
-import os
 import re
 from datetime import date, timedelta
 from decimal import Decimal
@@ -147,11 +146,9 @@ def clock(value):
 
 
 def ai_edit_ready():
-    return (
-        os.getenv("AI_EDITS_ENABLED") == "1"
-        and bool(os.getenv("OPENAI_API_KEY", "").strip())
-        and bool((os.getenv("AI_EDIT_MODEL") or os.getenv("AI_MODEL", "")).strip())
-    )
+    from .ai import configured
+
+    return configured("AI_EDITS_ENABLED")
 
 
 def guided_intent(body):

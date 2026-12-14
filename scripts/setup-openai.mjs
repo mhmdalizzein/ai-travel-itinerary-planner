@@ -6,6 +6,10 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
   );
   process.exit(1);
 }
+if (process.env.AI_FREE_ONLY !== '0') {
+  console.error('Paid setup is disabled by the free-only policy. Use npm run setup:gemini.');
+  process.exit(1);
+}
 // Let one child own console input throughout. Mixing Node readline with Windows
 // hidden console input can consume keystrokes before the hidden prompt receives them.
 const result = spawnSync(

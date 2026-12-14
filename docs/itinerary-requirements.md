@@ -83,3 +83,7 @@ The owner now requires text-only itinerary changes (including day-addressed remo
 ## Written worldwide planning update - 14 December 2026
 
 The owner removed the walking-preference question and wants written destinations, interests, day style and exclusions instead of fixed choices. Do not limit destinations to the photographed city examples. Preserve typed answers across the five-category flow, account entry, edits and saves. The working geocoding/source-discovery preview and its remaining limitations are recorded in [written worldwide planning](written-world-planning.md). This supersedes the earlier current-implementation paragraph; it does not mark the full live AI or training pipeline complete.
+
+## Free-provider update - 14 December 2026
+
+The owner requires free AI and rejects paid keys/credit purchases. Use the [free Gemini setup](free-ai-options.md) and enforce free-only behavior, quota recovery and no paid fallback. The required source/route/LLM/validation sequence and private account boundaries still apply. Source retrieval is separate from Google paid Search/Maps grounding. Do not claim that API inference trains a local model or that a key alone proves a project's billing tier.

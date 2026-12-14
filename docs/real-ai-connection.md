@@ -1,5 +1,7 @@
 # Real AI building and text changes
 
+Historical OpenAI implementation/activation checkpoint. The owner has since required free AI: [current free Gemini setup](free-ai-options.md) supersedes the paid key/billing commands below. The shared generation/edit/job contracts remain applicable.
+
 Implemented connection checkpoint: 14 December 2026. Runtime activation and a real account smoke test are still pending an API key/credits. Passing controlled-provider tests is not proof of a live account connection.
 
 ## What the owner needs to do

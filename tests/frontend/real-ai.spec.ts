@@ -25,7 +25,9 @@ async function fill(page: Page, navigate = true) {
 }
 async function mockBuild(page: Page, states: string[] = ['running', 'succeeded']) {
   await page.route('**/api/planning/status', (r) =>
-    r.fulfill({ json: { live_generation: true, training: false } }),
+    r.fulfill({
+      json: { live_generation: true, training: false, provider: 'gemini', free_only: true },
+    }),
   );
   let plan: Plan | undefined;
   let polls = 0;
@@ -57,7 +59,7 @@ async function mockBuild(page: Page, states: string[] = ['running', 'succeeded']
         stage: 'Checking walking routes',
         ...(state === 'succeeded' ? { result: { plan } } : {}),
         ...(state === 'failed'
-          ? { error: { message: 'The OpenAI API project has no available credits.' } }
+          ? { error: { message: "Gemini's free quota is reached. Keep billing disabled." } }
           : {}),
       },
     });
@@ -114,7 +116,7 @@ test('AI failure preserves the previous trip and written answers', async ({ page
     .getByRole('dialog', { name: 'Replace the open itinerary?' })
     .getByRole('button', { name: 'Build itinerary', exact: true })
     .click();
-  await expect(page.getByRole('alert')).toContainText('no available credits');
+  await expect(page.getByRole('alert')).toContainText('free quota');
   await expect(page.locator('.answers-table')).toContainText(interests);
   await page.getByRole('link', { name: 'Current trip', exact: true }).click();
   await expect(
