@@ -24,6 +24,7 @@ test('The planning form builds through the PHP and Python backend without review
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
   expect(paths).not.toContain('/trips/review');
   expect(paths).not.toContain('/trips/preferences');
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await expect(page.getByText('Starts no earlier than 10:30.', { exact: false })).toBeVisible();
   expect(await page.locator('main').innerText()).not.toMatch(/one traveler|1 traveler/i);
 });
@@ -127,6 +128,7 @@ test('the Python-built itinerary survives registration, database save and reopen
   await page.reload();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await expect(page.getByText('Starts no earlier than 10:30.', { exact: false })).toBeVisible();
   const stored = await (await page.request.get('/api/trips')).json();
   expect(stored.trips[0].days[0].activities[0].notes).toContain('Catalog preview, not live AI.');

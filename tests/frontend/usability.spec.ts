@@ -80,49 +80,6 @@ test('Google Maps routes retain every pinned leg and split long days for mobile 
   expect(search.searchParams.get('query')).toBe('Cafe & bakery / ? #, Rome');
 });
 
-test('mobile result has a clear next action and switches between schedule and usable map directions', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 900 });
-  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
-  await page.goto('/example');
-  await expect(page.locator('.destination-label')).toHaveText('Rome, Italy');
-  await page.getByRole('link', { name: 'View day 1 →', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Day schedule' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Schedule', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Map & directions', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Day schedule' })).toBeHidden();
-  const route = page.locator('.google-route-actions a');
-  await expect(route).toHaveAttribute('target', '_blank');
-  const url = new URL((await route.getAttribute('href'))!);
-  expect(url.searchParams.get('travelmode')).toBe('walking');
-  await expect(page.getByRole('heading', { name: 'The map couldn’t load.' })).toBeVisible();
-  await expect(route).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Show Museum visit on the schedule', exact: true })
-    .click();
-  await expect(page.getByRole('list', { name: 'Day schedule' })).toBeVisible();
-  await expect(page.locator('.schedule-list li.selected')).toContainText('Museum visit');
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Help', exact: true })
-    .click();
-  await page.getByLabel('Search help').fill('walking route');
-  await page.getByRole('link', { name: 'Open your day map →', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Map & directions', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect
-    .poll(async () => (await page.locator('#day-locations').boundingBox())?.y ?? 1000)
-    .toBeLessThan(100);
-
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-});
-
 test('Help has searchable task steps, useful destinations and an empty-state recovery', async ({
   page,
 }) => {

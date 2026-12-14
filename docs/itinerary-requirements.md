@@ -75,3 +75,7 @@ As updated on 13 December 2026: PHP/MySQL accounts and private trip persistence 
 ## Source
 
 The project owner supplied these rules earlier and reaffirmed them on 13 December 2026, referring to [this video at 9:11](https://www.youtube.com/watch?v=2mxxMr9qoUE&t=551). This record follows the owner's supplied text; it does not claim independent verification of the video.
+
+## Editing update - 14 December 2026
+
+The owner now requires text-only itinerary changes (including day-addressed remove/replace/add/less walking). Manual activity/day/title/budget controls are removed. Use reviewable proposals with Apply/discard/Undo and keep unrelated days unchanged. Retain the five-category initial questionnaire. Flight tickets means current search/compare grounded in a provider; do not invent prices, reservations or functioning booking buttons. See [the current checkpoint](text-edits-and-flights.md).

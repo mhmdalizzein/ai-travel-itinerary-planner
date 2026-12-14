@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { googlePlaceUrl, googleWalkingRoutes } from './google-maps';
 import type { Activity } from './model';
 import { coordinates } from './model';
@@ -35,18 +35,12 @@ export function DayMap({
   onSelect: (id: string) => void;
   unavailable?: boolean;
 }) {
-  const [enabled, setEnabled] = useState(true);
   const routes = googleWalkingRoutes(activities);
   const mapped = activities.filter((a) => coordinates(a.place));
   return (
     <section className="day-map" aria-labelledby="day-map-title">
       <div className="map-panel-title">
         <h3 id="day-map-title">Map & directions</h3>
-        {mapped.length > 0 && !unavailable ? (
-          <button className="text-button" onClick={() => setEnabled((value) => !value)}>
-            {enabled ? 'Hide map' : 'Show map'}
-          </button>
-        ) : null}
       </div>
       <div className="google-route-actions">
         <p>
@@ -69,8 +63,8 @@ export function DayMap({
         {mapped.length < 2 ? (
           <p>
             {mapped.length
-              ? 'Add a second pinned stop to get a walking route.'
-              : 'Add locations in Edit this day to show pins and walking routes.'}
+              ? 'Walking directions need at least two pinned stops.'
+              : 'No pinned stops in this day. Ask for a place in the change conversation.'}
           </p>
         ) : null}
         {mapped.length < activities.length ? (
@@ -82,7 +76,7 @@ export function DayMap({
           <h3>The map isn’t available just now.</h3>
           <p>Your schedule and activity details are still available.</p>
         </div>
-      ) : enabled && mapped.length ? (
+      ) : mapped.length ? (
         <MapBoundary>
           <Suspense
             fallback={
@@ -101,7 +95,7 @@ export function DayMap({
             : 'Add a place to each stop. Stops without coordinates remain in your schedule.'}
         </p>
       )}
-      {enabled && mapped.length ? (
+      {mapped.length ? (
         <p className="map-preview-note">
           Map preview: OpenStreetMap. The dotted line shows stop order; use Google Maps above for
           directions.
@@ -140,7 +134,7 @@ export function DayMap({
           </li>
         ))}
       </ol>
-      {enabled && mapped.length > 0 ? (
+      {mapped.length > 0 ? (
         <p className="map-footnote">
           Map data © OpenStreetMap contributors.{' '}
           <a

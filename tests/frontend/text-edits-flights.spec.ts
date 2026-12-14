@@ -1,0 +1,332 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { account, savedTrips, chatChange, postTrip } from './helpers';
+import { createEmptyPlan } from '../../frontend/src/planner/model';
+import { romeDetails } from '../../frontend/src/demo/rome';
+async function preview(page: Page) {
+  await page.goto('/plan');
+  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
+  await expect(page.locator('.preview-table')).toBeVisible();
+}
+const days = (page: Page) => page.getByRole('group', { name: 'Preview a day' }).getByRole('button');
+async function ask(page: Page, text: string) {
+  await page.getByLabel('What would you like to change?').fill(text);
+  await page.getByRole('button', { name: 'Preview change', exact: false }).click();
+}
+async function save(page: Page) {
+  await page.getByRole('button', { name: /^Save (trip|draft)$/, exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+}
+
+test('only text edits remain and old day editor links redirect to the right conversation', async ({
+  page,
+}) => {
+  await account(page);
+  await preview(page);
+  await save(page);
+  await expect(page.getByText('Manual editor', { exact: false })).toHaveCount(0);
+  await expect(page.locator('.day-cards')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Rename trip', exact: true })).toHaveCount(0);
+  await page.goto('/itinerary/day/2/edit');
+  await expect(days(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { name: 'Ask for a change', exact: true })).toBeFocused();
+  await page.getByRole('link', { name: 'Costs', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit budget', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ask to change budget' })).toBeVisible();
+});
+
+test('a named day in chat changes that day and opens it after Apply, preserving other days and private versions', async ({
+  page,
+}) => {
+  await account(page);
+  await preview(page);
+  await save(page);
+  const before = (await savedTrips(page))[0];
+  await ask(page, 'In day 2 remove Pantheon');
+  await expect(page.getByRole('heading', { name: 'Review changes for day 2' })).toBeVisible();
+  await expect(days(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
+  await expect(days(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.preview-table')).not.toContainText('Pantheon');
+  await save(page);
+  const after = (await savedTrips(page))[0];
+  expect(after.days[0].activities.map(({ place_id, ...a }) => a)).toEqual(
+    before.days[0].activities.map(({ place_id, ...a }) => a),
+  );
+  expect(after.days[2].activities.map(({ place_id, ...a }) => a)).toEqual(
+    before.days[2].activities.map(({ place_id, ...a }) => a),
+  );
+  expect(after.version).toBe(2);
+});
+
+test('replacement uses a source-backed nearby place and does not invent a price', async ({
+  page,
+}) => {
+  await preview(page);
+  await days(page).nth(1).click();
+  await ask(page, 'Replace stop 1 with Trevi Fountain');
+  await expect(page.getByRole('table', { name: 'Before and after your edit' })).toContainText(
+    'Trevi Fountain',
+  );
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
+  await expect(page.locator('.preview-table')).toContainText('Trevi Fountain');
+  await expect(page.locator('.preview-table .venue-source').first()).toHaveAttribute(
+    'href',
+    /wikipedia.org/,
+  );
+  await expect(page.locator('.preview-table')).toContainText('To confirm');
+});
+
+test('add honors main-stop cap, removal frees a slot, and the addition is reviewed first', async ({
+  page,
+}) => {
+  await preview(page);
+  await days(page).nth(1).click();
+  await ask(page, 'Add Trevi Fountain');
+  await expect(page.locator('.chat-status')).toContainText('pace');
+  await chatChange(page, 'Remove stop 1');
+  await ask(page, 'Add Trevi Fountain');
+  await expect(page.locator('.preview-table')).not.toContainText('Trevi Fountain');
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
+  await expect(page.locator('.preview-table')).toContainText('Trevi Fountain');
+});
+
+test('less walking keeps rest, reduces stops, and Undo restores the same schedule', async ({
+  page,
+}) => {
+  await preview(page);
+  const before = await page.locator('.preview-table').innerText();
+  const count = await page.locator('.preview-table tbody tr').count();
+  await chatChange(page, 'Less walking');
+  await expect(page.locator('.preview-table tbody tr')).toHaveCount(count - 1);
+  await expect(page.locator('.preview-table')).toContainText('Lunch, coffee');
+  await page.getByRole('button', { name: 'Undo last chat edit' }).click();
+  expect(await page.locator('.preview-table').innerText()).toBe(before);
+});
+
+test('a trip changed by route checks cannot receive a stale chat proposal', async ({ page }) => {
+  await preview(page);
+  await ask(page, 'Start this day at 10:30');
+  await page.route('https://routing.openstreetmap.de/**', async (r) => {
+    const points = new URL(r.request().url()).pathname.split('/').at(-1)!.split(';');
+    await r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        code: 'Ok',
+        routes: [{ legs: points.slice(1).map(() => ({ duration: 420 })) }],
+      }),
+    });
+  });
+  await page.getByText('Sources & route checks', { exact: true }).click();
+  await page.getByRole('button', { name: 'Check walking routes', exact: true }).click();
+  await expect(page.getByText('Walking routes checked', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
+  await expect(page.locator('.chat-status')).toContainText('Your itinerary changed');
+});
+
+test('an empty saved day can receive a catalog stop through chat and be reopened', async ({
+  page,
+}) => {
+  await account(page);
+  const plan = createEmptyPlan(romeDetails());
+  const response = await postTrip(page.request, plan);
+  expect(response.ok()).toBe(true);
+  await page.goto('/my-trips');
+  await page.getByRole('button', { name: 'Open trip', exact: true }).click();
+  await chatChange(page, 'Add Colosseum');
+  await save(page);
+  await page.reload();
+  await expect(page.locator('.preview-table')).toContainText('Colosseum');
+  await expect(page.locator('.preview-table')).toContainText('Lunch, coffee');
+});
+
+test('flights provide a real external search with trip dates and no invented fares when disconnected', async ({
+  page,
+}) => {
+  await page.goto('/example');
+  await page.getByRole('link', { name: 'Flights', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Find flights', exact: true })).toHaveCount(0);
+  await page.getByLabel('Departure airport code').fill('bey');
+  const link = page.getByRole('link', { name: 'Search current flights', exact: false });
+  await expect(link).toBeVisible();
+  const url = new URL((await link.getAttribute('href'))!);
+  expect(url.hostname).toBe('www.google.com');
+  expect(url.searchParams.get('q')).toContain('BEY to Rome');
+  await page.getByLabel('Adults', { exact: true }).selectOption('2');
+  await page.getByLabel('Nonstop only').check();
+  await expect(link).toHaveAttribute('href', /2%20adults/);
+  await expect(link).toHaveAttribute('href', /nonstop/);
+  await expect(page.locator('.flight-offer')).toHaveCount(0);
+});
+
+test('flight provider errors leave the itinerary and search input intact', async ({ page }) => {
+  await page.route('**/api/flights/status', (r) => r.fulfill({ json: { available: true } }));
+  await page.route('**/api/flights/search', (r) =>
+    r.fulfill({ status: 503, json: { error: { message: 'Flight prices could not be checked.' } } }),
+  );
+  await page.goto('/example');
+  const total = await page.getByTestId('itinerary-total').innerText();
+  await page.getByRole('link', { name: 'Flights', exact: true }).click();
+  await page.getByLabel('Departure airport code').fill('BEY');
+  await page.getByRole('button', { name: 'Find flights', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be checked');
+  await expect(page.getByLabel('Departure airport code')).toHaveValue('BEY');
+  expect(await page.getByTestId('itinerary-total').innerText()).toBe(total);
+});
+
+test('current provider offers show actual source, totals and airport-local segments without a fake booking action', async ({
+  page,
+}) => {
+  const checkedAt = Date.now();
+  await page.clock.install({ time: new Date(checkedAt) });
+  await page.route('**/api/flights/status', (r) => r.fulfill({ json: { available: true } }));
+  await page.route('**/api/flights/search', (r) =>
+    r.fulfill({
+      json: {
+        source: 'Duffel',
+        live: true,
+        checked_at: new Date().toISOString(),
+        offers: [
+          {
+            amount: '240.50',
+            expires_at: new Date(checkedAt + 1200000).toISOString(),
+            currency: 'EUR',
+            journeys: [
+              [
+                {
+                  from: 'BEY',
+                  to: 'FCO',
+                  departure: '2027-04-12T09:00:00',
+                  arrival: '2027-04-12T11:00:00',
+                  carrier: 'ME',
+                  operator: 'Middle East Airlines',
+                  number: '231',
+                },
+              ],
+            ],
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/example');
+  await page.getByRole('link', { name: 'Flights', exact: true }).click();
+  await page.getByLabel('Departure airport code').fill('BEY');
+  await page.getByLabel('Journey', { exact: true }).selectOption('oneway');
+  await page.getByRole('button', { name: 'Find flights', exact: true }).click();
+  await expect(page.locator('.flight-price')).toHaveText('EUR 240.50');
+  await expect(page.getByRole('region', { name: 'Flight search results' })).toContainText('Duffel');
+  await expect(page.locator('.flight-offer')).toContainText('BEY → FCO');
+  await page.clock.fastForward(1200001);
+  await expect(page.locator('.flight-offer')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('expired');
+  await page.getByLabel('Adults', { exact: true }).selectOption('2');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('flight endpoints enforce CSRF and reject malformed searches before provider dispatch', async ({
+  page,
+}) => {
+  expect((await page.request.post('/api/flights/search', { data: {} })).status()).toBe(403);
+  const session = await (await page.request.get('/api/session')).json();
+  const headers = { 'X-CSRF-Token': session.csrf_token };
+  expect(
+    (
+      await page.request.post('/api/flights/search', {
+        headers,
+        data: {
+          details: romeDetails(),
+          origin: 'https://evil.example',
+          adults: 1,
+          round_trip: true,
+          non_stop: true,
+        },
+      })
+    ).status(),
+  ).toBe(422);
+  const r = await page.request.post('/api/flights/search', {
+    headers,
+    data: { details: romeDetails(), origin: 'BEY', adults: 1, round_trip: true, non_stop: true },
+  });
+  expect(r.status()).toBe(503);
+  expect((await r.json()).error.message).toBeTruthy();
+});
+
+for (const width of [375, 1440])
+  test(`simplified schedule, costs, flights and chat proposals fit and pass accessibility at ${width}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width, height: 950 });
+    await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+    await account(page);
+    await preview(page);
+    async function check(label: string) {
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        label,
+      ).toBe(true);
+      expect(
+        (
+          await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+        ).violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
+        label,
+      ).toEqual([]);
+      await page.screenshot({ path: `test-results/clean-${label}-${width}.png`, fullPage: true });
+    }
+    await check('schedule');
+    await ask(page, 'Less walking');
+    await check('proposal');
+    await page.getByRole('button', { name: 'Keep original', exact: true }).click();
+    await page.getByRole('link', { name: 'Costs', exact: true }).click();
+    await check('costs');
+    await page.getByRole('link', { name: 'Flights', exact: true }).click();
+    await page.getByLabel('Departure airport code').fill('BEY');
+    await check('flights');
+    await page
+      .getByRole('navigation', { name: 'Itinerary sections' })
+      .getByRole('link', { name: 'Itinerary', exact: true })
+      .click();
+    await save(page);
+    for (const path of ['/', '/my-trips', '/account', '/help', '/plan', '/does-not-exist']) {
+      await page.goto(path);
+      await check(path.replaceAll('/', '') || 'home');
+    }
+  });
+
+test('mobile map opens from one control, keeps usable directions on tile failure and selects its schedule row', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 950 });
+  await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
+  await page.goto('/example');
+  await page.getByRole('button', { name: 'Show map', exact: true }).click();
+  await expect(page.locator('.google-route-actions a').first()).toHaveAttribute(
+    'href',
+    /travelmode=walking/,
+  );
+  await expect(page.getByRole('heading', { name: 'The map couldn’t load.' })).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Show Museum visit on the schedule', exact: true })
+    .click();
+  await expect(page.locator('.preview-table tr.selected')).toContainText('Museum visit');
+  await page.getByRole('button', { name: 'Hide map', exact: true }).first().click();
+  await expect(page.locator('.google-route-actions')).toBeHidden();
+});
+
+test('legacy map bookmarks open the selected day map on mobile', async ({ page }) => {
+  await account(page);
+  await preview(page);
+  await save(page);
+  await page.setViewportSize({ width: 375, height: 950 });
+  await page.goto('/itinerary/day/2#day-locations');
+  await expect(days(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Hide map', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(page.locator('.google-route-actions a').first()).toBeVisible();
+});

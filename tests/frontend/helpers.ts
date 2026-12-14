@@ -25,11 +25,18 @@ export async function postTrip(api: APIRequestContext, plan: Plan) {
   });
 }
 
-// Older outline/edit regressions deliberately exercise the preserved manual layout.
+// Legacy intake tests exercise the all-fields input route, never the retired itinerary editor.
 export async function openManualFields(page: Page) {
-  if (new URL(page.url()).pathname === '/plan') {
-    await expect(page.locator('.guided-planner')).toBeVisible();
-    await page.getByText('Advanced tools', { exact: true }).click();
-    await page.getByRole('link', { name: 'Open all trip fields', exact: true }).click();
-  }
+  if (new URL(page.url()).pathname === '/plan') await page.goto('/trips/new');
+}
+
+export async function chatChange(page: Page, text: string) {
+  if (!(await page.getByLabel('What would you like to change?').count()))
+    await page
+      .getByRole('navigation', { name: 'Itinerary sections' })
+      .getByRole('link', { name: 'Itinerary', exact: true })
+      .click();
+  await page.getByLabel('What would you like to change?').fill(text);
+  await page.getByRole('button', { name: 'Preview change', exact: false }).click();
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
 }

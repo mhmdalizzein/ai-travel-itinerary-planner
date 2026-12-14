@@ -1,3 +1,4 @@
+import { chatChange } from './helpers';
 import { test, expect } from '@playwright/test';
 import { accountEntry } from '../../frontend/src/account-entry';
 import { account, testPassword } from './helpers';
@@ -40,9 +41,7 @@ test('registration validates fields, creates a real session and never stores cre
 test('opening sign-in while already signed in keeps the current itinerary', async ({ page }) => {
   await account(page);
   await page.goto('/example');
-  await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
-  await page.getByLabel('Trip name', { exact: true }).fill('My unsaved title');
-  await page.getByRole('button', { name: 'Update name', exact: true }).click();
+  await chatChange(page, 'Rename trip to ' + 'My unsaved title');
   await page.goto('/login');
   await page.getByRole('link', { name: 'Continue planning', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'My unsaved title', exact: true })).toBeVisible();

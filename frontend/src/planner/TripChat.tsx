@@ -15,7 +15,13 @@ type Proposal = {
 };
 type Reply = Proposal | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
 
-export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplied: () => void }) {
+export function TripChat({
+  dayNumber,
+  onApplied,
+}: {
+  dayNumber: number;
+  onApplied: (day?: number) => void;
+}) {
   const { plan, setPlan } = usePlanner();
   const { post } = useAuth();
   const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
@@ -23,7 +29,11 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [conversation, setConversation] = useState<{ role: 'you' | 'editor'; text: string }[]>([]);
-  const [pending, setPending] = useState<{ original: Plan; reply: Proposal } | null>(null);
+  const [pending, setPending] = useState<{
+    original: Plan;
+    reply: Proposal;
+    targetDay: number;
+  } | null>(null);
   const [undo, setUndo] = useState<{ before: Plan; after: Plan } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const latest = useRef(plan);
@@ -70,6 +80,14 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
     setPending(null);
     setStatus('');
     const current = plan;
+    const mentionedDay = text.match(/\bday\s+(\d+)\b/i);
+    const targetDay = mentionedDay ? Number(mentionedDay[1]) : dayNumber;
+    if (!Number.isInteger(targetDay) || targetDay < 1 || targetDay > plan.days.length) {
+      setStatus('Choose a day in this trip.');
+      sending.current = false;
+      setBusy(false);
+      return;
+    }
     const controller = new AbortController();
     abort.current = controller;
     setConversation((previous) => [...previous.slice(-7), { role: 'you', text }]);
@@ -77,7 +95,7 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
     try {
       const reply = await post<Reply>(
         '/planning/edit',
-        { plan: current, day_number: dayNumber, message: text },
+        { plan: current, day_number: targetDay, message: text },
         controller.signal,
       );
       if (controller.signal.aborted) return;
@@ -109,7 +127,7 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
           reply.plan.id !== current.id
         )
           throw new Error('The proposed change could not be validated. Your trip is unchanged.');
-        setPending({ original: current, reply });
+        setPending({ original: current, reply, targetDay });
       }
       setConversation((previous) => [
         ...previous.slice(-7),
@@ -140,50 +158,27 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
     setUndo({ before: pending.original, after: pending.reply.plan });
     setPending(null);
     setStatus('Changes applied to the preview. Save the trip to update your account copy.');
-    onApplied();
+    onApplied(pending.targetDay);
   }
   return (
     <section className="trip-chat" id="trip-chat" aria-labelledby="trip-chat-title">
       <div className="chat-heading">
         <div>
-          <span className="section-kicker">Make it your own</span>
           <h2 id="trip-chat-title" tabIndex={-1}>
             Ask for a change
           </h2>
         </div>
         <span className="editor-mode">
-          {mode === 'ai'
-            ? 'AI mode enabled'
-            : mode === 'guided'
-              ? 'Guided edit mode'
-              : 'Editor connection pending'}
+          {mode === 'ai' ? 'AI editor' : mode === 'guided' ? 'Catalog edits' : 'Connecting editor'}
         </span>
       </div>
-      <p>
-        Editing <strong>day {dayNumber}</strong>. Describe a change, review the proposal, then apply
-        it.
-      </p>
+      <p>Type a change for day {dayNumber}, or name another day. Review it before applying.</p>
       {mode !== 'ai' ? (
         <p className="chat-mode-note">
-          Free-form AI is not connected yet. Guided mode understands the example requests below;
-          broader changes will ask for clarification.
+          Catalog edits are available. Free-form AI is not connected; places and walking times are
+          not live-verified.
         </p>
       ) : null}
-      <div className="chat-suggestions" aria-label="Example change requests">
-        {['Start this day at 10:30', 'Remove stop 1', 'Set trip budget to 250'].map((text) => (
-          <button
-            key={text}
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setMessage(text);
-              input.current?.focus();
-            }}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
       {conversation.length ? (
         <div
           className="chat-messages"
@@ -213,7 +208,7 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
           onChange={(event) => setMessage(event.target.value)}
           maxLength={500}
           rows={3}
-          placeholder="For example: Start this day at 10:30"
+          placeholder="e.g. In day 1 remove Colosseum, or: Less walking"
           disabled={busy}
         />
         <div className="chat-send-row">
@@ -226,9 +221,14 @@ export function TripChat({ dayNumber, onApplied }: { dayNumber: number; onApplie
       {pending ? (
         <div className="edit-proposal" aria-label="Proposed itinerary changes">
           <h3 ref={proposalTitle} tabIndex={-1}>
-            Review the proposed changes
+            Review changes for day {pending.targetDay}
           </h3>
-          <div className="table-scroll">
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Before and after comparison"
+          >
             <table>
               <caption className="visually-hidden">Before and after your edit</caption>
               <thead>

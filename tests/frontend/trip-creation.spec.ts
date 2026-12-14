@@ -1,3 +1,4 @@
+import { chatChange } from './helpers';
 import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
@@ -227,9 +228,7 @@ test('review protects an open itinerary with unsaved changes before replacing it
   await review(page);
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toBeVisible();
-  await page.locator('.day-card').first().click();
-  await page.getByRole('link', { name: 'Edit this day', exact: true }).click();
-  await page.getByRole('button', { name: 'Replace with coffee', exact: true }).click();
+  await chatChange(page, 'Rename trip to A personal Rome trip');
   await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
@@ -237,7 +236,9 @@ test('review protects an open itinerary with unsaved changes before replacing it
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Open Rome example', exact: true })).toBeFocused();
   await nav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+162\.00/);
+  await expect(
+    page.getByRole('heading', { name: 'A personal Rome trip', exact: true }),
+  ).toBeVisible();
   await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await page.getByRole('link', { name: 'Review trip details', exact: true }).click();
   await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();

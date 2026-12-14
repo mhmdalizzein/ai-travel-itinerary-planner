@@ -1,8 +1,6 @@
-import { useUnsavedForm } from '../components/UnsavedForms';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { usePlanner } from '../planner/context';
-import { useTripDraft } from '../trip-draft';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import {
@@ -15,16 +13,11 @@ import {
   unplannedDays,
   type Category,
 } from '../planner/model';
-import { dateLabel, normalizeBudget } from '../trips';
+import { dateLabel } from '../trips';
 const categories: Category[] = ['activity', 'food', 'local_travel'];
 export function Budget() {
-  const { plan, setPlan } = usePlanner();
-  const { syncPlan } = useTripDraft();
-  const [editing, setEditing] = useState(false),
-    [amount, setAmount] = useState(''),
-    [error, setError] = useState(''),
-    [onlyMissing, setOnlyMissing] = useState(false);
-  useUnsavedForm(editing && amount !== (plan?.details.budget_amount ?? ''));
+  const { plan } = usePlanner();
+  const [onlyMissing, setOnlyMissing] = useState(false);
   if (!plan) return <EmptyPlan />;
   const activities = allActivities(plan),
     total = estimate(activities),
@@ -47,65 +40,10 @@ export function Budget() {
             Activities, food and local travel for your trip. Flights and accommodation are separate.
           </p>
         </div>
-        <button
-          className="text-button"
-          onClick={() => {
-            setAmount(plan.details.budget_amount);
-            setEditing(true);
-            setError('');
-          }}
-        >
-          Edit budget
-        </button>
+        <Link className="text-link" to="/itinerary#trip-chat">
+          Ask to change budget
+        </Link>
       </div>
-      {editing ? (
-        <form
-          className="budget-editor"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const normalized = normalizeBudget(amount);
-            if (!normalized || (currency === 'JPY' && !normalized.endsWith('.00'))) {
-              setError(
-                currency === 'JPY'
-                  ? 'Enter a whole nonnegative amount for yen.'
-                  : 'Enter an amount from 0 to 99,999,999.99, with up to two decimal places.',
-              );
-              return;
-            }
-            const details = { ...plan.details, budget_amount: normalized };
-            setPlan({ ...plan, details });
-            syncPlan(plan.id, details);
-            setEditing(false);
-          }}
-        >
-          <div className="field">
-            <label htmlFor="updated-budget">Trip budget ({currency})</label>
-            <input
-              id="updated-budget"
-              autoFocus
-              inputMode={currency === 'JPY' ? 'numeric' : 'decimal'}
-              value={amount}
-              maxLength={30}
-              onChange={(e) => setAmount(e.target.value)}
-              aria-invalid={!!error}
-              aria-describedby={error ? 'updated-budget-error' : undefined}
-            />
-            {error ? (
-              <p id="updated-budget-error" className="field-error" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </div>
-          <div className="action-row">
-            <button className="button" type="submit">
-              Update budget
-            </button>
-            <button className="button secondary" type="button" onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : null}
       <section
         className={`budget-overview ${left < 0 ? 'over-budget' : ''}`}
         aria-label="Trip budget summary"
@@ -264,7 +202,7 @@ export function Budget() {
               {shown.map(({ activity, dayIndex }) => (
                 <tr key={activity.activity_id}>
                   <th scope="row">
-                    <Link to={`/itinerary/day/${dayIndex + 1}/edit`}>{activity.title}</Link>
+                    <Link to={`/itinerary?day=${dayIndex + 1}#trip-chat`}>{activity.title}</Link>
                     <small>Day {dayIndex + 1}</small>
                   </th>
                   {categories.map((code) => {

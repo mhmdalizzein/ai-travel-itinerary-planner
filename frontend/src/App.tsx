@@ -14,8 +14,9 @@ import { StartTrip } from './pages/StartTrip';
 import { PlannerEntry } from './pages/PlannerEntry';
 import { Generating } from './pages/Generating';
 import { Itinerary } from './pages/Itinerary';
-import { DailyPlan } from './pages/DailyPlan';
-import { EditDay } from './pages/EditDay';
+import { Flights } from './pages/Flights';
+import { LegacyDayRedirect } from './pages/LegacyDayRedirect';
+
 import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
 import { Help } from './pages/Help';
@@ -151,7 +152,7 @@ export default function App() {
             path="/itinerary/day/:dayNumber"
             element={
               <SessionGate>
-                <DailyPlan />
+                <LegacyDayRedirect />
               </SessionGate>
             }
           />
@@ -159,7 +160,7 @@ export default function App() {
             path="/itinerary/day/:dayNumber/edit"
             element={
               <SessionGate>
-                <EditDay />
+                <LegacyDayRedirect chat />
               </SessionGate>
             }
           />
@@ -168,6 +169,14 @@ export default function App() {
             element={
               <SessionGate>
                 <Budget />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/flights"
+            element={
+              <SessionGate>
+                <Flights />
               </SessionGate>
             }
           />

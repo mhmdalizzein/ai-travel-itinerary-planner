@@ -489,13 +489,7 @@ export function GuidedPlanner() {
         </div>
         <aside className="wizard-outline">
           <TripOutline input={input} catalog={catalog} />
-          <details className="advanced-planning">
-            <summary>Advanced tools</summary>
-            <p>Use the manual field layout for detailed outline review.</p>
-            <Link className="text-link" to="/trips/new">
-              Open all trip fields
-            </Link>
-          </details>
+
           <button
             className="text-button"
             type="button"

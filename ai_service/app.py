@@ -5,6 +5,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .edits import EditRequest, ai_edit_ready, propose_edit
+from .flights import FlightSearch
+from .flights import ready as flights_ready
+from .flights import search as search_flights
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
@@ -45,7 +48,16 @@ def create_app(service_token: str):
     def edit_status():
         return {
             "mode": "ai" if ai_edit_ready() else "guided",
-            "supported_actions": ["start_day", "remove_stop", "rename_day", "set_budget"],
+            "supported_actions": [
+                "start_day",
+                "remove_stop",
+                "rename_day",
+                "rename_trip",
+                "set_budget",
+                "add_stop",
+                "replace_stop",
+                "less_walking",
+            ],
         }
 
     @app.post("/v1/edit", dependencies=[Depends(authorize)])
@@ -56,6 +68,17 @@ def create_app(service_token: str):
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.get("/v1/flights/status", dependencies=[Depends(authorize)])
+    def flight_status():
+        return {"available": flights_ready(), "source": "Duffel", "environment": "production"}
+
+    @app.post("/v1/flights/search", dependencies=[Depends(authorize)])
+    def flights(body: FlightSearch):
+        try:
+            return search_flights(body)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
 
     @app.post("/v1/preview", dependencies=[Depends(authorize)])
     def preview(body: PlanningRequest):

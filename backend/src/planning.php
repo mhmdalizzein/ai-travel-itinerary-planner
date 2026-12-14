@@ -62,3 +62,22 @@ function propose_itinerary_edit(PDO $pdo, array $body): array
     } elseif (($response['kind'] ?? '') !== 'clarification') throw new HttpError(503, 'No usable edit was returned.');
     return $response;
 }
+
+function search_flight_offers(PDO $pdo, array $body): array
+{
+    rate_limit('flights:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 10, 600);
+    if (!($body['details'] ?? null) instanceof stdClass) throw new HttpError(422, 'Choose a trip first.');
+    $d = json_decode(json_encode($body['details'], JSON_THROW_ON_ERROR), true);
+    $details = validate_trip_details($pdo, [
+        'destination_id'=>$d['destination']['destination_id'] ?? null,
+        'start_date'=>$d['start_date'] ?? null, 'end_date'=>$d['end_date'] ?? null,
+        'budget_amount'=>$d['budget_amount'] ?? null, 'currency_code'=>$d['currency_code'] ?? null,
+        'interest_ids'=>array_map(fn($i)=>is_array($i) ? ($i['interest_id'] ?? null) : null, is_array($d['interests'] ?? null) ? $d['interests'] : []),
+    ]);
+    $airports = ['Beirut'=>'BEY', 'Paris'=>'PAR', 'London'=>'LON', 'Tokyo'=>'TYO', 'Istanbul'=>'IST', 'Rome'=>'ROM', 'New York'=>'NYC'];
+    $destination = $airports[$details['destination']['city_name']] ?? null;
+    $origin = $body['origin'] ?? null;
+    $adults = $body['adults'] ?? null;
+    if (!$destination || !is_string($origin) || !preg_match('/^[A-Z]{3}$/', $origin) || !is_int($adults) || $adults < 1 || $adults > 6 || !is_bool($body['non_stop'] ?? null) || !is_bool($body['round_trip'] ?? null)) throw new HttpError(422, 'Choose a departure airport and between 1 and 6 adult passengers.');
+    return planning_service('/v1/flights/search', ['origin'=>$origin, 'destination'=>$destination, 'departure_date'=>$details['start_date'], 'return_date'=>$body['round_trip'] ? $details['end_date'] : null, 'adults'=>$adults, 'currency'=>$details['currency_code'], 'non_stop'=>$body['non_stop']]);
+}

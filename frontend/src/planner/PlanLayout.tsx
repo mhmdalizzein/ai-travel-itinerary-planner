@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
-import { isSample, unplannedDays } from './model';
+import { isSample, unplannedDays, allActivities, estimate, money } from './model';
 import { dateLabel } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
 import { useAuth } from '../auth';
@@ -12,6 +12,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
   const { user } = useAuth();
   const [error, setError] = useState('');
   if (!plan) return <EmptyPlan />;
+  const total = estimate(allActivities(plan));
   async function keep(copy = false) {
     try {
       await save(copy);
@@ -46,7 +47,15 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
             </div>
             <h1>{plan.title}</h1>
             <p>
-              {dateLabel(plan.details.start_date)} — {dateLabel(plan.details.end_date)}
+              {dateLabel(plan.details.start_date)} — {dateLabel(plan.details.end_date)} ·{' '}
+              <Link to="/budget">
+                <span data-testid="itinerary-total">
+                  {total.unknown && !total.known
+                    ? 'Prices to confirm'
+                    : money(total.known, plan.details.currency_code)}
+                </span>{' '}
+                {total.unknown && !total.known ? '' : total.unknown ? 'known costs' : 'estimated'}
+              </Link>
             </p>
           </div>
           <div className="save-control">
@@ -97,13 +106,10 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       ) : null}
       <nav className="plan-tabs" aria-label="Itinerary sections">
         <NavLink end to="/itinerary">
-          Overview
+          Itinerary
         </NavLink>
-        <NavLink to="/itinerary/day/1" className={section === 'day' ? 'active' : undefined}>
-          Daily plan
-        </NavLink>
-        <NavLink to="/budget">Budget estimate</NavLink>
-        {user ? <NavLink to="/my-trips">My trips</NavLink> : null}
+        <NavLink to="/budget">Costs</NavLink>
+        <NavLink to="/flights">Flights</NavLink>
       </nav>
       {children}
     </section>

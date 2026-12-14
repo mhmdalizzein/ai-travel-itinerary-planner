@@ -1,23 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePlanner } from './context';
 import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
 import { durationLabel, estimate, money, minutes } from './model';
+import { sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
 import { dateLabel } from '../trips';
 
 export function ItineraryPreview() {
   const { plan } = usePlanner();
+  const [query] = useSearchParams();
+  const requestedDay = Number(query.get('day') ?? 1);
   const [index, setIndex] = useState(0);
+  useEffect(() => {
+    setIndex(Number.isInteger(requestedDay) && requestedDay > 0 ? requestedDay - 1 : 0);
+  }, [requestedDay]);
   const [selected, setSelected] = useState<string | null>(null);
   const [mapOpen, setMapOpen] = useState(() => matchMedia('(min-width: 1101px)').matches);
   const title = useRef<HTMLHeadingElement>(null);
   const { hash } = useLocation();
   useEffect(() => {
-    if (hash !== '#trip-preview' && hash !== '#trip-chat') return;
+    if (hash !== '#trip-preview' && hash !== '#trip-chat' && hash !== '#preview-map') return;
+    if (hash === '#preview-map') setMapOpen(true);
     const frame = requestAnimationFrame(() => {
-      if (hash === '#trip-chat') {
+      if (hash === '#preview-map') {
+        document.getElementById('preview-map')?.scrollIntoView({ block: 'start' });
+      } else if (hash === '#trip-chat') {
         document.getElementById('trip-chat-title')?.focus({ preventScroll: true });
         document.getElementById('trip-chat')?.scrollIntoView({ block: 'start' });
       } else {
@@ -39,11 +48,9 @@ export function ItineraryPreview() {
     <section className="itinerary-preview" id="trip-preview" aria-labelledby="preview-title">
       <div className="preview-heading">
         <div>
-          <span className="section-kicker">Your itinerary is ready</span>
           <h2 id="preview-title" ref={title} tabIndex={-1}>
-            {plan.details.destination.city_name}: your day-by-day preview
+            Your itinerary
           </h2>
-          <p>Read the schedule, see the route, or ask for a change below.</p>
         </div>
         <a className="button secondary" href="#trip-chat">
           Ask for a change ↓
@@ -65,7 +72,7 @@ export function ItineraryPreview() {
           </button>
         ))}
       </div>
-      <div className="preview-workspace">
+      <div className="preview-workspace" data-map={mapOpen}>
         <div className="preview-schedule">
           <div className="preview-day-heading">
             <div>
@@ -75,20 +82,17 @@ export function ItineraryPreview() {
               </p>
             </div>
             <button
-              className="text-button"
+              className="button secondary map-toggle"
               type="button"
+              aria-expanded={mapOpen}
+              aria-controls="preview-map"
               onClick={() => {
-                setMapOpen(true);
-                requestAnimationFrame(() =>
-                  document.getElementById('preview-map')?.scrollIntoView({ block: 'start' }),
-                );
+                setMapOpen((v) => !v);
               }}
             >
-              Map & directions ↓
+              {' '}
+              {mapOpen ? 'Hide map' : 'Show map'}{' '}
             </button>
-            <Link className="text-link" to={`/itinerary/day/${dayIndex + 1}/edit`}>
-              Manual editor →
-            </Link>
           </div>
           {day.activities.length ? (
             <table className="preview-table">
@@ -124,11 +128,23 @@ export function ItineraryPreview() {
                           {activity.place?.name ?? 'Free time · choose a place nearby'} ·{' '}
                           {durationLabel(minutes(activity.end_time) - minutes(activity.start_time))}
                         </p>
-                        {n > 0 && activity.travel_minutes_before != null ? (
+                        {n > 0 &&
+                        activity.travel_minutes_before != null &&
+                        activity.travel_minutes_before > 0 ? (
                           <p className="preview-transfer">
                             ↳ {activity.travel_minutes_before} min travel ·{' '}
                             {plan.planning?.routes === 'checked' ? 'route checked' : 'estimate'}
                           </p>
+                        ) : null}
+                        {sourcePlace(activity) ? (
+                          <a
+                            className="text-link venue-source"
+                            href={sourcePlace(activity)!.source}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Venue info ↗
+                          </a>
                         ) : null}
                         {url ? (
                           <a href={url} target="_blank" rel="noopener noreferrer">
@@ -149,19 +165,15 @@ export function ItineraryPreview() {
           ) : (
             <div className="empty-day">
               <h3>This day is open</h3>
-              <p>Add a stop in the manual editor. We won’t invent places to fill the date.</p>
-              <Link className="button secondary" to={`/itinerary/day/${dayIndex + 1}/edit`}>
-                Add an activity
-              </Link>
+              <p>Ask below to add a known place to this day.</p>
             </div>
           )}
           <p className="preview-schedule-note">
             Hours and unpriced items need confirmation. Map directions include pinned stops only.
           </p>
         </div>
-        <aside className="preview-map" id="preview-map">
-          <details open={mapOpen} onToggle={(event) => setMapOpen(event.currentTarget.open)}>
-            <summary>Day {dayIndex + 1} map & directions</summary>
+        <aside className="preview-map" id="preview-map" hidden={!mapOpen}>
+          <div className="preview-map-content">
             {mapOpen ? (
               <DayMap
                 key={day.day_date}
@@ -180,13 +192,14 @@ export function ItineraryPreview() {
             ) : (
               <p>Open the map to see numbered stops and Google Maps walking directions.</p>
             )}
-          </details>
+          </div>
         </aside>
       </div>
       <TripChat
         key={plan.id}
         dayNumber={dayIndex + 1}
-        onApplied={() => {
+        onApplied={(targetDay) => {
+          if (targetDay) setIndex(targetDay - 1);
           requestAnimationFrame(() => {
             title.current?.focus({ preventScroll: true });
             document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });

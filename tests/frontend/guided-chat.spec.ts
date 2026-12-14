@@ -1,3 +1,4 @@
+import { chatChange } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { account, savedTrips } from './helpers';
@@ -7,9 +8,7 @@ async function examplePreview(page: Page) {
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Rome: your day-by-day preview', exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your itinerary', exact: true })).toBeVisible();
 }
 const days = (page: Page) => page.getByRole('group', { name: 'Preview a day' }).getByRole('button');
 
@@ -93,19 +92,6 @@ test('unsupported and impossible chat requests preserve the existing schedule an
     'Start this day at 18:00',
   );
   expect(await page.locator('.preview-table').innerText()).toBe(before);
-});
-
-test('a changed trip cannot receive a stale chat proposal', async ({ page }) => {
-  await examplePreview(page);
-  await page.getByLabel('What would you like to change?').fill('Start this day at 10:30');
-  await page.getByRole('button', { name: 'Preview change', exact: false }).click();
-  await expect(page.getByRole('button', { name: 'Apply changes', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
-  await page.getByLabel('Trip name', { exact: true }).fill('My own title');
-  await page.getByRole('button', { name: 'Update name', exact: true }).click();
-  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
-  await expect(page.locator('.chat-status')).toContainText('Your itinerary changed');
-  await expect(page.locator('.preview-table tbody tr').first()).toContainText('09:30');
 });
 
 test('a chat edit is saved through the existing private versioned trip API', async ({ page }) => {

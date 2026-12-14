@@ -1,3 +1,4 @@
+import { chatChange } from './helpers';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -99,6 +100,7 @@ test('five questions lead to an editable, routable itinerary and account saves r
       body: JSON.stringify({ code: 'Ok', routes: [{ legs }] }),
     });
   });
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await page.getByRole('button', { name: 'Check walking routes', exact: true }).click();
   await expect(page.getByText('Walking routes checked', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Sign in to save trip', exact: true }).click();
@@ -114,15 +116,14 @@ test('five questions lead to an editable, routable itinerary and account saves r
   expect(saved.trips[0].planning.preferences.pace).toBe(2);
   expect(saved.trips[0].planning.routes).toBe('checked');
   await page.reload();
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await expect(page.getByText('Walking routes checked', { exact: true })).toBeVisible();
-  await page.locator('.day-card').first().click();
-  await expect(
-    page.getByRole('link', { name: 'Place information & opening-hour links ↗' }).first(),
-  ).toBeVisible();
+
+  await expect(page.getByRole('link', { name: 'Venue info ↗' }).first()).toBeVisible();
 });
 test('routing failure preserves the entire existing itinerary', async ({ page }) => {
   await suggested(page);
-  const before = await page.locator('.day-cards').innerText();
+  const before = await page.locator('.preview-table').innerText();
   await page.route('https://routing.openstreetmap.de/**', (route) =>
     route.fulfill({
       status: 503,
@@ -130,9 +131,10 @@ test('routing failure preserves the entire existing itinerary', async ({ page })
       body: 'unavailable',
     }),
   );
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await page.getByRole('button', { name: 'Check walking routes', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('unavailable');
-  expect(await page.locator('.day-cards').innerText()).toBe(before);
+  expect(await page.locator('.preview-table').innerText()).toBe(before);
   await expect(page.getByText('Walking times estimated', { exact: true })).toBeVisible();
 });
 for (const width of [375, 1440])
@@ -230,13 +232,11 @@ test('editing a checked itinerary makes its walking-route status estimated again
       }),
     });
   });
+  await page.getByText('Sources & route checks', { exact: true }).click();
   await page.getByRole('button', { name: 'Check walking routes', exact: true }).click();
   await expect(page.getByText('Walking routes checked', { exact: true })).toBeVisible();
-  await page.locator('.day-card').first().click();
-  await page.getByRole('link', { name: 'Edit this day', exact: true }).click();
-  await page.getByRole('button', { name: 'Move Roman Forum earlier', exact: true }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Stops reordered.' })).toBeVisible();
-  await page.getByRole('link', { name: 'Overview', exact: true }).click();
+
+  await chatChange(page, 'Remove stop 1');
   await expect(page.getByText('Walking times estimated', { exact: true })).toBeVisible();
 });
 

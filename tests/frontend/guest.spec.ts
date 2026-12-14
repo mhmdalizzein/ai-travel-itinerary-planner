@@ -1,3 +1,4 @@
+import { chatChange } from './helpers';
 import { openManualFields } from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { createRomePlan } from '../../frontend/src/demo/rome';
@@ -23,9 +24,7 @@ test('account entry redirects a signed-in user without discarding the open draft
   page,
 }) => {
   await example(page);
-  await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
-  await page.getByLabel('Trip name', { exact: true }).fill('A draft worth keeping');
-  await page.getByRole('button', { name: 'Update name', exact: true }).click();
+  await chatChange(page, 'Rename trip to ' + 'A draft worth keeping');
   await page.goto('/register');
   await expect(page.getByRole('heading', { name: 'My trips', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Continue planning', exact: true }).click();
@@ -63,9 +62,7 @@ test('sign-out protects unsaved work and saved account trips reopen after sign-i
   await page.goto('/example');
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
-  await page.getByLabel('Trip name', { exact: true }).fill('Unsaved title');
-  await page.getByRole('button', { name: 'Update name', exact: true }).click();
+  await chatChange(page, 'Rename trip to ' + 'Unsaved title');
   await nav(page).getByRole('link', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sign out with unsaved changes?' });
@@ -155,9 +152,7 @@ test('visitor example edits survive sign-in and can then be saved privately', as
   await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
   await expect(page.getByRole('link', { name: 'My trips', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Rename trip', exact: true }).click();
-  await page.getByLabel('Trip name', { exact: true }).fill('My visitor itinerary');
-  await page.getByRole('button', { name: 'Update name', exact: true }).click();
+  await chatChange(page, 'Rename trip to ' + 'My visitor itinerary');
   expect((await page.request.get('/api/trips')).status()).toBe(401);
   expect((await page.request.post('/api/trips/save', { data: {} })).ok()).toBe(false);
   await page.getByRole('link', { name: 'Sign in to save trip', exact: true }).click();
