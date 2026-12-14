@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -36,3 +37,13 @@ for (const testing of [false, true])
       rmSync(folder, { recursive: true, force: true });
     }
   });
+
+test('private setup rejects redirected input and never echoes a supplied key', () => {
+  const result = spawnSync(process.execPath, ['scripts/setup-openai.mjs'], {
+    encoding: 'utf8',
+    input: 'test-only-key-must-never-be-echoed\n',
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /interactive terminal/);
+  assert.ok(!(result.stdout + result.stderr).includes('test-only-key-must-never-be-echoed'));
+});
