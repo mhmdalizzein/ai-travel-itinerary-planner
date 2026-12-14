@@ -330,3 +330,27 @@ test('legacy map bookmarks open the selected day map on mobile', async ({ page }
   );
   await expect(page.locator('.google-route-actions a').first()).toBeVisible();
 });
+
+test('flight page has its own title and account entry returns to the same trip flights', async ({
+  page,
+}) => {
+  await page.goto('/example');
+  await page.getByRole('link', { name: 'Flights', exact: true }).click();
+  await expect(page).toHaveTitle('Flights — Itinerary');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Sign in', exact: true })
+    .click();
+  await expect(page).toHaveURL(/next=flights/);
+  await page.getByRole('link', { name: 'Create an account', exact: true }).click();
+  await page.getByLabel('Your name').fill('Flight flow check');
+  await page.getByLabel('Email address').fill(`flight-${crypto.randomUUID()}@example.test`);
+  await page.getByLabel('Password', { exact: true }).fill('Flight-flow-check-2026');
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page).toHaveURL(/\/flights$/);
+  await expect(page).toHaveTitle('Flights — Itinerary');
+  await expect(page.getByRole('heading', { name: 'Flights to Rome', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Three days in Rome', exact: true }),
+  ).toBeVisible();
+});

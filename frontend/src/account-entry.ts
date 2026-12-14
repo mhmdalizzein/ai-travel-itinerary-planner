@@ -8,6 +8,7 @@ const destinations = {
   trips: '/my-trips',
   account: '/account',
   itinerary: '/itinerary',
+  flights: '/flights',
   review: '/trips/review',
 } as const;
 export function accountEntry(params: URLSearchParams) {
@@ -30,15 +31,17 @@ export function accountLink(
 ) {
   if (location.pathname !== '/login' && location.pathname !== '/register') {
     const next =
-      location.pathname.startsWith('/itinerary') || location.pathname === '/budget'
-        ? 'itinerary'
-        : location.pathname === '/trips/review'
-          ? 'review'
-          : location.pathname === '/trips/new'
-            ? 'details'
-            : location.pathname === '/plan' || (location.pathname === '/' && keepPlanner)
-              ? 'planner'
-              : null;
+      location.pathname === '/flights'
+        ? 'flights'
+        : location.pathname.startsWith('/itinerary') || location.pathname === '/budget'
+          ? 'itinerary'
+          : location.pathname === '/trips/review'
+            ? 'review'
+            : location.pathname === '/trips/new'
+              ? 'details'
+              : location.pathname === '/plan' || (location.pathname === '/' && keepPlanner)
+                ? 'planner'
+                : null;
     return { to: next ? `${path}?next=${next}` : path };
   }
   const entry = accountEntry(new URLSearchParams(location.search));
