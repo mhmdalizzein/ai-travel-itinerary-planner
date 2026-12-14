@@ -41,6 +41,8 @@ PAGES = [
 
 @pytest.fixture
 def inputs(monkeypatch):
+    # Independent mocked provider scenarios must not inherit another test's public-route rate window.
+    monkeypatch.setattr("ai_service.generation._last_route", 0.0)
     for k, v in {
         "AI_GENERATION_ENABLED": "1",
         "AI_EDITS_ENABLED": "1",
@@ -360,7 +362,8 @@ def test_missing_edited_day_or_route_failure_keeps_original(inputs, provider, mo
 
 
 def terminal(manager, job_id):
-    for _ in range(200):
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
         result = manager.read(job_id)
         if result["status"] not in ["queued", "running"]:
             return result
