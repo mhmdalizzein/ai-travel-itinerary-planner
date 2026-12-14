@@ -1,114 +1,72 @@
 import type { PlanningPreferences } from '../planner/curated';
+const names = ['History', 'Art', 'Nature', 'Food', 'Walking', 'Architecture'];
 export function PlanningChoices({
   prefs,
   setPrefs,
   category = 'all',
 }: {
-  category?: 'all' | 'style' | 'exclusions';
   prefs: PlanningPreferences;
-  setPrefs: (next: PlanningPreferences) => void;
+  setPrefs: (p: PlanningPreferences) => void;
+  category?: 'all' | 'style' | 'exclusions';
 }) {
   return (
-    <div className="inline-preferences">
+    <div className="inline-preferences written-preferences">
+      {category === 'all' ? (
+        <div className="field">
+          <label htmlFor="preference-interests">Your interests</label>
+          <textarea
+            id="preference-interests"
+            value={prefs.interests_text ?? prefs.focus.join(', ')}
+            rows={3}
+            maxLength={1000}
+            placeholder="Tell us what you enjoy and anything you really want to see."
+            onChange={(e) => setPrefs({ ...prefs, interests_text: e.target.value, focus: names })}
+          />
+        </div>
+      ) : null}
       {category !== 'exclusions' ? (
         <>
-          <fieldset>
-            <legend>
-              <span>02</span> How full should your days feel?
-            </legend>
-            <div className="choice-pair">
-              {([2, 3] as const).map((n) => (
-                <label key={n} className={prefs.pace === n ? 'selected' : ''}>
-                  <input
-                    type="radio"
-                    name="pace"
-                    value={n}
-                    checked={prefs.pace === n}
-                    onChange={() => setPrefs({ ...prefs, pace: n })}
-                  />
-                  <strong>{n === 2 ? 'Take it slow' : 'See a little more'}</strong>
-                  <span>{n} main activities, with a proper break.</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>
-              <span>03</span> When do you like to start?
-            </legend>
-            <label className="field">
-              <span>Earliest activity</span>
-              <select
-                value={prefs.start}
-                onChange={(e) => setPrefs({ ...prefs, start: e.target.value })}
-              >
-                <option value="08:30">08:30 — early start</option>
-                <option value="09:30">09:30 — no rushed mornings</option>
-                <option value="10:30">10:30 — a slow morning</option>
-              </select>
-            </label>
-          </fieldset>
-          <fieldset>
-            <legend>
-              <span>04</span> How much walking suits you?
-            </legend>
-            <label className="field">
-              <span>Walking preference</span>
-              <select
-                value={prefs.walking}
-                onChange={(e) =>
-                  setPrefs({ ...prefs, walking: e.target.value as PlanningPreferences['walking'] })
-                }
-              >
-                <option value="walk">Happy to explore on foot</option>
-                <option value="short">Shorter walks between stops</option>
-              </select>
-            </label>
-            <p>
-              We keep each day in one neighborhood. Shorter walks limit how far apart selected stops
-              can be; step-free access still needs checking.
-            </p>
-          </fieldset>
+          <div className="field">
+            <label htmlFor="day-style">How would you like your days to feel?</label>
+            <textarea
+              id="day-style"
+              value={prefs.day_style ?? ''}
+              rows={3}
+              maxLength={1000}
+              placeholder="For example: relaxed mornings, two main sights, time for coffee and local streets."
+              onChange={(e) =>
+                setPrefs({
+                  ...prefs,
+                  day_style: e.target.value,
+                  pace: /\b(3|three|busy|packed)\b/i.test(e.target.value) ? 3 : 2,
+                  walking: 'walk',
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="day-start">Earliest activity</label>
+            <input
+              id="day-start"
+              type="time"
+              value={prefs.start}
+              onChange={(e) => setPrefs({ ...prefs, start: e.target.value })}
+            />
+          </div>
         </>
       ) : null}
       {category !== 'style' ? (
-        <fieldset>
-          <legend>
-            <span>05</span> What should we leave out?
-          </legend>
-          <div className="preference-chips">
-            {['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].map((name) => (
-              <label key={name}>
-                <input
-                  type="checkbox"
-                  checked={prefs.avoid.includes(name)}
-                  onChange={(e) =>
-                    setPrefs({
-                      ...prefs,
-                      avoid: e.target.checked
-                        ? [...prefs.avoid, name]
-                        : prefs.avoid.filter((i) => i !== name),
-                    })
-                  }
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-          <label className="field">
-            <span>Specific places or categories to skip (optional)</span>
-            <input
-              maxLength={300}
-              placeholder="For example: Louvre, markets"
-              value={prefs.exclude}
-              onChange={(e) => setPrefs({ ...prefs, exclude: e.target.value })}
-            />
-          </label>
-          <p>
-            Separate names or categories with commas. These are matched to our catalog; unusual
-            requests may need manual editing.
-          </p>
-        </fieldset>
+        <div className="field">
+          <label htmlFor="things-to-skip">What should we leave out?</label>
+          <textarea
+            id="things-to-skip"
+            value={prefs.exclude || prefs.avoid.join(', ')}
+            rows={3}
+            maxLength={1000}
+            placeholder="For example: shopping malls, nightlife, or particular places. Leave blank if there is nothing to avoid."
+            onChange={(e) => setPrefs({ ...prefs, exclude: e.target.value, avoid: [] })}
+          />
+        </div>
       ) : null}
     </div>
   );

@@ -17,6 +17,7 @@ CREATE TABLE destinations (
     city_name VARCHAR(100) NOT NULL,
     country_code CHAR(2) NOT NULL,
     timezone_name VARCHAR(64) NOT NULL,
+    location_metadata JSON NULL,
     CONSTRAINT uq_destination UNIQUE (city_name, country_code)
 ) ENGINE=InnoDB;
 

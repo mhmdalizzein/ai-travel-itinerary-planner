@@ -79,3 +79,7 @@ The project owner supplied these rules earlier and reaffirmed them on 13 Decembe
 ## Editing update - 14 December 2026
 
 The owner now requires text-only itinerary changes (including day-addressed remove/replace/add/less walking). Manual activity/day/title/budget controls are removed. Use reviewable proposals with Apply/discard/Undo and keep unrelated days unchanged. Retain the five-category initial questionnaire. Flight tickets means current search/compare grounded in a provider; do not invent prices, reservations or functioning booking buttons. See [the current checkpoint](text-edits-and-flights.md).
+
+## Written worldwide planning update - 14 December 2026
+
+The owner removed the walking-preference question and wants written destinations, interests, day style and exclusions instead of fixed choices. Do not limit destinations to the photographed city examples. Preserve typed answers across the five-category flow, account entry, edits and saves. The working geocoding/source-discovery preview and its remaining limitations are recorded in [written worldwide planning](written-world-planning.md). This supersedes the earlier current-implementation paragraph; it does not mark the full live AI or training pipeline complete.

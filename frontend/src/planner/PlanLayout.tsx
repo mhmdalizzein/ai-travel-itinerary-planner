@@ -28,12 +28,24 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       </Link>
       <div className="trip-summary-header">
         <div className="trip-cover">
-          <img
-            src={destinationPhoto(plan.details.destination.destination_id)}
-            alt={`${plan.details.destination.city_name} destination`}
-            width="960"
-            height="653"
-          />
+          {destinationMedia[plan.details.destination.destination_id] ? (
+            <img
+              src={destinationPhoto(plan.details.destination.destination_id)}
+              alt={`${plan.details.destination.city_name} destination`}
+              width="960"
+              height="653"
+            />
+          ) : (
+            <div className="destination-type-cover">
+              <span>
+                {plan.details.destination.country_name ??
+                  plan.details.destination.country_name ??
+                  plan.details.destination.country_code}
+              </span>
+              <strong>{plan.details.destination.city_name}</strong>
+              <small>{plan.details.destination.region}</small>
+            </div>
+          )}
         </div>
         <div className="planner-heading">
           <div>
@@ -41,6 +53,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
               <strong className="destination-label">
                 {plan.details.destination.city_name},{' '}
                 {destinationMedia[plan.details.destination.destination_id]?.country ??
+                  plan.details.destination.country_name ??
                   plan.details.destination.country_code}
               </strong>
               {isSample(plan) ? <span className="sample-tag">Example itinerary</span> : null}

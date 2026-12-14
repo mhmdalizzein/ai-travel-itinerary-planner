@@ -1,9 +1,20 @@
+import json
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+CURRENCIES = {
+    c["code"]: c["minor_units"]
+    for c in json.loads(
+        (Path(__file__).resolve().parents[1] / "database/currencies.json").read_text(
+            encoding="utf-8"
+        )
+    )
+}
 
 
 class StrictModel(BaseModel):
@@ -17,10 +28,12 @@ AvoidName = Literal["Museums", "Shopping", "Hills and stairs", "Busy landmarks"]
 class Preferences(StrictModel):
     focus: list[InterestName] = Field(min_length=1, max_length=6)
     pace: Literal[2, 3]
-    start: Literal["08:30", "09:30", "10:30"]
+    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
     walking: Literal["walk", "short"]
     avoid: list[AvoidName] = Field(max_length=4)
-    exclude: str = Field(max_length=300)
+    exclude: str = Field(max_length=1000)
+    interests_text: str = Field(default="", max_length=1000)
+    day_style: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
     def unique_choices(self):
@@ -36,6 +49,13 @@ class Destination(StrictModel):
     city_name: str = Field(min_length=1, max_length=100)
     country_code: str = Field(pattern=r"^[A-Z]{2}$")
     timezone_name: str = Field(max_length=100)
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    country_name: str | None = Field(default=None, max_length=100)
+    region: str | None = Field(default=None, max_length=100)
+    geonames_id: int | None = Field(default=None, ge=1)
+    source_url: str | None = Field(default=None, max_length=300)
+    resolved_at: str | None = Field(default=None, max_length=50)
 
     @field_validator("timezone_name")
     @classmethod
@@ -58,7 +78,7 @@ class Trip(StrictModel):
     end_date: date
     day_count: int = Field(strict=True, ge=1, le=30)
     budget_amount: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,7})\.[0-9]{2}$")
-    currency_code: Literal["EUR", "USD", "GBP", "JPY", "TRY", "LBP"]
+    currency_code: str = Field(pattern=r"^[A-Z]{3}$")
     interests: list[Interest] = Field(min_length=1, max_length=6)
     traveler_count: Literal[1] = 1
 
@@ -66,8 +86,10 @@ class Trip(StrictModel):
     def consistent_trip(self):
         if (self.end_date - self.start_date).days + 1 != self.day_count:
             raise ValueError("Dates and day count must agree")
-        if self.currency_code == "JPY" and Decimal(self.budget_amount) % 1:
-            raise ValueError("Japanese yen requires whole amounts")
+        if self.currency_code not in CURRENCIES:
+            raise ValueError("Use a supported currency code")
+        if CURRENCIES[self.currency_code] == 0 and Decimal(self.budget_amount) % 1:
+            raise ValueError("This currency requires whole amounts")
         if len({i.interest_id for i in self.interests}) != len(self.interests):
             raise ValueError("Choose each interest once")
         return self

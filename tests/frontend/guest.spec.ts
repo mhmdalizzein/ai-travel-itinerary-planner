@@ -1,6 +1,6 @@
+import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
-import { openManualFields } from './helpers';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 import { account, testPassword, savedTrips } from './helpers';
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' });
@@ -168,30 +168,4 @@ test('visitor example edits survive sign-in and can then be saved privately', as
   await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await expect(page.locator('.saved-trip')).toHaveCount(1);
   await expect(page.locator('.saved-trip')).toContainText('My visitor itinerary');
-});
-
-test('visitors can create an itinerary without browser history storage or an account', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await openManualFields(page);
-  await page.getByLabel('Destination city').selectOption('1');
-  await page.getByLabel('Start date', { exact: true }).fill('2027-02-02');
-  await page.getByLabel('End date', { exact: true }).fill('2027-02-05');
-  await expect(page.getByLabel('Destination city')).toHaveValue('1');
-  await page.getByLabel('Total trip budget').fill('300');
-  await page.getByRole('checkbox', { name: 'Food', exact: true }).check();
-  await openManualFields(page);
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
-  await page.getByRole('button', { name: 'Create itinerary', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Beirut trip', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sign in to save trip', exact: true })).toBeVisible();
-  expect((await page.request.get('/api/session')).ok()).toBe(true);
-  expect((await page.request.get('/api/trips')).status()).toBe(401);
-  expect(
-    await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length })),
-  ).toEqual({ local: 0, session: 0 });
 });

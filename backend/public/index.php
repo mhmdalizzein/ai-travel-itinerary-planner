@@ -19,11 +19,13 @@ try {
     require dirname(__DIR__) . '/src/trip_details.php';
     require dirname(__DIR__) . '/src/plans.php';
     require dirname(__DIR__) . '/src/planning.php';
+    require dirname(__DIR__) . '/src/destinations.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
+        '/api/destinations/resolve' => 'POST',
         '/api/flights/status' => 'GET', '/api/flights/search' => 'POST',
         '/api/planning/edit-status' => 'GET', '/api/planning/edit' => 'POST',
-        '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
+        '/api/planning/discover' => 'POST', '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST',
         '/api/auth/logout' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
@@ -59,6 +61,8 @@ try {
     }
     $pdo = database();
     switch ($path) {
+        case '/api/destinations/resolve':
+            respond(resolve_destination($pdo, json_body()));
         case '/api/flights/status':
             respond(planning_service('/v1/flights/status'));
         case '/api/flights/search':
@@ -69,6 +73,8 @@ try {
             respond(propose_itinerary_edit($pdo, json_body(2000000, 32)));
         case '/api/planning/status':
             respond(planning_service('/v1/status'));
+        case '/api/planning/discover':
+            respond(preview_itinerary($pdo,json_body(32768),true));
         case '/api/planning/preview':
             respond(preview_itinerary($pdo, json_body(32768)));
         case '/api/session':

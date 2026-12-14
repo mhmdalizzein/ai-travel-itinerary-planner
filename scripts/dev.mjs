@@ -92,13 +92,18 @@ function stop(code = 0) {
   }
   process.exitCode = code;
 }
-for (const child of children) {
+for (const [index, child] of children.entries()) {
   child.on('error', (error) => {
     console.error(error.message);
     stop(1);
   });
-  child.on('exit', (code) => {
-    if (!stopping) stop(code ?? 1);
+  child.on('exit', (code, signal) => {
+    if (!stopping) {
+      console.error(
+        `${['Planning service', 'PHP API', 'Frontend server'][index]} exited (${signal ?? code ?? 'unknown status'}).`,
+      );
+      stop(code ?? 1);
+    }
   });
 }
 process.on('SIGINT', () => stop());

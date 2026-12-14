@@ -174,10 +174,10 @@ export function Home() {
       <section className="city-discovery" aria-labelledby="cities-title">
         <div className="travel-section-heading">
           <div>
-            <h2 id="cities-title">Where would you like to go?</h2>
-            <p>Pick a destination, then set your dates and travel style on the planning page.</p>
+            <h2 id="cities-title">Travel inspiration</h2>
+            <p>A few ideas to get started. You can type any city and country in the planner.</p>
           </div>
-          <span>{catalog.destinations.length} destinations</span>
+          <span>{catalog.destinations.length} featured cities</span>
         </div>
         <div className="city-regions" role="group" aria-label="Filter destinations by region">
           {['All cities', 'Europe', 'Asia', 'Middle East', 'North America'].map((item) => (

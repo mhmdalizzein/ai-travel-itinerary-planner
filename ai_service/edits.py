@@ -9,10 +9,10 @@ from decimal import Decimal
 from typing import Literal
 
 import httpx
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 
 from .catalog_edits import apply_catalog_edit, candidates, match_name
-from .models import PlanningRequest, StrictModel, Trip
+from .models import CURRENCIES, PlanningRequest, StrictModel, Trip
 from .providers import ProviderError, response_json
 
 CLOCK = r"(?:[01][0-9]|2[0-3]):[0-5][0-9]"
@@ -51,6 +51,7 @@ class Day(StrictModel):
 
 
 class EditRequest(StrictModel):
+    _discovery_places: list | None = PrivateAttr(default=None)
     plan: dict
     day_number: int = Field(strict=True, ge=1, le=30)
     message: str = Field(min_length=1, max_length=500)
@@ -72,7 +73,7 @@ class EditRequest(StrictModel):
             metadata = plan["planning"]
             if (
                 not isinstance(metadata, dict)
-                or metadata.get("method") != "curated"
+                or metadata.get("method") not in ["curated", "discovery"]
                 or metadata.get("routes") not in ["estimated", "checked"]
             ):
                 raise ValueError("Invalid planning metadata")
@@ -433,8 +434,8 @@ def apply_intent(body, intent):
         if not re.fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,2})?", value):
             raise ValueError("Choose a valid nonnegative budget.")
         amount = Decimal(value)
-        if plan["details"]["currency_code"] == "JPY" and amount % 1:
-            raise ValueError("Use a whole amount for Japanese yen.")
+        if CURRENCIES[plan["details"]["currency_code"]] == 0 and amount % 1:
+            raise ValueError("Use a whole amount for this currency.")
         formatted = f"{amount:.2f}"
         changes.append(
             {"label": "Trip budget", "before": plan["details"]["budget_amount"], "after": formatted}

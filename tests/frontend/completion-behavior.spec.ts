@@ -1,7 +1,7 @@
+import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
-import { openManualFields } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
 import { createRomePlan } from '../../frontend/src/demo/rome';

@@ -25,21 +25,21 @@ On another computer, install Node.js 22.12+, PHP 8.2+ with pdo_mysql and mbstrin
 ## User flow
 
 - **Home:** explore seven photographed destinations, understand the three-step process and try the editable Rome example. Start planning and destination cards lead to one planning page.
-- **Plan a trip:** answer five categories with Next/Back, check the review table, then Build. The schedule preview opens automatically. The result uses one schedule/map workspace and text-only change proposals.
-- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Text edits support day-addressed removal, catalog additions/replacements, less walking, times, names and the budget target. Review and apply each change; save privately when ready. Free-form AI interpretation still requires server configuration.
+- **Plan a trip:** write any city/country and your interests, day style and exclusions; answer five categories with Next/Back, check the review table, then Build. The schedule preview opens automatically. The result uses one schedule/map workspace and text-only change proposals.
+- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Text edits support day-addressed removal, source-listed additions/replacements, less walking, times, names and the budget target. Review and apply each change; save privately when ready. Free-form AI interpretation still requires server configuration.
 - **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
 - **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
 - **Help:** searchable step-by-step guides for planning, reading results, editing, maps, costs and saving, with direct links to the relevant screen.
 
 Visitors can explore the example and plan a trip without signing in. Visitor work stays in memory until refresh; signing in carries that work into the account so it can be saved. My trips is shown only after sign-in. There are no shared demo credentials. Create your own account to save trips. Passwords are hashed by PHP; authentication uses server sessions and HTTP-only cookies. Trip ownership and save versions are checked by the API. A working draft uses account-scoped session storage to survive refresh; the trip history comes from the database, and there is no browser-storage management screen.
 
-Suggested itineraries use a shared catalog of 61 source-linked places across seven cities. The Python preview planner, reached through the PHP API, groups each day by a named neighborhood, limits main activities to two or three, includes downtime, and applies start-time, walking and exclusion preferences. Zero-budget suggestions use free public-area visits; meals and extras still need estimates. The catalog covers up to three suggested days per city; remaining days stay open and can receive known places through the change conversation.
+Ordinary builds resolve a written city/country through Open-Meteo/GeoNames and retrieve nearby physical places through Wikipedia GeoSearch. The Python scheduler filters written interests/exclusions, groups nearby stops, limits main activities to two or three and includes downtime. There is no seven-city destination allowlist. Coverage, hours, admission and travel certainty remain limited; missing information is displayed. The explicitly labeled Rome example uses the bundled 61-place catalog. See [written worldwide planning](docs/written-world-planning.md) for the current data path, honest limitations and demo.
 
 Walking times begin as clearly labeled distance-based estimates. **Check walking routes** requests pedestrian-route estimates from the FOSSGIS OSRM service using OpenStreetMap data. Failed checks preserve the whole original plan. Editing a checked day's activities resets the route status. Route checking is optional. The embedded map loads when a daily workspace is opened on desktop, or when Show map is selected on mobile/tablet; it can be hidden. Home and the planning form make no map-tile or routing requests.
 
 Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
 
-An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown until edited. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
+An LLM, live opening hours, live admission prices, bookings and currency conversion are not connected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
 
 See [text-only changes and flights](docs/text-edits-and-flights.md) for the current demo, eight supported operations, flight search and the pending real AI/live fare connections.
 
@@ -65,7 +65,7 @@ Playwright needs `npx playwright install chromium`, or an installed Chrome with 
 - `ai_service` — private FastAPI planning service, strict request models and source-based preview scheduling
 - `backend/public` — API web root
 - `backend/src` — sessions, authentication, validation and transactional trip persistence
-- `database` — ten-table relational schema and shared source-linked place catalog
+- `database` — relational schema, reference currencies/country names and example place catalog
 - `scripts` — local startup and checks
 - `tests/frontend` — model, browser, account-isolation and layout regressions
 

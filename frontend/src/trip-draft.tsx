@@ -45,6 +45,8 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
       setWorkKept(keepTripDraft(input, reviewed, planId, owner, preferences));
     } else
       visitorDraft =
+        input.destination_text ||
+        input.interests_text ||
         input.destination_id ||
         input.start_date ||
         input.end_date ||
@@ -68,14 +70,17 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
   };
   const syncPlan = (id: string, details: ReviewedTrip) => {
     if (planId !== id) return;
-    setInput({
+    setInput((current) => ({
+      ...current,
       destination_id: String(details.destination.destination_id),
+      destination: details.destination,
+      destination_text: `${details.destination.city_name}, ${details.destination.country_name ?? details.destination.country_code}`,
       start_date: details.start_date,
       end_date: details.end_date,
       budget_amount: details.budget_amount,
       currency_code: details.currency_code,
       interest_ids: details.interests.map((i) => i.interest_id),
-    });
+    }));
     setReviewed(details);
   };
   return (

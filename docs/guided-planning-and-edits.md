@@ -1,6 +1,6 @@
 # Guided planning, automatic preview and edit proposals
 
-Historical 13 December checkpoint. The 14 December [text-only edits and flights update](text-edits-and-flights.md) supersedes the manual editor, four-operation limit and Advanced tools described below.
+Historical 13 December checkpoint. [Written worldwide planning](written-world-planning.md) supersedes the closed question controls and legacy intake routes. The 14 December [text-only edits and flights update](text-edits-and-flights.md) supersedes the manual editor, four-operation limit and Advanced tools described below.
 
 Implemented on 13 December 2026. This supersedes the long-form primary planning layout. Home remains discovery, `/plan` is the canonical guided questionnaire, and the preserved all-fields/manual outline lives under Advanced tools.
 

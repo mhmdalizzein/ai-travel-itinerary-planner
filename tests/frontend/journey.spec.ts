@@ -1,6 +1,6 @@
-import { openManualFields } from './helpers';
+import { test, expect } from './fixtures';
 import { account, savedTrips, postTrip } from './helpers';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 
 async function enter(page: Page) {
   await account(page);
@@ -20,74 +20,6 @@ async function budget(page: Page) {
     .getByRole('link', { name: 'Costs', exact: true })
     .click();
 }
-
-test('generation retry preserves the reviewed trip and stays a labeled example', async ({
-  page,
-}) => {
-  await enter(page);
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Plan a trip', exact: true })
-    .click();
-  await openManualFields(page);
-  await page.getByRole('button', { name: 'Use the Rome example' }).click();
-  await openManualFields(page);
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details' }).click();
-  await page.goto('/generating?example=error');
-  await expect(page.getByRole('alert')).toContainText('Your trip details are still here.');
-  await page.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
-  await expect(page.locator('.demo-banner')).toHaveCount(0);
-  await expect(page.locator('.planner-heading')).toContainText('Example itinerary');
-});
-
-test('a different destination is never presented as a generated Rome itinerary', async ({
-  page,
-}) => {
-  await enter(page);
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Plan a trip', exact: true })
-    .click();
-  await openManualFields(page);
-  await page.getByLabel('Destination city').selectOption({ label: 'Paris, France' });
-  await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
-  await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
-  await page.getByLabel('Total trip budget').fill('400');
-  await page.getByRole('checkbox', { name: 'History', exact: true }).check();
-  await openManualFields(page);
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details' }).click();
-  await expect(page.getByRole('heading', { name: 'Review trip details' })).toBeVisible();
-  await page.getByRole('button', { name: 'Open Rome example', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Three days in Rome' })).toBeVisible();
-  await page
-    .getByRole('navigation', { name: 'Itinerary sections' })
-    .getByRole('link', { name: 'Costs', exact: true })
-    .click();
-  await expect(page.getByText('of EUR', { exact: false })).toContainText('200.00');
-});
-
-test('validation links work with browser routing and focus their fields', async ({ page }) => {
-  await enter(page);
-  await page
-    .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Plan a trip', exact: true })
-    .click();
-  await openManualFields(page);
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details' }).click();
-  await page.getByRole('link', { name: 'Choose a city from the list.', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toBeFocused();
-  await expect(page).toHaveURL(/\/trips\/new$/);
-  await page.getByRole('link', { name: 'Skip to content' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#main-content')).toBeFocused();
-});
 
 test('server save failures preserve the working trip and account deletion is confirmed', async ({
   page,

@@ -4,7 +4,7 @@ Checkpoint: 14 December 2026. This supersedes the manual editor described in old
 
 ## Delivered flow
 
-Home -> five-category questionnaire -> automatic itinerary preview. The itinerary has one day selector, one schedule, one map control and one change conversation. Costs and Flights have separate, purposeful tabs. Repeated overview/day cards, manual activity dialogs, manual day editor, trip-name form, budget-edit form and the Advanced tools link are removed. Old day/editor URLs redirect to the correct selected day and conversation. Existing all-fields intake URLs remain compatible for older bookmarks; they are not exposed as an alternative itinerary editor.
+Home -> five-category questionnaire -> automatic itinerary preview. The itinerary has one day selector, one schedule, one map control and one change conversation. Costs and Flights have separate, purposeful tabs. Repeated overview/day cards, manual activity dialogs, manual day editor, trip-name form, budget-edit form and the Advanced tools link are removed. Old day/editor URLs redirect to the correct selected day and conversation. Legacy intake URLs now redirect to the written questionnaire; see [written worldwide planning](written-world-planning.md).
 
 Type one change at a time. Examples:
 
@@ -21,7 +21,7 @@ A named day in the message takes precedence over the displayed day. The proposal
 
 ## Actual editing boundary
 
-Default Catalog edits uses a small deterministic grammar. It is not an AI model and cannot understand arbitrary combined requests. Unsupported wording asks for clarification. A server-side OpenAI structured-output interpreter can map natural wording into the same eight bounded operations when explicitly activated. No real model call has been made for this checkpoint.
+Default source-based edits (Catalog edits in example mode) use a small deterministic grammar. It is not an AI model and cannot understand arbitrary combined requests. Unsupported wording asks for clarification. A server-side OpenAI structured-output interpreter can map natural wording into the same eight bounded operations when explicitly activated. No real model call has been made for this checkpoint.
 
 Add/replace selects an existing source-backed place in the trip's city. It rejects duplicates across the itinerary, exclusions, too many daily main stops, unknown paid admission on a zero budget and excessive pairwise distance. It preserves downtime and checks estimated transfers, visit durations, earliest start and 18:30 finish. A later existing start is retained. Unknown prices/hours remain unknown. Changes reset route-check provenance; they do not certify current opening hours or an actual walking route.
 

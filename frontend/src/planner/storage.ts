@@ -13,15 +13,23 @@ const text = (value: unknown, max: number, required = true): value is string =>
 export function isReviewedTrip(value: unknown): value is ReviewedTrip {
   if (!value || typeof value !== 'object') return false;
   const d = value as ReviewedTrip;
+  const known = catalog.destinations.find(
+    (c) => c.destination_id === d.destination?.destination_id,
+  );
+  if (
+    known &&
+    (known.city_name !== d.destination.city_name ||
+      known.country_code !== d.destination.country_code ||
+      known.timezone_name !== d.destination.timezone_name)
+  )
+    return false;
   return (
     !!d.destination &&
-    catalog.destinations.some(
-      (city) =>
-        city.destination_id === d.destination.destination_id &&
-        city.city_name === d.destination.city_name &&
-        city.country_code === d.destination.country_code &&
-        city.timezone_name === d.destination.timezone_name,
-    ) &&
+    Number.isInteger(d.destination.destination_id) &&
+    d.destination.destination_id > 0 &&
+    text(d.destination.city_name, 100) &&
+    /^[A-Z]{2}$/.test(d.destination.country_code) &&
+    text(d.destination.timezone_name, 100) &&
     typeof d.budget_amount === 'string' &&
     normalizeBudget(d.budget_amount) !== null &&
     catalog.currencies.some(
@@ -63,11 +71,11 @@ function checkPlan(value: unknown): value is Plan {
   if (plan.planning) {
     const p = plan.planning.preferences;
     if (
-      plan.planning.method !== 'curated' ||
+      !['curated', 'discovery'].includes(plan.planning.method) ||
       !['estimated', 'checked'].includes(plan.planning.routes) ||
       !p ||
       ![2, 3].includes(p.pace) ||
-      !['08:30', '09:30', '10:30'].includes(p.start) ||
+      !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(p.start) ||
       !['walk', 'short'].includes(p.walking) ||
       !Array.isArray(p.focus) ||
       p.focus.length < 1 ||
@@ -81,7 +89,7 @@ function checkPlan(value: unknown): value is Plan {
         ['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].includes(s),
       ) ||
       typeof p.exclude !== 'string' ||
-      p.exclude.length > 300
+      p.exclude.length > 1000
     )
       return false;
   }
@@ -148,7 +156,9 @@ function checkPlan(value: unknown): value is Plan {
             c.estimated_amount === null ||
             (typeof c.estimated_amount === 'string' &&
               normalizeBudget(c.estimated_amount) !== null &&
-              (plan.details.currency_code !== 'JPY' ||
+              (!catalog.currencies.some(
+                (c) => c.code === plan.details.currency_code && c.minor_units === 0,
+              ) ||
                 normalizeBudget(c.estimated_amount)!.endsWith('.00')))
           );
         });
@@ -207,6 +217,12 @@ export function readTripDraft(userId: number): {
       !i.interest_ids.every(Number.isInteger)
     )
       return null;
+    for (const key of ['destination_text', 'interests_text'] as const)
+      if (
+        i[key] !== undefined &&
+        (typeof i[key] !== 'string' || i[key]!.length > (key === 'interests_text' ? 1000 : 150))
+      )
+        return null;
     const d = value.reviewed;
     const reviewed =
       isReviewedTrip(d) &&
@@ -279,9 +295,15 @@ export function parseBackup(raw: string): Plan[] {
 function validPreferences(value: unknown): value is PlanningPreferences {
   if (!value || typeof value !== 'object') return false;
   const p = value as PlanningPreferences;
+  if (
+    [p.interests_text, p.day_style].some(
+      (s) => s !== undefined && (typeof s !== 'string' || s.length > 1000),
+    )
+  )
+    return false;
   return (
     [2, 3].includes(p.pace) &&
-    ['08:30', '09:30', '10:30'].includes(p.start) &&
+    /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(p.start) &&
     ['walk', 'short'].includes(p.walking) &&
     Array.isArray(p.focus) &&
     p.focus.length <= 6 &&
@@ -294,6 +316,6 @@ function validPreferences(value: unknown): value is PlanningPreferences {
       ['Museums', 'Shopping', 'Hills and stairs', 'Busy landmarks'].includes(x),
     ) &&
     typeof p.exclude === 'string' &&
-    p.exclude.length <= 300
+    p.exclude.length <= 1000
   );
 }

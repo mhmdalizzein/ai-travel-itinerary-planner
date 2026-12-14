@@ -1,5 +1,6 @@
+import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
-import { test, expect } from '@playwright/test';
+
 import AxeBuilder from '@axe-core/playwright';
 import {
   buildCuratedPlan,
@@ -76,16 +77,12 @@ test('long trips leave extra days open and a fully excluded catalog returns an e
 });
 
 async function suggested(page: import('@playwright/test').Page) {
-  await page.goto('/trips/new');
+  await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
-  await page.getByRole('link', { name: 'Build a suggested itinerary', exact: true }).click();
-  await expect(page.locator('fieldset')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Build my itinerary', exact: true }).click();
+  await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
 }
+
 test('five questions lead to an editable, routable itinerary and account saves retain preferences', async ({
   page,
 }) => {
@@ -160,12 +157,8 @@ for (const width of [375, 1440])
         await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
       ).violations.map((v) => v.id),
     ).toEqual([]);
-    await page.goto('/trips/new');
+    await page.goto('/plan');
     await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
-    if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-      await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-    await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
-    await page.getByRole('link', { name: 'Build a suggested itinerary', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );

@@ -23,6 +23,7 @@ type Results = {
 export function Flights() {
   const { plan } = usePlanner();
   const { post } = useAuth();
+  const [arrival, setArrival] = useState('');
   const [available, setAvailable] = useState(false),
     [origin, setOrigin] = useState(''),
     [adults, setAdults] = useState(1),
@@ -48,7 +49,7 @@ export function Flights() {
     setBusy(false);
     setResults(null);
     setError('');
-  }, [origin, adults, roundTrip, direct, plan]);
+  }, [origin, arrival, adults, roundTrip, direct, plan]);
   useEffect(() => {
     if (!results?.offers.length) return;
     const earliest = Math.min(...results.offers.map((o) => Date.parse(o.expires_at)));
@@ -64,7 +65,7 @@ export function Flights() {
   if (!plan) return <EmptyPlan />;
   const currentPlan = plan;
   const validOrigin = /^[A-Z]{3}$/.test(origin);
-  const flightQuery = `Flights from ${origin} to ${plan.details.destination.city_name} on ${plan.details.start_date}${roundTrip ? ` returning ${plan.details.end_date}` : ' one way'} for ${adults} ${adults === 1 ? 'adult' : 'adults'}${direct ? ' nonstop' : ''}`;
+  const flightQuery = `Flights from ${origin} to ${plan.details.destination.city_name}, ${plan.details.destination.country_name ?? plan.details.destination.country_code} on ${plan.details.start_date}${roundTrip ? ` returning ${plan.details.end_date}` : ' one way'} for ${adults} ${adults === 1 ? 'adult' : 'adults'}${direct ? ' nonstop' : ''}`;
   const external = `https://www.google.com/travel/flights?q=${encodeURIComponent(flightQuery)}`;
   async function search() {
     if (busy || !available || !validOrigin) return;
@@ -76,7 +77,14 @@ export function Flights() {
     try {
       const r = await post<Results>(
         '/flights/search',
-        { details: currentPlan.details, origin, adults, round_trip: roundTrip, non_stop: direct },
+        {
+          details: currentPlan.details,
+          origin,
+          adults,
+          round_trip: roundTrip,
+          non_stop: direct,
+          ...(arrival ? { destination_code: arrival } : {}),
+        },
         abort.signal,
       );
       if (abort.signal.aborted) return;
@@ -91,7 +99,7 @@ export function Flights() {
           (o) =>
             !o ||
             typeof o.amount !== 'string' ||
-            !/^[0-9]+(?:\.[0-9]{1,2})?$/.test(o.amount) ||
+            !/^[0-9]+(?:\.[0-9]{1,4})?$/.test(o.amount) ||
             !/^[A-Z]{3}$/.test(o.currency) ||
             !Number.isFinite(Date.parse(o.expires_at)) ||
             Date.parse(o.expires_at) <= Date.now() ||
@@ -137,6 +145,18 @@ export function Flights() {
           }}
         >
           <div className="flight-fields">
+            {available ? (
+              <div className="field">
+                <label htmlFor="flight-arrival">Arrival airport code</label>
+                <input
+                  id="flight-arrival"
+                  maxLength={3}
+                  value={arrival}
+                  placeholder="e.g. GRX for Granada"
+                  onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                />
+              </div>
+            ) : null}
             <div className="field">
               <label htmlFor="flight-origin">Departure airport code</label>
               <input

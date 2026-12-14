@@ -169,14 +169,20 @@ export function TripChat({
           </h2>
         </div>
         <span className="editor-mode">
-          {mode === 'ai' ? 'AI editor' : mode === 'guided' ? 'Catalog edits' : 'Connecting editor'}
+          {mode === 'ai'
+            ? 'AI editor'
+            : mode === 'guided'
+              ? plan.planning?.method === 'discovery'
+                ? 'Source-based edits'
+                : 'Catalog edits'
+              : 'Connecting editor'}
         </span>
       </div>
       <p>Type a change for day {dayNumber}, or name another day. Review it before applying.</p>
       {mode !== 'ai' ? (
         <p className="chat-mode-note">
-          Catalog edits are available. Free-form AI is not connected; places and walking times are
-          not live-verified.
+          Text requests use source-listed places. Free-form AI is not connected; current hours and
+          walking routes need confirmation.
         </p>
       ) : null}
       {conversation.length ? (
@@ -208,7 +214,7 @@ export function TripChat({
           onChange={(event) => setMessage(event.target.value)}
           maxLength={500}
           rows={3}
-          placeholder="e.g. In day 1 remove Colosseum, or: Less walking"
+          placeholder={`e.g. In day ${dayNumber} remove stop 1, or: Less walking`}
           disabled={busy}
         />
         <div className="chat-send-row">

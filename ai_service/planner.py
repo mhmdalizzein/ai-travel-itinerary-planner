@@ -78,13 +78,18 @@ def cluster_candidates(areas, request):
     return groups
 
 
-def build_catalog_preview(request: PlanningRequest):
-    with (ROOT / "database/curated-places.json").open(encoding="utf-8") as stream:
-        catalog = json.load(stream)
-    city = next(
-        (c for c in catalog if c["destinationId"] == request.details.destination.destination_id),
-        None,
-    )
+def build_catalog_preview(request: PlanningRequest, city=None, method="curated"):
+    if city is None:
+        with (ROOT / "database/curated-places.json").open(encoding="utf-8") as stream:
+            catalog = json.load(stream)
+        city = next(
+            (
+                c
+                for c in catalog
+                if c["destinationId"] == request.details.destination.destination_id
+            ),
+            None,
+        )
     if city is None:
         raise PlanningError("Choose a supported catalog destination.")
     groups = cluster_candidates(city["neighborhoods"], request)
@@ -205,9 +210,9 @@ def build_catalog_preview(request: PlanningRequest):
         "id": f"trip-{uuid4()}",
         "source": "manual",
         "title": f"{request.details.destination.city_name} at your pace",
-        "details": request.details.model_dump(mode="json"),
+        "details": request.details.model_dump(mode="json", exclude_none=True),
         "planning": {
-            "method": "curated",
+            "method": method,
             "routes": "estimated",
             "preferences": prefs.model_dump(),
         },

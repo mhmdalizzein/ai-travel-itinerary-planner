@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>10, 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>in_array($path,['/v1/discover','/v1/edit'],true) ? 25 : 10, 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -29,7 +29,7 @@ function planning_service(string $path, ?array $payload = null): array
     return $result;
 }
 
-function preview_itinerary(PDO $pdo, array $body): array
+function preview_itinerary(PDO $pdo, array $body, bool $discover = false): array
 {
     rate_limit('planning:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
     if (!($body['details'] ?? null) instanceof stdClass || !($body['preferences'] ?? null) instanceof stdClass) throw new HttpError(422, 'Send trip details and travel preferences.');
@@ -37,11 +37,13 @@ function preview_itinerary(PDO $pdo, array $body): array
     $preferences = (array)$body['preferences'];
     $preferences['focus'] = array_column($details['interests'], 'name');
     // PHP resolves trusted city, dates, budget and interests before the private Python boundary.
-    $response = planning_service('/v1/preview', ['details'=>$details, 'preferences'=>$preferences]);
+    $response = planning_service($discover ? '/v1/discover' : '/v1/preview', ['details'=>$details, 'preferences'=>$preferences]);
     if (!is_array($response['plan'] ?? null)) throw new HttpError(503, 'No usable itinerary was returned.');
     // Reuse the same business validation as account saves, including dates, costs and travel gaps.
     $validated = validate_plan($pdo, json_decode(json_encode($response['plan'], JSON_THROW_ON_ERROR)));
-    if ($validated['details'] !== $details) throw new HttpError(503, 'The itinerary does not match your trip details.');
+    $expectedDetails = $details; $returnedDetails = $validated['details'];
+    unset($expectedDetails['destination']['resolved_at'],$returnedDetails['destination']['resolved_at']);
+    if ($returnedDetails !== $expectedDetails) throw new HttpError(503, 'The itinerary does not match your trip details.');
     return ['plan'=>$validated];
 }
 
@@ -75,7 +77,8 @@ function search_flight_offers(PDO $pdo, array $body): array
         'interest_ids'=>array_map(fn($i)=>is_array($i) ? ($i['interest_id'] ?? null) : null, is_array($d['interests'] ?? null) ? $d['interests'] : []),
     ]);
     $airports = ['Beirut'=>'BEY', 'Paris'=>'PAR', 'London'=>'LON', 'Tokyo'=>'TYO', 'Istanbul'=>'IST', 'Rome'=>'ROM', 'New York'=>'NYC'];
-    $destination = $airports[$details['destination']['city_name']] ?? null;
+    $destination = $body['destination_code'] ?? ($airports[$details['destination']['city_name']] ?? null);
+    if (!is_string($destination) || !preg_match('/^[A-Z]{3}$/',$destination)) throw new HttpError(422,'Enter the arrival airport or city code for this destination.');
     $origin = $body['origin'] ?? null;
     $adults = $body['adults'] ?? null;
     if (!$destination || !is_string($origin) || !preg_match('/^[A-Z]{3}$/', $origin) || !is_int($adults) || $adults < 1 || $adults > 6 || !is_bool($body['non_stop'] ?? null) || !is_bool($body['round_trip'] ?? null)) throw new HttpError(422, 'Choose a departure airport and between 1 and 6 adult passengers.');

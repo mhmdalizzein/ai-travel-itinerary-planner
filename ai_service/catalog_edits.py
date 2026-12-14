@@ -11,6 +11,19 @@ from .planner import distance_km, excluded, normalized
 
 
 def candidates(body):
+    if body.plan.get("planning", {}).get("method") == "discovery":
+        if body._discovery_places is None:
+            from .discovery import discover_places
+            from .models import Destination
+
+            prefs = body.plan["planning"]["preferences"]
+            body._discovery_places = discover_places(
+                Destination.model_validate(body.plan["details"]["destination"]),
+                "",
+                prefs.get("exclude", ""),
+            )
+        return body._discovery_places
+
     catalog = json.loads(
         (Path(__file__).resolve().parents[1] / "database/curated-places.json").read_text(
             encoding="utf-8"

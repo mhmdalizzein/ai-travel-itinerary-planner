@@ -1,0 +1,295 @@
+{
+  "id": "fixture-granada-discovery",
+  "source": "manual",
+  "title": "Your Granada trip",
+  "details": {
+    "destination": {
+      "destination_id": 8,
+      "city_name": "Granada",
+      "country_code": "ES",
+      "timezone_name": "Europe/Madrid",
+      "region": "Andalusia",
+      "latitude": 37.18817,
+      "longitude": -3.60667,
+      "source_url": "https://www.geonames.org/2517117/",
+      "geonames_id": 2517117,
+      "resolved_at": "2026-12-14T16:37:25.217762+00:00",
+      "country_name": "Spain"
+    },
+    "start_date": "2027-04-12",
+    "end_date": "2027-04-14",
+    "day_count": 3,
+    "budget_amount": "400.00",
+    "currency_code": "EUR",
+    "interests": [
+      {
+        "interest_id": 6,
+        "name": "Architecture"
+      },
+      {
+        "interest_id": 1,
+        "name": "History"
+      }
+    ],
+    "traveler_count": 1
+  },
+  "planning": {
+    "method": "discovery",
+    "routes": "estimated",
+    "preferences": {
+      "focus": ["Architecture", "History"],
+      "pace": 2,
+      "start": "10:00",
+      "walking": "walk",
+      "avoid": [],
+      "exclude": "shopping malls",
+      "interests_text": "Moorish architecture, history, palaces and local streets",
+      "day_style": "Relaxed days with time for photos"
+    }
+  },
+  "days": [
+    {
+      "day_date": "2027-04-12",
+      "day_title": "Around Alhambra",
+      "activities": [
+        {
+          "activity_id": "place-wiki-en-30543-0",
+          "place_id": null,
+          "sequence_no": 1,
+          "title": "Alhambra",
+          "start_time": "10:00",
+          "end_time": "11:30",
+          "travel_minutes_before": null,
+          "origin": "user",
+          "place": {
+            "name": "Alhambra",
+            "latitude": 37.1775,
+            "longitude": -3.59
+          },
+          "notes": "Around Alhambra. Source: https://en.wikipedia.org/?curid=30543\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        },
+        {
+          "activity_id": "break-0-c8e71e378dae",
+          "place_id": null,
+          "sequence_no": 2,
+          "title": "Lunch, coffee & free time",
+          "start_time": "11:45",
+          "end_time": "12:45",
+          "travel_minutes_before": 0,
+          "origin": "user",
+          "place": null,
+          "notes": "Unbooked downtime in Around Alhambra. Choose a nearby place to eat or rest. No availability or reservation is assumed.",
+          "costs": [
+            {
+              "category": "food",
+              "estimated_amount": null,
+              "estimate_source": "Choose a nearby cafe or restaurant"
+            }
+          ]
+        },
+        {
+          "activity_id": "place-wiki-en-6795416-0",
+          "place_id": null,
+          "sequence_no": 3,
+          "title": "Palace of Charles V",
+          "start_time": "13:05",
+          "end_time": "14:35",
+          "travel_minutes_before": 5,
+          "origin": "user",
+          "place": {
+            "name": "Palace of Charles V",
+            "latitude": 37.17694444,
+            "longitude": -3.58944444
+          },
+          "notes": "Around Alhambra. Source: https://en.wikipedia.org/?curid=6795416\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day_date": "2027-04-13",
+      "day_title": "Around Court of the Lions",
+      "activities": [
+        {
+          "activity_id": "place-wiki-en-4027140-1",
+          "place_id": null,
+          "sequence_no": 1,
+          "title": "Court of the Lions",
+          "start_time": "10:00",
+          "end_time": "11:30",
+          "travel_minutes_before": null,
+          "origin": "user",
+          "place": {
+            "name": "Court of the Lions",
+            "latitude": 37.17706,
+            "longitude": -3.58925
+          },
+          "notes": "Around Court of the Lions. Source: https://en.wikipedia.org/?curid=4027140\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        },
+        {
+          "activity_id": "break-1-9ec4c5532608",
+          "place_id": null,
+          "sequence_no": 2,
+          "title": "Lunch, coffee & free time",
+          "start_time": "11:45",
+          "end_time": "12:45",
+          "travel_minutes_before": 0,
+          "origin": "user",
+          "place": null,
+          "notes": "Unbooked downtime in Around Court of the Lions. Choose a nearby place to eat or rest. No availability or reservation is assumed.",
+          "costs": [
+            {
+              "category": "food",
+              "estimated_amount": null,
+              "estimate_source": "Choose a nearby cafe or restaurant"
+            }
+          ]
+        },
+        {
+          "activity_id": "place-wiki-en-8216317-1",
+          "place_id": null,
+          "sequence_no": 3,
+          "title": "Castril Palace",
+          "start_time": "13:06",
+          "end_time": "14:36",
+          "travel_minutes_before": 6,
+          "origin": "user",
+          "place": {
+            "name": "Castril Palace",
+            "latitude": 37.17861111,
+            "longitude": -3.59166667
+          },
+          "notes": "Around Court of the Lions. Source: https://en.wikipedia.org/?curid=8216317\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "day_date": "2027-04-14",
+      "day_title": "Around Generalife",
+      "activities": [
+        {
+          "activity_id": "place-wiki-en-4999878-2",
+          "place_id": null,
+          "sequence_no": 1,
+          "title": "Generalife",
+          "start_time": "10:00",
+          "end_time": "11:30",
+          "travel_minutes_before": null,
+          "origin": "user",
+          "place": {
+            "name": "Generalife",
+            "latitude": 37.17694444,
+            "longitude": -3.58527778
+          },
+          "notes": "Around Generalife. Source: https://en.wikipedia.org/?curid=4999878\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        },
+        {
+          "activity_id": "break-2-f58cb45feb63",
+          "place_id": null,
+          "sequence_no": 2,
+          "title": "Lunch, coffee & free time",
+          "start_time": "11:45",
+          "end_time": "12:45",
+          "travel_minutes_before": 0,
+          "origin": "user",
+          "place": null,
+          "notes": "Unbooked downtime in Around Generalife. Choose a nearby place to eat or rest. No availability or reservation is assumed.",
+          "costs": [
+            {
+              "category": "food",
+              "estimated_amount": null,
+              "estimate_source": "Choose a nearby cafe or restaurant"
+            }
+          ]
+        },
+        {
+          "activity_id": "place-wiki-en-6722777-2",
+          "place_id": null,
+          "sequence_no": 3,
+          "title": "Granada Cathedral",
+          "start_time": "13:24",
+          "end_time": "14:24",
+          "travel_minutes_before": 24,
+          "origin": "user",
+          "place": {
+            "name": "Granada Cathedral",
+            "latitude": 37.176,
+            "longitude": -3.599
+          },
+          "notes": "Around Generalife. Source: https://en.wikipedia.org/?curid=6722777\nSource page and coordinates retrieved 2026-12-14. Source-backed discovery preview, not AI generation. Opening hours and admission are unverified. Visit duration is suggested; check current opening hours and admission. Walking time is an unverified estimate.",
+          "costs": [
+            {
+              "category": "activity",
+              "estimated_amount": null,
+              "estimate_source": "Check current admission"
+            },
+            {
+              "category": "local_travel",
+              "estimated_amount": "0.00",
+              "estimate_source": "Walking; transport not included"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

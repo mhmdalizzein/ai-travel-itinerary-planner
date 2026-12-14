@@ -9,10 +9,12 @@ export type PlanningPreferences = {
   walking: 'walk' | 'short';
   avoid: string[];
   exclude: string;
+  interests_text?: string;
+  day_style?: string;
 };
 export type PlanningInfo = {
   preferences: PlanningPreferences;
-  method: 'curated';
+  method: 'curated' | 'discovery';
   routes: 'estimated' | 'checked';
   checkedAt?: string;
 };
@@ -78,7 +80,7 @@ export function isCatalogCity(value: unknown): value is PlaceCatalog[number] {
     )
   );
 }
-export const sourcePlace = (activity: Activity) =>
+const catalogSourcePlace = (activity: Activity) =>
   curatedCatalog
     .flatMap((city) => city.neighborhoods.flatMap((area) => area.places))
     .find(
@@ -90,6 +92,20 @@ export const sourcePlace = (activity: Activity) =>
         Math.abs(activity.place.latitude - p.latitude) < 0.00001 &&
         Math.abs(activity.place.longitude - p.longitude) < 0.00001,
     );
+
+export const sourcePlace = (activity: Activity) => {
+  const known = catalogSourcePlace(activity);
+  if (known) return known;
+  const match = activity.notes.match(/Source: (https:\/\/en\.wikipedia\.org\/\?curid=([0-9]+))/);
+  if (match && activity.activity_id.startsWith(`place-wiki-en-${match[2]}-`))
+    return {
+      id: `wiki-en-${match[2]}`,
+      name: activity.title,
+      source: match[1],
+      checked: 'Source retrieved for this preview',
+    };
+  return undefined;
+};
 
 export function distanceKm(
   a: Pick<CuratedPlace, 'latitude' | 'longitude'>,

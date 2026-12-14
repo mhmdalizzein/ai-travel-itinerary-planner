@@ -3,6 +3,13 @@ export type Destination = {
   city_name: string;
   country_code: string;
   timezone_name: string;
+  latitude?: number;
+  longitude?: number;
+  country_name?: string;
+  region?: string;
+  geonames_id?: number;
+  source_url?: string;
+  resolved_at?: string;
 };
 export type Interest = { interest_id: number; name: string };
 export type Currency = { code: string; name: string; minor_units: number };
@@ -19,6 +26,10 @@ export type TripInput = {
   budget_amount: string;
   currency_code: string;
   interest_ids: number[];
+  destination_text?: string;
+  destination?: Destination;
+  interests_text?: string;
+  example_mode?: boolean;
 };
 export type ReviewedTrip = {
   destination: Destination;
@@ -64,8 +75,16 @@ export function normalizeBudget(value: string): string | null {
 
 export function validateTrip(input: TripInput, catalog: Catalog): Record<string, string> {
   const errors: Record<string, string> = {};
-  if (!catalog.destinations.some((city) => String(city.destination_id) === input.destination_id))
-    errors.destination_id = 'Choose a city from the list.';
+  if (
+    input.interests_text !== undefined &&
+    (!input.interests_text.trim() || input.interests_text.length > 1000)
+  )
+    errors.interest_ids = 'Tell us what you would like to experience, in up to 1,000 characters.';
+  if (
+    !catalog.destinations.some((city) => String(city.destination_id) === input.destination_id) &&
+    !(input.destination && String(input.destination.destination_id) === input.destination_id)
+  )
+    errors.destination_id = 'Write a city and country so we can identify the destination.';
   if (parseDate(input.start_date) === null) errors.start_date = 'Enter a valid start date.';
   if (parseDate(input.end_date) === null) errors.end_date = 'Enter a valid end date.';
   const days = dayCount(input.start_date, input.end_date);
@@ -80,7 +99,7 @@ export function validateTrip(input: TripInput, catalog: Catalog): Record<string,
     errors.budget_amount =
       'Enter an amount from 0 to 99,999,999.99, using up to two decimal places.';
   else if (currency?.minor_units === 0 && !amount.endsWith('.00'))
-    errors.budget_amount = 'Use a whole number for Japanese yen.';
+    errors.budget_amount = `Use a whole number for ${input.currency_code}.`;
   if (!input.interest_ids.length)
     errors.interest_ids = 'Choose at least one interest from the list.';
   else if (
@@ -94,6 +113,7 @@ export function validateTrip(input: TripInput, catalog: Catalog): Record<string,
 }
 
 const countries: Record<string, string> = {
+  ES: 'Spain',
   IT: 'Italy',
   FR: 'France',
   LB: 'Lebanon',
@@ -103,7 +123,7 @@ const countries: Record<string, string> = {
   US: 'United States',
 };
 export function cityLabel(city: Destination): string {
-  return `${city.city_name}, ${countries[city.country_code] ?? city.country_code}`;
+  return `${city.city_name}, ${city.country_name ?? countries[city.country_code] ?? city.country_code}`;
 }
 export function dateLabel(value: string): string {
   return new Intl.DateTimeFormat('en-GB', {

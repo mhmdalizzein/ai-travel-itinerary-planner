@@ -1,0 +1,49 @@
+import { test as base, expect } from '@playwright/test';
+import catalog from '../../frontend/src/demo/catalog.json';
+import { cityLabel } from '../../frontend/src/trips';
+// Browser regression fixtures replace only third-party discovery. PHP, Python,
+// CSRF, account ownership and database saves still run. Live providers are tested
+// separately with MockTransport and one bounded manual Granada verification.
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await page.route('**/api/destinations/resolve', async (route) => {
+      const query = String(route.request().postDataJSON().query ?? '').toLowerCase();
+      const city = catalog.destinations.find((c) =>
+        [
+          c.city_name.toLowerCase(),
+          cityLabel(c).toLowerCase(),
+          `${c.city_name}, ${c.country_code}`.toLowerCase(),
+        ].includes(query),
+      );
+      if (city) await route.fulfill({ json: { destination: city } });
+      else
+        await route.fulfill({
+          status: 422,
+          json: {
+            error: { message: 'Add the city, region and country to identify this destination.' },
+          },
+        });
+    });
+    await page.route('**/api/planning/discover', async (route) => {
+      const body = route.request().postDataJSON();
+      if (!catalog.destinations.some((c) => c.destination_id === body.details?.destination_id)) {
+        await route.fulfill({
+          status: 503,
+          json: { error: { message: 'The test place source has no matching records.' } },
+        });
+        return;
+      }
+      const response = await page.request.post('/api/planning/preview', {
+        data: body,
+        headers: { 'X-CSRF-Token': route.request().headers()['x-csrf-token'] ?? '' },
+      });
+      await route.fulfill({
+        status: response.status(),
+        contentType: 'application/json',
+        body: await response.text(),
+      });
+    });
+    await use(page);
+  },
+});
+export { expect };

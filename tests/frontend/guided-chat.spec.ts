@@ -1,5 +1,6 @@
+import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { account, savedTrips } from './helpers';
 import { createRomePlan } from '../../frontend/src/demo/rome';
@@ -20,26 +21,26 @@ test('guided questions validate each category, preserve Back answers and open th
   await expect(page.getByLabel('Total trip budget')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByRole('alert')).toBeFocused();
-  await page.getByLabel('Destination city').selectOption('6');
+  await page.getByLabel('Destination city').fill('Rome, Italy');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Destination city')).toHaveCount(0);
   await page.getByLabel('Total trip budget').fill('300');
-  await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('6');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Rome, Italy');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Total trip budget')).toHaveValue('300');
   await page.getByRole('button', { name: 'Next: Your days', exact: false }).click();
-  await page.getByLabel('Earliest activity').selectOption('10:30');
+  await page.getByLabel('Earliest activity').fill('10:30');
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
   await expect(page.getByLabel('Earliest activity')).toHaveCount(0);
-  await page.getByRole('checkbox', { name: 'Museums', exact: true }).check();
+  await page.getByLabel('What should we leave out?').fill('Museums');
   await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   await expect(page.getByRole('table', { name: 'Your planning answers' })).toContainText('10:30');
   const response = page.waitForResponse(
-    (r) => r.url().endsWith('/api/planning/preview') && r.request().method() === 'POST',
+    (r) => r.url().endsWith('/api/planning/discover') && r.request().method() === 'POST',
   );
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   expect((await response).status()).toBe(200);

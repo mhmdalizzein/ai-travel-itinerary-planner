@@ -35,15 +35,18 @@ function validate_trip_details(PDO $pdo, array $body): array
     $catalog = trip_catalog($pdo);
     $destination = null;
     if (is_int($body['destination_id'] ?? null)) {
-        foreach ($catalog['destinations'] as $candidate) {
-            if ($candidate['destination_id'] === $body['destination_id']) {
-                $destination = $candidate;
-                break;
-            }
+        $q = $pdo->prepare('SELECT destination_id,city_name,country_code,timezone_name,location_metadata FROM destinations WHERE destination_id = ?');
+        $q->execute([$body['destination_id']]);
+        $row = $q->fetch();
+        if ($row) {
+            $row['destination_id'] = (int)$row['destination_id'];
+            $meta = $row['location_metadata'] ? json_decode($row['location_metadata'],true) : [];
+            unset($row['location_metadata']);
+            $destination = [...$row,...$meta];
         }
     }
     if (!$destination) {
-        $errors['destination_id'] = 'Choose a city from the list.';
+        $errors['destination_id'] = 'Write a destination and resolve its location first.';
     }
     $start = trip_date($body['start_date'] ?? null);
     $end = trip_date($body['end_date'] ?? null);
@@ -72,7 +75,7 @@ function validate_trip_details(PDO $pdo, array $body): array
     if ($amount === null) {
         $errors['budget_amount'] = 'Enter an amount from 0 to 99,999,999.99, using up to two decimal places.';
     } elseif ($currency && $currency['minor_units'] === 0 && !str_ends_with($amount, '.00')) {
-        $errors['budget_amount'] = 'Use a whole number for Japanese yen.';
+        $errors['budget_amount'] = 'Use a whole number for ' . $currency['code'] . '.';
     }
     $ids = $body['interest_ids'] ?? null;
     $selected = [];

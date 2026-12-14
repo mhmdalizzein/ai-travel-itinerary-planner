@@ -1,5 +1,6 @@
+import { test, expect } from './fixtures';
 import { account } from './helpers';
-import { test, expect } from '@playwright/test';
+
 import AxeBuilder from '@axe-core/playwright';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 import { googlePlaceUrl, googleWalkingRoutes } from '../../frontend/src/planner/google-maps';
@@ -14,12 +15,12 @@ test('Home discovers destinations and every planning entry uses one form without
     '/plan',
   );
   await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByLabel('Destination city').selectOption('5');
+  await page.getByLabel('Destination city').fill('Paris, France');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('400');
-  await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
   await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
   await expect(page).toHaveURL(/\/plan$/);
@@ -150,7 +151,7 @@ test('an early destination click waits for session restoration before applying t
     await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
     release();
     await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByLabel('Destination city')).toHaveValue('6');
+    await expect(page.getByLabel('Destination city')).toHaveValue('Rome, Italy');
   } finally {
     release();
   }

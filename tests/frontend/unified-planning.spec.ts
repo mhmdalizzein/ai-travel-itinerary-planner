@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
+
 import AxeBuilder from '@axe-core/playwright';
 
 test('The planning form builds through the PHP and Python backend without review or preference-page redirects', async ({
@@ -11,10 +12,12 @@ test('The planning form builds through the PHP and Python backend without review
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
-  await page.getByLabel('Earliest activity').selectOption('10:30');
-  await page.getByRole('radio', { name: /See a little more/ }).check();
+  await page.getByLabel('Earliest activity').fill('10:30');
+  await page
+    .getByLabel('How would you like your days to feel?')
+    .fill('Three main activities with time for lunch');
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
-  await page.getByRole('checkbox', { name: 'Museums', exact: true }).check();
+  await page.getByLabel('What should we leave out?').fill('Museums');
   await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   const response = page.waitForResponse(
     (r) => r.url().endsWith('/api/planning/preview') && r.request().method() === 'POST',
@@ -35,10 +38,12 @@ test('all five answers survive sign-in and registration from the planning page',
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
-  await page.getByLabel('Earliest activity').selectOption('10:30');
-  await page.getByLabel('Walking preference').selectOption('short');
+  await page.getByLabel('Earliest activity').fill('10:30');
+  await page
+    .getByLabel('How would you like your days to feel?')
+    .fill('Relaxed days with coffee breaks');
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
-  await page.getByRole('checkbox', { name: 'Museums', exact: true }).check();
+  await page.getByLabel('What should we leave out?').fill('Museums');
   await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -52,7 +57,7 @@ test('all five answers survive sign-in and registration from the planning page',
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.locator('.answers-table')).toContainText('Rome, Italy');
   await expect(page.locator('.answers-table')).toContainText('10:30');
-  await expect(page.locator('.answers-table')).toContainText('shorter walks');
+  await expect(page.locator('.answers-table')).toContainText('Relaxed days with coffee breaks');
   await expect(page.locator('.answers-table')).toContainText('Museums');
   await page.reload();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
@@ -107,7 +112,7 @@ test('the Python-built itinerary survives registration, database save and reopen
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
-  await page.getByLabel('Earliest activity').selectOption('10:30');
+  await page.getByLabel('Earliest activity').fill('10:30');
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
   await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();

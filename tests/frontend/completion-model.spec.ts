@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
+
 import { createRomePlan, romeDetails } from '../../frontend/src/demo/rome';
 import {
   createEmptyPlan,

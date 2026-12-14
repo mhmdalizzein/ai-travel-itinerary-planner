@@ -22,8 +22,15 @@ export async function request<T>(
       credentials: 'same-origin',
       cache: 'no-store',
       signal: options.signal
-        ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)])
-        : AbortSignal.timeout(15000),
+        ? AbortSignal.any([
+            options.signal,
+            AbortSignal.timeout(
+              ['/planning/discover', '/planning/edit'].includes(path) ? 30000 : 15000,
+            ),
+          ])
+        : AbortSignal.timeout(
+            ['/planning/discover', '/planning/edit'].includes(path) ? 30000 : 15000,
+          ),
       headers: {
         Accept: 'application/json',
         ...(options.body !== undefined

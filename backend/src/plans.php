@@ -34,13 +34,14 @@ function validate_plan(PDO $pdo, mixed $value): array
     if (!in_array($p['source'] ?? '', ['manual', 'sample'], true)) throw new HttpError(422, 'Choose a valid trip type.');
     if (isset($p['planning'])) {
         $meta = $p['planning']; $prefs = $meta['preferences'] ?? [];
-        if (!is_array($meta) || ($meta['method'] ?? '') !== 'curated' || !in_array($meta['routes'] ?? '', ['estimated','checked'], true) || !is_array($prefs) || !in_array($prefs['pace'] ?? 0, [2,3], true) || !in_array($prefs['start'] ?? '', ['08:30','09:30','10:30'], true) || !in_array($prefs['walking'] ?? '', ['walk','short'], true)) throw new HttpError(422, 'Check the planning preferences.');
+        if (!is_array($meta) || !in_array($meta['method'] ?? '', ['curated','discovery'], true) || !in_array($meta['routes'] ?? '', ['estimated','checked'], true) || !is_array($prefs) || !in_array($prefs['pace'] ?? 0, [2,3], true) || !is_string($prefs['start'] ?? null) || !preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $prefs['start']) || !in_array($prefs['walking'] ?? '', ['walk','short'], true)) throw new HttpError(422, 'Check the planning preferences.');
         foreach (['focus'=>['History','Art','Nature','Food','Walking','Architecture'], 'avoid'=>['Museums','Shopping','Hills and stairs','Busy landmarks']] as $field=>$allowed) {
             if (!is_array($prefs[$field] ?? null) || !array_is_list($prefs[$field]) || count($prefs[$field]) > count($allowed) || count(array_filter($prefs[$field], 'is_string')) !== count($prefs[$field]) || count(array_unique($prefs[$field])) !== count($prefs[$field]) || array_diff($prefs[$field], $allowed)) throw new HttpError(422, 'Check the planning choices.');
         }
         if (!$prefs['focus']) throw new HttpError(422, 'Choose an interest.');
-        plan_text($prefs['exclude'] ?? '', 300, false);
-        $p['planning'] = ['method'=>'curated','routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude']))];
+        plan_text($prefs['exclude'] ?? '', 1000, false);
+        foreach (['interests_text','day_style'] as $field) if (isset($prefs[$field])) plan_text($prefs[$field],1000,false);
+        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style']))];
         if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
             $stamp = $meta['checkedAt'];
             if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');
@@ -99,7 +100,7 @@ function validate_plan(PDO $pdo, mixed $value): array
                 $amount = $cost['estimated_amount'] ?? null;
                 if ($amount !== null) {
                     $amount = budget_amount($amount);
-                    if ($amount === null || ($details['currency_code'] === 'JPY' && !str_ends_with($amount, '.00'))) throw new HttpError(422, 'Check the activity price estimates.');
+                    if ($amount === null || (in_array($details['currency_code'],array_column(array_filter(supported_currencies(),fn($c)=>$c['minor_units']===0),'code'),true) && !str_ends_with($amount, '.00'))) throw new HttpError(422, 'Check the activity price estimates.');
                     $cost['estimated_amount'] = $amount;
                 }
             }

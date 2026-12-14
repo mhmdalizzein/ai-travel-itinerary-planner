@@ -25,11 +25,6 @@ export async function postTrip(api: APIRequestContext, plan: Plan) {
   });
 }
 
-// Legacy intake tests exercise the all-fields input route, never the retired itinerary editor.
-export async function openManualFields(page: Page) {
-  if (new URL(page.url()).pathname === '/plan') await page.goto('/trips/new');
-}
-
 export async function chatChange(page: Page, text: string) {
   if (!(await page.getByLabel('What would you like to change?').count()))
     await page

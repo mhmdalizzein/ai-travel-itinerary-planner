@@ -1,9 +1,19 @@
+import { test, expect } from './fixtures';
 import { account, testPassword } from './helpers';
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 import { tripSearchFromState } from '../../frontend/src/trip-search';
 
 async function search(page: Page, destination = '5') {
-  await page.getByLabel('Destination city').selectOption(destination);
+  const labels: Record<string, string> = {
+    '1': 'Beirut, Lebanon',
+    '2': 'Istanbul, Türkiye',
+    '3': 'London, United Kingdom',
+    '4': 'New York, United States',
+    '5': 'Paris, France',
+    '6': 'Rome, Italy',
+    '7': 'Tokyo, Japan',
+  };
+  await page.getByLabel('Destination city').fill(labels[destination] ?? destination);
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
 }
@@ -18,7 +28,7 @@ test('planning details survive account choices and reaches the signed-in trip fo
   });
   await page.goto('/plan');
   await search(page);
-  await expect(page.getByLabel('Destination city')).toHaveValue('5');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Sign in', exact: true })
@@ -31,13 +41,13 @@ test('planning details survive account choices and reaches the signed-in trip fo
   await page.getByLabel('Email address').fill(registered.email);
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('5');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-04-12');
   await expect(page.getByLabel('End date', { exact: true })).toHaveValue('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Total trip budget')).toHaveValue('');
   await page.reload();
-  await expect(page.getByLabel('Destination city')).toHaveValue('5');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
 });
 
 test('the single planning form keeps budget and interests when the destination changes', async ({
@@ -48,13 +58,13 @@ test('the single planning form keeps budget and interests when the destination c
   await search(page, '2');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('450');
-  await page.getByRole('checkbox', { name: 'History', exact: true }).check();
+  await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await search(page, '7');
-  await expect(page.getByLabel('Destination city')).toHaveValue('7');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Tokyo, Japan');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByLabel('Total trip budget')).toHaveValue('450');
-  await expect(page.getByRole('checkbox', { name: 'History', exact: true })).toBeChecked();
+  await expect(page.getByLabel('Your interests', { exact: true })).toHaveValue('History');
 });
 
 test('the unified form validates dates and region cards choose a supported city', async ({
@@ -64,10 +74,10 @@ test('the unified form validates dates and region cards choose a supported city'
   await page.getByRole('button', { name: 'Europe', exact: true }).click();
   await expect(page.locator('.city-choice')).toHaveCount(4);
   await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('6');
+  await expect(page.getByLabel('Destination city')).toHaveValue('Rome, Italy');
   await expect(page).toHaveURL(/\/plan$/);
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
-  await expect(page.getByRole('alert')).toContainText('Check the highlighted answers');
+  await expect(page.getByRole('alert')).toContainText('Check the travel dates');
   await expect(page.getByRole('alert')).toBeFocused();
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-05-12');

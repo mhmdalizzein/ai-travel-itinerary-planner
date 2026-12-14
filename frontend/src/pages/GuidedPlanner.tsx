@@ -17,8 +17,9 @@ import {
   normalizeBudget,
   validateTrip,
   type TripInput,
+  type Destination,
 } from '../trips';
-import { destinationPhoto } from '../data/destinations';
+import { destinationPhoto, destinationMedia } from '../data/destinations';
 
 const categories = ['Destination', 'Budget & interests', 'Your days', 'Things to skip', 'Review'];
 const headings = [
@@ -29,9 +30,9 @@ const headings = [
   'Ready to preview your trip?',
 ];
 const descriptions = [
-  'Choose one city and the dates you’ll be there.',
-  'Set an activity budget and choose what you enjoy.',
-  'Pick a pace, a starting time and a comfortable amount of walking.',
+  'Write the city and country you want to visit, then add your dates.',
+  'Tell us what you enjoy, in your own words, and set an activity budget.',
+  'Describe your travel style and when you want your day to begin.',
   'Leave out places or categories that don’t interest you.',
   'Check your answers. Your daily schedule and map will open as soon as the itinerary is ready.',
 ];
@@ -46,7 +47,16 @@ export function GuidedPlanner() {
   useEffect(() => {
     if (!destinationChoice) return;
     if (catalog.destinations.some((c) => String(c.destination_id) === destinationChoice))
-      update({ destination_id: destinationChoice });
+      update({
+        destination_id: destinationChoice,
+        destination: catalog.destinations.find(
+          (c) => String(c.destination_id) === destinationChoice,
+        ),
+        destination_text: cityLabel(
+          catalog.destinations.find((c) => String(c.destination_id) === destinationChoice)!,
+        ),
+        example_mode: false,
+      });
     navigate('/plan', { replace: true });
   }, [destinationChoice, navigate, update]);
   const initial = Object.keys(validateTrip(input, catalog)).length ? 0 : 4;
@@ -55,6 +65,7 @@ export function GuidedPlanner() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resolving, setResolving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [clear, setClear] = useState(false);
   const [example, setExample] = useState(false);
@@ -72,7 +83,9 @@ export function GuidedPlanner() {
     });
     return () => cancelAnimationFrame(frame);
   }, [step]);
-  const city = catalog.destinations.find((c) => String(c.destination_id) === input.destination_id);
+  const city =
+    input.destination ??
+    catalog.destinations.find((c) => String(c.destination_id) === input.destination_id);
   const interests = catalog.interests.filter((i) => input.interest_ids.includes(i.interest_id));
   function change<K extends keyof TripInput>(name: K, value: TripInput[K]) {
     update({ [name]: value });
@@ -89,8 +102,78 @@ export function GuidedPlanner() {
     setMessage('');
     setErrors({});
   }
-  function next() {
-    const invalid = validateTrip(input, catalog);
+  async function next() {
+    let current = input;
+    if (step === 0) {
+      const text = (input.destination_text ?? (city ? cityLabel(city) : '')).trim();
+      if (!text) {
+        setErrors({ destination_id: 'Write a city and country, such as Granada, Spain.' });
+        setMessage('Add your destination before continuing.');
+        requestAnimationFrame(() => feedback.current?.focus());
+        return;
+      }
+      const dateErrors = validateTrip(input, catalog);
+      if (dateErrors.start_date || dateErrors.end_date) {
+        setErrors(
+          Object.fromEntries(
+            Object.entries(dateErrors).filter(([k]) => ['start_date', 'end_date'].includes(k)),
+          ),
+        );
+        setMessage('Check the travel dates.');
+        requestAnimationFrame(() => feedback.current?.focus());
+        return;
+      }
+      if (!input.destination_id || (!input.destination && !input.example_mode)) {
+        setResolving(true);
+        setMessage('Finding your destination…');
+        const abort = new AbortController();
+        controller.current = abort;
+        try {
+          const response = await post<{ destination: Destination }>(
+            '/destinations/resolve',
+            { query: text },
+            abort.signal,
+          );
+          if (abort.signal.aborted) return;
+          const d = response.destination;
+          if (
+            !d ||
+            !Number.isInteger(d.destination_id) ||
+            !d.city_name ||
+            !d.country_code ||
+            !d.timezone_name
+          )
+            throw new Error('The destination could not be verified. Try again.');
+          current = {
+            ...input,
+            destination_id: String(d.destination_id),
+            destination: d,
+            destination_text: cityLabel(d),
+          };
+          update(current);
+        } catch (e) {
+          if (!abort.signal.aborted) {
+            setErrors({
+              destination_id:
+                e instanceof Error ? e.message : 'Destination lookup failed. Try again.',
+            });
+            setMessage('Your answers are still here.');
+            requestAnimationFrame(() => feedback.current?.focus());
+          }
+          return;
+        } finally {
+          if (!abort.signal.aborted) setResolving(false);
+        }
+      }
+    }
+    const invalid = validateTrip(current, catalog);
+    if (step === 1 && !(input.interests_text ?? interests.map((i) => i.name).join(', ')).trim())
+      invalid.interest_ids = 'Tell us what you would like to experience.';
+    if (step === 2 && !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(preferences.start)) {
+      setMessage('Enter a valid time for your earliest activity.');
+      return;
+    }
+
     const fields =
       step === 0
         ? ['destination_id', 'start_date', 'end_date']
@@ -109,7 +192,13 @@ export function GuidedPlanner() {
     go(step + 1);
   }
   function useExample() {
-    update(detailsInput(romeDetails()));
+    update({
+      ...detailsInput(romeDetails()),
+      destination: romeDetails().destination,
+      destination_text: 'Rome, Italy',
+      interests_text: 'History, local food, walking',
+      example_mode: true,
+    });
     setPreferences({
       focus: ['History', 'Food', 'Walking'],
       pace: 2,
@@ -117,6 +206,8 @@ export function GuidedPlanner() {
       walking: 'walk',
       avoid: [],
       exclude: '',
+      interests_text: 'History, local food, walking',
+      day_style: 'Relaxed days, two main activities and time for coffee.',
     });
     setExample(false);
     go(4);
@@ -149,7 +240,7 @@ export function GuidedPlanner() {
     const before = latest.current;
     try {
       const response = await post<{ plan: Plan }>(
-        '/planning/preview',
+        input.example_mode ? '/planning/preview' : '/planning/discover',
         {
           details: {
             destination_id: city!.destination_id,
@@ -159,7 +250,11 @@ export function GuidedPlanner() {
             currency_code: input.currency_code,
             interest_ids: input.interest_ids,
           },
-          preferences: { ...preferences, focus: interests.map((i) => i.name) },
+          preferences: {
+            ...preferences,
+            focus: interests.map((i) => i.name),
+            interests_text: input.interests_text ?? interests.map((i) => i.name).join(', '),
+          },
         },
         abort.signal,
       );
@@ -169,7 +264,11 @@ export function GuidedPlanner() {
       if (latest.current !== before)
         throw new Error('Your open trip changed while this was building. Try again.');
       review(details);
-      setPreferences({ ...preferences, focus: interests.map((i) => i.name) });
+      setPreferences({
+        ...preferences,
+        focus: interests.map((i) => i.name),
+        interests_text: input.interests_text ?? interests.map((i) => i.name).join(', '),
+      });
       setPlan(response.plan);
       bindPlan(response.plan.id);
       navigate('/itinerary#trip-preview');
@@ -205,12 +304,12 @@ export function GuidedPlanner() {
       `${input.currency_code} ${normalizeBudget(input.budget_amount) ?? input.budget_amount}`,
       1,
     ],
-    ['Interests', interests.map((i) => i.name).join(', ') || 'Choose your interests', 1],
     [
-      'Daily style',
-      `${preferences.pace} main activities · start ${preferences.start} · ${preferences.walking === 'short' ? 'shorter walks' : 'explore on foot'}`,
-      2,
+      'Interests',
+      (input.interests_text ?? interests.map((i) => i.name).join(', ')) || 'Choose your interests',
+      1,
     ],
+    ['Daily style', `${preferences.day_style || 'Relaxed days'} · start ${preferences.start}`, 2],
     [
       'Leave out',
       [...preferences.avoid, preferences.exclude].filter(Boolean).join(', ') || 'No exclusions',
@@ -286,33 +385,38 @@ export function GuidedPlanner() {
           ) : null}
           <form
             noValidate
-            aria-busy={busy}
+            aria-busy={busy || resolving}
             onSubmit={(event) => {
               event.preventDefault();
-              if (step < 4) next();
+              if (step < 4) void next();
               else if (plan && hasChanges) setConfirm(true);
               else void build();
             }}
           >
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || resolving}>
               {step === 0 ? (
                 <div className="wizard-fields">
                   <div className="field">
                     <label htmlFor="destination_id">Destination city</label>
-                    <select
+                    <input
                       id="destination_id"
-                      value={input.destination_id}
+                      value={input.destination_text ?? (city ? cityLabel(city) : '')}
+                      maxLength={150}
+                      placeholder="For example: Granada, Spain"
+                      autoComplete="off"
                       aria-invalid={!!errors.destination_id}
                       aria-describedby={errors.destination_id ? 'destination_id-error' : undefined}
-                      onChange={(e) => change('destination_id', e.target.value)}
-                    >
-                      <option value="">Choose a city</option>
-                      {catalog.destinations.map((c) => (
-                        <option key={c.destination_id} value={c.destination_id}>
-                          {cityLabel(c)}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(e) => {
+                        update({
+                          destination_text: e.target.value,
+                          destination_id: '',
+                          destination: undefined,
+                          example_mode: false,
+                        });
+                        setErrors({});
+                        setMessage('');
+                      }}
+                    />
                     {fieldError('destination_id')}
                   </div>
                   <div className="form-row">
@@ -361,17 +465,14 @@ export function GuidedPlanner() {
                     </div>
                     <div className="field">
                       <label htmlFor="currency_code">Currency</label>
-                      <select
+                      <input
                         id="currency_code"
                         value={input.currency_code}
-                        onChange={(e) => change('currency_code', e.target.value)}
-                      >
-                        {catalog.currencies.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.code} — {c.name}
-                          </option>
-                        ))}
-                      </select>
+                        maxLength={3}
+                        autoCapitalize="characters"
+                        onChange={(e) => change('currency_code', e.target.value.toUpperCase())}
+                        placeholder="EUR"
+                      />
                       {fieldError('currency_code')}
                     </div>
                   </div>
@@ -379,35 +480,32 @@ export function GuidedPlanner() {
                     For activities, food and local travel. Flights and accommodation are separate.
                     Changing currency does not convert amounts.
                   </p>
-                  <fieldset
-                    id="interest_ids"
-                    tabIndex={-1}
-                    className="wizard-interests"
-                    aria-describedby={errors.interest_ids ? 'interest_ids-error' : undefined}
-                  >
-                    <legend>Your interests</legend>
-                    <p>Choose at least one. A mix is welcome.</p>
-                    <div className="interest-options">
-                      {catalog.interests.map((i) => (
-                        <label className="interest-option" key={i.interest_id}>
-                          <input
-                            type="checkbox"
-                            checked={input.interest_ids.includes(i.interest_id)}
-                            onChange={(e) =>
-                              change(
-                                'interest_ids',
-                                e.target.checked
-                                  ? [...input.interest_ids, i.interest_id]
-                                  : input.interest_ids.filter((id) => id !== i.interest_id),
-                              )
-                            }
-                          />
-                          <span>{i.name}</span>
-                        </label>
-                      ))}
-                    </div>
+                  <div className="field">
+                    <label htmlFor="interest_ids">Your interests</label>
+                    <textarea
+                      id="interest_ids"
+                      value={input.interests_text ?? interests.map((i) => i.name).join(', ')}
+                      rows={4}
+                      maxLength={1000}
+                      placeholder="For example: Moorish architecture, local food, ceramics and quiet places for photos."
+                      aria-invalid={!!errors.interest_ids}
+                      aria-describedby={errors.interest_ids ? 'interest_ids-error' : undefined}
+                      onChange={(e) => {
+                        update({
+                          interests_text: e.target.value,
+                          interest_ids: catalog.interests.map((i) => i.interest_id),
+                          example_mode: false,
+                        });
+                        setPreferences({
+                          ...preferences,
+                          interests_text: e.target.value,
+                          focus: catalog.interests.map((i) => i.name),
+                        });
+                        setErrors({});
+                      }}
+                    />
                     {fieldError('interest_ids')}
-                  </fieldset>
+                  </div>
                 </div>
               ) : null}
               {step === 2 || step === 3 ? (
@@ -420,7 +518,7 @@ export function GuidedPlanner() {
               {step === 4 ? (
                 <>
                   <div className="wizard-review-photo">
-                    {city ? (
+                    {city && destinationMedia[city.destination_id] ? (
                       <img
                         src={destinationPhoto(city.destination_id)}
                         alt={cityLabel(city)}
@@ -455,7 +553,9 @@ export function GuidedPlanner() {
                     </tbody>
                   </table>
                   <p className="preview-boundary">
-                    Catalog preview: up to three suggested days per city. Additional days stay open.
+                    {input.example_mode
+                      ? 'Example preview uses the bundled place catalog.'
+                      : 'Finds source-listed places near your destination. This is a discovery preview; AI generation is not connected yet.'}{' '}
                     Current hours and missing prices need confirmation.
                   </p>
                 </>
@@ -471,11 +571,13 @@ export function GuidedPlanner() {
                   </Link>
                 )}
                 <button className="button" type="submit">
-                  {busy
-                    ? 'Building your preview…'
-                    : step === 4
-                      ? 'Build itinerary'
-                      : `Next: ${categories[step + 1]}`}{' '}
+                  {resolving
+                    ? 'Finding destination…'
+                    : busy
+                      ? 'Building your preview…'
+                      : step === 4
+                        ? 'Build itinerary'
+                        : `Next: ${categories[step + 1]}`}{' '}
                   <span aria-hidden="true">→</span>
                 </button>
               </div>

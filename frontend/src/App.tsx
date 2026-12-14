@@ -8,8 +8,6 @@ import { Home } from './pages/Home';
 import { AuthPage } from './pages/AuthPage';
 import { Account } from './pages/Account';
 import { GuidedPlanner } from './pages/GuidedPlanner';
-import { TripDetails } from './pages/TripDetails';
-import { TripReview } from './pages/TripReview';
 import { StartTrip } from './pages/StartTrip';
 import { PlannerEntry } from './pages/PlannerEntry';
 import { Generating } from './pages/Generating';
@@ -21,7 +19,6 @@ import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
 import { Help } from './pages/Help';
 import { PhotoCredits } from './pages/PhotoCredits';
-import { TripPreferences } from './pages/TripPreferences';
 
 function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
   const { user } = useAuth();
@@ -56,7 +53,7 @@ export default function App() {
             path="/trips/preferences"
             element={
               <SessionGate>
-                <TripPreferences />
+                <Navigate to="/plan" replace />
               </SessionGate>
             }
           />
@@ -120,7 +117,7 @@ export default function App() {
             path="/trips/new"
             element={
               <SessionGate>
-                <TripDetails />
+                <Navigate to="/plan" replace />
               </SessionGate>
             }
           />
@@ -128,7 +125,7 @@ export default function App() {
             path="/trips/review"
             element={
               <SessionGate>
-                <TripReview />
+                <Navigate to="/plan" replace />
               </SessionGate>
             }
           />

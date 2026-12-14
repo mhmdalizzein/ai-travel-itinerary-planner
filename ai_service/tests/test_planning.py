@@ -109,11 +109,11 @@ def test_extra_days_are_explicitly_open_instead_of_invented(payload):
     "change",
     [
         lambda p: p["preferences"].update(pace=4),
-        lambda p: p["preferences"].update(start="07:00"),
+        lambda p: p["preferences"].update(start="25:00"),
         lambda p: p["preferences"].update(walking="transit"),
         lambda p: p["preferences"].update(focus=["Shopping"]),
         lambda p: p["preferences"].update(avoid=["Museums", "Museums"]),
-        lambda p: p["preferences"].update(exclude="x" * 301),
+        lambda p: p["preferences"].update(exclude="x" * 1001),
         lambda p: p["details"].update(end_date="2027-04-11"),
         lambda p: p["details"].update(day_count=5),
         lambda p: p["details"].update(currency_code="FAKE"),

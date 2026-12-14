@@ -5,21 +5,18 @@ const MAX_TRIP_DAYS = 30;
 
 function supported_currencies(): array
 {
-    return [
-        ['code' => 'EUR', 'name' => 'Euro', 'minor_units' => 2],
-        ['code' => 'USD', 'name' => 'US dollar', 'minor_units' => 2],
-        ['code' => 'GBP', 'name' => 'Pound sterling', 'minor_units' => 2],
-        ['code' => 'LBP', 'name' => 'Lebanese pound', 'minor_units' => 2],
-        ['code' => 'TRY', 'name' => 'Turkish lira', 'minor_units' => 2],
-        ['code' => 'JPY', 'name' => 'Japanese yen', 'minor_units' => 0],
-    ];
+    static $currencies = null;
+    return $currencies ??= json_decode(file_get_contents(dirname(__DIR__,2).'/database/currencies.json'),true,32,JSON_THROW_ON_ERROR);
 }
 
 function trip_catalog(PDO $pdo): array
 {
-    $destinations = $pdo->query('SELECT destination_id, city_name, country_code, timezone_name FROM destinations ORDER BY city_name, country_code')->fetchAll();
+    $destinations = $pdo->query('SELECT destination_id, city_name, country_code, timezone_name, location_metadata FROM destinations ORDER BY city_name, country_code LIMIT 100')->fetchAll();
     foreach ($destinations as &$destination) {
         $destination['destination_id'] = (int) $destination['destination_id'];
+        $meta = $destination['location_metadata'] ? json_decode($destination['location_metadata'], true) : [];
+        unset($destination['location_metadata']);
+        if ($meta) $destination = [...$destination, ...$meta];
     }
     unset($destination);
     $interests = $pdo->query('SELECT interest_id, name FROM interests ORDER BY name')->fetchAll();

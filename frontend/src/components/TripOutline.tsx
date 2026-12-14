@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { destinationPhoto } from '../data/destinations';
+import { destinationPhoto, destinationMedia } from '../data/destinations';
 import { budgetGuide } from '../trip-budget';
 import { cityLabel, dateLabel, dayCount, type Catalog, type TripInput } from '../trips';
 
@@ -11,9 +11,9 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
     media.addEventListener('change', resize);
     return () => media.removeEventListener('change', resize);
   }, []);
-  const city = catalog?.destinations.find(
-    (city) => String(city.destination_id) === input.destination_id,
-  );
+  const city =
+    input.destination ??
+    catalog?.destinations.find((city) => String(city.destination_id) === input.destination_id);
   const count = dayCount(input.start_date, input.end_date);
   const days = count !== null && catalog && count <= catalog.rules.max_days ? count : null;
   const currency = catalog?.currencies.find((currency) => currency.code === input.currency_code);
@@ -39,7 +39,7 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
         </span>
       </summary>
       <div className="outline-body">
-        {city ? (
+        {city && destinationMedia[city.destination_id] ? (
           <img
             className="outline-photo"
             src={destinationPhoto(city.destination_id)}
@@ -51,7 +51,9 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
         <dl>
           <div>
             <dt>Destination</dt>
-            <dd data-testid="outline-city">{city ? cityLabel(city) : 'Choose a city'}</dd>
+            <dd data-testid="outline-city">
+              {city ? cityLabel(city) : input.destination_text || 'Write a destination'}
+            </dd>
           </div>
           <div>
             <dt>Travel dates</dt>
@@ -82,7 +84,9 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
           <div>
             <dt>Your interests</dt>
             <dd>
-              {interests.length ? (
+              {input.interests_text ? (
+                <p>{input.interests_text}</p>
+              ) : interests.length ? (
                 <ul className="outline-interests">
                   {interests.map((interest) => (
                     <li key={interest.interest_id}>{interest.name}</li>

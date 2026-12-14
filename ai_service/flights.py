@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 import httpx
 from pydantic import Field, model_validator
 
-from .models import StrictModel
+from .models import CURRENCIES, StrictModel
 from .providers import ProviderError, response_json
 
 
@@ -18,11 +18,13 @@ class FlightSearch(StrictModel):
     departure_date: date
     return_date: date | None
     adults: int = Field(strict=True, ge=1, le=6)
-    currency: str = Field(pattern=r"^(EUR|USD|GBP|JPY|TRY|LBP)$")
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
     non_stop: bool = Field(strict=True)
 
     @model_validator(mode="after")
     def valid_dates(self):
+        if self.currency not in CURRENCIES:
+            raise ValueError("Use a supported currency code.")
         if (
             self.origin == self.destination
             or self.departure_date < datetime.now(timezone.utc).date()

@@ -48,14 +48,13 @@ export function PlanningSummary() {
         <span className="section-kicker">Your travel style</span>
         <h2>Up to {info.preferences.pace} main stops per day, with a break.</h2>
         <p>
-          Starts no earlier than {info.preferences.start}.{' '}
-          {info.preferences.walking === 'short'
-            ? 'Shorter walks prioritized.'
-            : 'Exploring on foot.'}{' '}
+          Starts no earlier than {info.preferences.start}. {info.preferences.day_style || ''}{' '}
           {info.preferences.avoid.length ? `Skipping: ${info.preferences.avoid.join(', ')}.` : ''}
         </p>
         <div className="plan-evidence">
-          <span>Curated places</span>
+          <span>
+            {info.method === 'discovery' ? 'Source-listed places' : 'Example catalog places'}
+          </span>
           <span>
             {info.routes === 'checked' ? 'Walking routes checked' : 'Walking times estimated'}
           </span>
@@ -80,9 +79,23 @@ export function PlanningSummary() {
       <details>
         <summary>Places and sources ({sources.length})</summary>
         <p>
-          Place identities and coordinates were checked against source pages on 9 December 2026.
-          Check current admission and opening hours with each venue before visiting.
+          {info.method === 'discovery'
+            ? 'Places and coordinates were retrieved from Wikipedia for this preview. Source links do not confirm public access, current prices or opening hours.'
+            : 'Example place identities and coordinates were checked on 9 December 2026. Confirm current details with the venue.'}
         </p>
+        {plan.details.destination.source_url ? (
+          <p>
+            Destination location:{' '}
+            <a href={plan.details.destination.source_url} target="_blank" rel="noreferrer">
+              GeoNames
+            </a>
+            , via{' '}
+            <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noreferrer">
+              Open-Meteo
+            </a>
+            .
+          </p>
+        ) : null}
         <ul>
           {sources.map((place, i) => (
             <li key={`${place.id}-${i}`}>

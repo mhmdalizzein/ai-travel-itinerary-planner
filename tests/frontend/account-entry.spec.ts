@@ -1,5 +1,6 @@
+import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
-import { test, expect } from '@playwright/test';
+
 import { accountEntry } from '../../frontend/src/account-entry';
 import { account, testPassword } from './helpers';
 test('sign-in is primary and registration is offered inside it', async ({ page }) => {

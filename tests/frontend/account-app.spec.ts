@@ -1,11 +1,5 @@
-import { openManualFields } from './helpers';
-import {
-  test,
-  expect,
-  request as requests,
-  type APIRequestContext,
-  type Page,
-} from '@playwright/test';
+import { test, expect } from './fixtures';
+import { request as requests, type APIRequestContext, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { createEmptyPlan, type Plan } from '../../frontend/src/planner/model';
 import { createRomePlan, romeDetails } from '../../frontend/src/demo/rome';
@@ -62,42 +56,6 @@ test('Home is explicit and trip history requires real sign-in', async ({ page })
   expect((await page.request.get('/api/trips')).status()).toBe(401);
   await navigation(page).getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-});
-
-test('homepage search survives registration and creates a private saved draft', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await openManualFields(page);
-  await page.getByLabel('Destination city').selectOption('1');
-  await page.getByLabel('Start date', { exact: true }).fill('2027-02-02');
-  await page.getByLabel('End date', { exact: true }).fill('2027-02-05');
-  await expect(page.getByLabel('Destination city')).toHaveValue('1');
-  await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
-  await page.getByRole('link', { name: 'Create an account', exact: true }).click();
-  await page.getByLabel('Your name').fill('Planning verification');
-  await page.getByLabel('Email address').fill(`journey-${crypto.randomUUID()}@example.test`);
-  await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('1');
-  await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-02-02');
-  await page.getByLabel('Total trip budget').fill('300');
-  await page.getByRole('checkbox', { name: 'History', exact: true }).check();
-  await openManualFields(page);
-  if (!(await page.getByRole('button', { name: 'Review trip details', exact: true }).isVisible()))
-    await page.getByText('Prefer to arrange your own days?', { exact: true }).click();
-  await page.getByRole('button', { name: 'Review trip details', exact: true }).click();
-  await page.getByRole('button', { name: 'Create itinerary', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Beirut trip', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
-  await navigation(page).getByRole('link', { name: 'My trips', exact: true }).click();
-  await expect(page.locator('.saved-trip')).toHaveCount(1);
-  await expect(page.locator('.saved-trip')).toContainText('0 of 4 days planned');
-  await expect(page.locator('.saved-trip')).toContainText('No activities added');
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
 });
 
 test('sign-out hides history and signing back in restores account trips', async ({ page }) => {
