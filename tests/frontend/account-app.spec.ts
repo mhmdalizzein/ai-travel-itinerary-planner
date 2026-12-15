@@ -38,7 +38,7 @@ test('Home is explicit and trip history requires real sign-in', async ({ page })
     'page',
   );
   await expect(
-    page.getByRole('heading', { name: 'Plan your next trip.', exact: true }),
+    page.getByRole('heading', { name: 'Your trip, planned day by day.', exact: true }),
   ).toBeVisible();
   await page.evaluate(() =>
     localStorage.setItem(
@@ -66,7 +66,7 @@ test('sign-out hides history and signing back in restores account trips', async 
   await navigation(page).getByRole('link', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: 'Plan your next trip.', exact: true }),
+    page.getByRole('heading', { name: 'Your trip, planned day by day.', exact: true }),
   ).toBeVisible();
   expect((await page.request.get('/api/trips')).status()).toBe(401);
   await expect(navigation(page).getByRole('link', { name: 'My trips', exact: true })).toHaveCount(

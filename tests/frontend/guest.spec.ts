@@ -71,7 +71,7 @@ test('sign-out protects unsaved work and saved account trips reopen after sign-i
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Plan your next trip.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your trip, planned day by day.' })).toBeVisible();
   expect((await page.request.get('/api/trips')).status()).toBe(401);
   await nav(page).getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email address').fill(user.email);

@@ -150,7 +150,7 @@ test('flights provide a real external search with trip dates and no invented far
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find flights', exact: true })).toHaveCount(0);
-  await page.getByLabel('Departure airport code').fill('bey');
+  await page.getByLabel('Flying from').fill('bey');
   const link = page.getByRole('link', { name: 'Search current flights', exact: false });
   await expect(link).toBeVisible();
   const url = new URL((await link.getAttribute('href'))!);
@@ -171,10 +171,10 @@ test('flight provider errors leave the itinerary and search input intact', async
   await page.goto('/example');
   const total = await page.getByTestId('itinerary-total').innerText();
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
-  await page.getByLabel('Departure airport code').fill('BEY');
+  await page.getByLabel('Flying from').fill('BEY');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('could not be checked');
-  await expect(page.getByLabel('Departure airport code')).toHaveValue('BEY');
+  await expect(page.getByLabel('Flying from')).toHaveValue('BEY');
   expect(await page.getByTestId('itinerary-total').innerText()).toBe(total);
 });
 
@@ -215,7 +215,7 @@ test('current provider offers show actual source, totals and airport-local segme
   );
   await page.goto('/example');
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
-  await page.getByLabel('Departure airport code').fill('BEY');
+  await page.getByLabel('Flying from').fill('BEY');
   await page.getByLabel('Journey', { exact: true }).selectOption('oneway');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
   await expect(page.locator('.flight-price')).toHaveText('EUR 240.50');
@@ -285,7 +285,7 @@ for (const width of [375, 1440])
     await page.getByRole('link', { name: 'Costs', exact: true }).click();
     await check('costs');
     await page.getByRole('link', { name: 'Flights', exact: true }).click();
-    await page.getByLabel('Departure airport code').fill('BEY');
+    await page.getByLabel('Flying from').fill('BEY');
     await check('flights');
     await page
       .getByRole('navigation', { name: 'Itinerary sections' })

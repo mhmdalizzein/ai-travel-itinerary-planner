@@ -29,7 +29,7 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
     >
       <summary>
         <span className="eyebrow">Trip outline</span>
-        <span className="outline-title">{city?.city_name ?? 'Your trip outline'}</span>
+        <span className="outline-title">{city?.city_name ?? 'Your trip'}</span>
         <span className="outline-compact">
           {days ? `${days} ${days === 1 ? 'day' : 'days'}` : 'Dates to choose'} ·{' '}
           {budget?.total ?? 'Budget to set'}
@@ -98,13 +98,6 @@ export function TripOutline({ input, catalog }: { input: TripInput; catalog: Cat
             </dd>
           </div>
         </dl>
-        <p className="outline-guide">
-          The daily amount is a rounded spending guide, not a price estimate. Flights and
-          accommodation are separate.
-        </p>
-        <p className="outline-draft-note">
-          Unsaved changes stay in this tab. Save the itinerary to add it to your account.
-        </p>
       </div>
     </details>
   );

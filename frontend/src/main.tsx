@@ -6,14 +6,7 @@ import { AuthProvider } from './auth';
 import { TripDraftScope } from './trip-draft';
 import { PlannerScope } from './planner/context';
 import { UnsavedForms } from './components/UnsavedForms';
-import './styles.css';
-import './trip-styles.css';
-import './planner/styles.css';
-import './home.css';
-import './app-layout.css';
-import './destination-design.css';
-import './usability.css';
-import './guided-planning.css';
+import './app.css';
 
 const router = createBrowserRouter([
   {

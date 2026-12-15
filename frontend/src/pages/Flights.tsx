@@ -157,20 +157,18 @@ export function Flights() {
                 />
               </div>
             ) : null}
-            <div className="field">
-              <label htmlFor="flight-origin">Departure airport code</label>
+            <div className="field wide">
+              <label htmlFor="flight-origin">Flying from</label>
               <input
                 id="flight-origin"
                 value={origin}
                 maxLength={3}
-                placeholder="e.g. BEY"
+                placeholder="Airport code, e.g. BEY"
                 autoCapitalize="characters"
                 onChange={(e) => setOrigin(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
                 aria-describedby="flight-airport-hint"
               />
-              <small id="flight-airport-hint">
-                Three-letter airport or city code, such as BEY, LHR or PAR.
-              </small>
+              <small id="flight-airport-hint">Three-letter code, such as BEY, LHR or PAR.</small>
             </div>
             <div className="field">
               <label htmlFor="flight-type">Journey</label>
@@ -218,14 +216,13 @@ export function Flights() {
                 Search current flights ↗
               </a>
             ) : (
-              <p>Enter your departure airport to search flights.</p>
+              <p className="flight-note">Enter your departure airport to search.</p>
             )}
           </div>
         </form>
         {!available ? (
           <p className="flight-note">
-            In-app fares are not connected yet. Search current flights opens Google Flights with
-            your route and dates.
+            We’ll open Google Flights with your route and dates already filled in.
           </p>
         ) : null}
         {error ? (

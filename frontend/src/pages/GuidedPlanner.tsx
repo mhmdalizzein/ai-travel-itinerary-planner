@@ -10,6 +10,7 @@ import type { Plan } from '../planner/model';
 import { PlanningChoices } from '../components/PlanningChoices';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TripOutline } from '../components/TripOutline';
+import { IdeaChips } from '../components/IdeaChips';
 import { detailsInput, romeDetails } from '../demo/rome';
 import catalog from '../demo/catalog.json';
 import {
@@ -32,11 +33,11 @@ const headings = [
   'Ready to preview your trip?',
 ];
 const descriptions = [
-  'Write the city and country you want to visit, then add your dates.',
-  'Tell us what you enjoy, in your own words, and set an activity budget.',
-  'Describe your travel style and when you want your day to begin.',
-  'Leave out places or categories that don’t interest you.',
-  'Check your answers. Your daily schedule and map will open as soon as the itinerary is ready.',
+  'Any city in the world, for up to 30 days.',
+  'In your own words — the more specific, the better.',
+  'Your pace and the earliest time you want to start.',
+  'Places or kinds of places to leave out. Optional.',
+  'Check your answers, then build your itinerary.',
 ];
 
 export function GuidedPlanner() {
@@ -113,6 +114,19 @@ export function GuidedPlanner() {
       delete next[name];
       return next;
     });
+  }
+  function writeInterests(value: string) {
+    update({
+      interests_text: value,
+      interest_ids: catalog.interests.map((i) => i.interest_id),
+      example_mode: false,
+    });
+    setPreferences({
+      ...preferences,
+      interests_text: value,
+      focus: catalog.interests.map((i) => i.name),
+    });
+    setErrors({});
   }
   function go(next: number) {
     setStep(next);
@@ -354,9 +368,8 @@ export function GuidedPlanner() {
     <section className="guided-planner" aria-label="Guided trip planner" data-step={step}>
       <div className="guided-page-title">
         <div>
-          <p className="section-kicker">Plan a trip</p>
           <h1>Plan your trip</h1>
-          <p>A few answers, then your day-by-day itinerary.</p>
+          <p>Five quick steps to a day-by-day itinerary.</p>
         </div>
         <button
           type="button"
@@ -388,7 +401,7 @@ export function GuidedPlanner() {
       <div className="guided-grid">
         <div className="question-card">
           <div className="question-card-heading">
-            <p className="section-kicker">
+            <p className="step-count">
               Step {step + 1} of {categories.length}
             </p>
             <h2 ref={title} tabIndex={-1}>
@@ -476,9 +489,6 @@ export function GuidedPlanner() {
                       </div>
                     ))}
                   </div>
-                  <p className="field-hint">
-                    One city, from 1 to 30 days. We count both your arrival and departure day.
-                  </p>
                 </div>
               ) : null}
               {step === 1 ? (
@@ -512,8 +522,7 @@ export function GuidedPlanner() {
                     </div>
                   </div>
                   <p className="field-hint">
-                    For activities, food and local travel. Flights and accommodation are separate.
-                    Changing currency does not convert amounts.
+                    For activities, food and getting around. Flights and hotels are separate.
                   </p>
                   <div className="field">
                     <label htmlFor="interest_ids">Your interests</label>
@@ -525,19 +534,21 @@ export function GuidedPlanner() {
                       placeholder="For example: Moorish architecture, local food, ceramics and quiet places for photos."
                       aria-invalid={!!errors.interest_ids}
                       aria-describedby={errors.interest_ids ? 'interest_ids-error' : undefined}
-                      onChange={(e) => {
-                        update({
-                          interests_text: e.target.value,
-                          interest_ids: catalog.interests.map((i) => i.interest_id),
-                          example_mode: false,
-                        });
-                        setPreferences({
-                          ...preferences,
-                          interests_text: e.target.value,
-                          focus: catalog.interests.map((i) => i.name),
-                        });
-                        setErrors({});
-                      }}
+                      onChange={(e) => writeInterests(e.target.value)}
+                    />
+                    <IdeaChips
+                      label="Interest ideas"
+                      ideas={[
+                        'History',
+                        'Local food',
+                        'Art and museums',
+                        'Architecture',
+                        'Parks and nature',
+                        'Markets',
+                        'Viewpoints',
+                      ]}
+                      value={input.interests_text ?? ''}
+                      onAdd={writeInterests}
                     />
                     {fieldError('interest_ids')}
                   </div>
@@ -589,21 +600,21 @@ export function GuidedPlanner() {
                   </table>
                   <p className="preview-boundary">
                     {input.example_mode
-                      ? 'Example preview uses the bundled place catalog.'
+                      ? 'This builds the Rome example trip.'
                       : aiAvailable
-                        ? 'AI uses your written answers and source-listed places, checks walking routes, then validates your schedule.'
-                        : 'Finds source-listed places near your destination. This is a discovery preview; AI generation is not connected yet.'}{' '}
-                    Current hours and missing prices need confirmation.
+                        ? 'AI uses your written answers and real places nearby, checks walking routes, then validates your schedule.'
+                        : 'We’ll find real places near your destination and group them into easy days.'}{' '}
+                    Check opening hours and prices before you go.
                   </p>
                   {aiAvailable && aiProvider === 'gemini' && !input.example_mode ? (
                     <p className="free-ai-note">
-                      Free Gemini processes your trip text. Use non-sensitive trip examples.{' '}
+                      Please keep personal details out of your answers.{' '}
                       <a
                         href="https://aistudio.google.com/docs/terms#data-use-unpaid"
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Google's free-tier data terms ↗
+                        AI data terms ↗
                       </a>
                     </p>
                   ) : null}
@@ -632,19 +643,22 @@ export function GuidedPlanner() {
               </div>
             </fieldset>
           </form>
-          {busy ? <p role="status">{buildStage}. Your itinerary will open automatically.</p> : null}
           {busy ? (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                controller.current?.abort();
-                setBusy(false);
-                setMessage('Building cancelled. Your current trip is unchanged.');
-              }}
-            >
-              Cancel building
-            </button>
+            <div className="build-status">
+              <span className="spinner" aria-hidden="true" />
+              <p role="status">{buildStage} It opens automatically when ready.</p>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  controller.current?.abort();
+                  setBusy(false);
+                  setMessage('Building cancelled. Your current trip is unchanged.');
+                }}
+              >
+                Cancel building
+              </button>
+            </div>
           ) : null}
         </div>
         <aside className="wizard-outline">

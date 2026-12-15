@@ -148,6 +148,36 @@ def test_ambiguous_city_does_not_silently_pick_a_destination(variant):
             resolve_city("Granada", c)
 
 
+def test_country_names_use_current_codes_not_withdrawn_ones():
+    seen = []
+
+    def handler(req):
+        seen.append(req.url.params.get("countryCode"))
+        return httpx.Response(200, json={"results": []})
+
+    for query in ["Paris, France", "London, United Kingdom", "Moscow, Russia"]:
+        with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+            with pytest.raises(ValueError):
+                resolve_city(query, c)
+    assert seen == ["FR", "GB", "RU"]
+
+
+def test_a_dominant_major_city_wins_over_same_name_villages_in_one_country():
+    capital = {**CITY, "name": "Berlin", "feature_code": "PPLC", "population": 3426354}
+    village = {**CITY, "id": 2, "name": "Berlin", "admin1": "Schleswig-Holstein"}
+    with client({"results": [village, capital]}) as c:
+        result = resolve_city("Berlin, Spain", c)
+    assert result["geonames_id"] == CITY["id"] and "_population" not in result
+
+
+def test_similar_sized_same_name_cities_still_ask_for_the_region():
+    first = {**CITY, "population": 300000}
+    second = {**CITY, "id": 2, "admin1": "Another region", "population": 200000}
+    with client({"results": [first, second]}) as c:
+        with pytest.raises(ValueError, match="several matches"):
+            resolve_city("Granada, Spain", c)
+
+
 @pytest.mark.parametrize(
     "records",
     [

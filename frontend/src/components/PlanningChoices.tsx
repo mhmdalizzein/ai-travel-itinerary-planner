@@ -1,3 +1,4 @@
+import { IdeaChips } from './IdeaChips';
 import type { PlanningPreferences } from '../planner/curated';
 const names = ['History', 'Art', 'Nature', 'Food', 'Walking', 'Architecture'];
 export function PlanningChoices({
@@ -9,6 +10,13 @@ export function PlanningChoices({
   setPrefs: (p: PlanningPreferences) => void;
   category?: 'all' | 'style' | 'exclusions';
 }) {
+  const writeStyle = (value: string) =>
+    setPrefs({
+      ...prefs,
+      day_style: value,
+      pace: /\b(3|three|busy|packed)\b/i.test(value) ? 3 : 2,
+      walking: 'walk',
+    });
   return (
     <div className="inline-preferences written-preferences">
       {category === 'all' ? (
@@ -34,14 +42,19 @@ export function PlanningChoices({
               rows={3}
               maxLength={1000}
               placeholder="For example: relaxed mornings, two main sights, time for coffee and local streets."
-              onChange={(e) =>
-                setPrefs({
-                  ...prefs,
-                  day_style: e.target.value,
-                  pace: /\b(3|three|busy|packed)\b/i.test(e.target.value) ? 3 : 2,
-                  walking: 'walk',
-                })
-              }
+              onChange={(e) => writeStyle(e.target.value)}
+            />
+            <IdeaChips
+              label="Day style ideas"
+              ideas={[
+                'Relaxed mornings',
+                'Two main sights a day',
+                'Time for coffee breaks',
+                'Packed days',
+                'Evenings free',
+              ]}
+              value={prefs.day_style ?? ''}
+              onAdd={writeStyle}
             />
           </div>
           <div className="field">

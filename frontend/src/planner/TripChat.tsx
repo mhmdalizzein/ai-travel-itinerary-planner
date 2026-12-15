@@ -18,6 +18,14 @@ type Reply =
   | (Proposal & { day_number?: number })
   | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
 
+function suggestions(day: number, stops: number) {
+  return [
+    ...(stops ? [`On day ${day}, remove stop ${stops}`] : []),
+    `Start day ${day} at 10:30`,
+    'Less walking',
+  ];
+}
+
 export function TripChat({
   dayNumber,
   onApplied,
@@ -195,29 +203,31 @@ export function TripChat({
           <h2 id="trip-chat-title" tabIndex={-1}>
             Ask for a change
           </h2>
+          <p>Describe it in your own words. You’ll see a preview before anything changes.</p>
         </div>
         <span className="editor-mode">
-          {mode === 'ai'
-            ? 'AI editor'
-            : mode === 'guided'
-              ? ['discovery', 'ai'].includes(plan.planning?.method ?? '')
-                ? 'Source-based edits'
-                : 'Catalog edits'
-              : 'Connecting editor'}
+          {mode === 'ai' ? 'AI editor' : mode === 'guided' ? 'Smart edits' : 'Connecting…'}
         </span>
       </div>
-      <p>Type a change for day {dayNumber}, or name another day. Review it before applying.</p>
       {mode === 'ai' && provider === 'gemini' ? (
-        <p className="chat-mode-note">
-          Free Gemini processes change requests. Keep personal or sensitive details out of your
-          message.
-        </p>
+        <p className="chat-note">Please keep personal or sensitive details out of your message.</p>
       ) : null}
-      {mode !== 'ai' ? (
-        <p className="chat-mode-note">
-          Text requests use source-listed places. Free-form AI is not connected; current hours and
-          walking routes need confirmation.
-        </p>
+      {!conversation.length && !busy ? (
+        <div className="chat-suggestions" role="group" aria-label="Example requests">
+          {suggestions(dayNumber, plan.days[dayNumber - 1]?.activities.length ?? 0).map((text) => (
+            <button
+              key={text}
+              type="button"
+              className="chip"
+              onClick={() => {
+                setMessage(text);
+                input.current?.focus();
+              }}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
       ) : null}
       {conversation.length ? (
         <div
@@ -228,13 +238,14 @@ export function TripChat({
         >
           {conversation.map((item, index) => (
             <div className={`chat-bubble ${item.role}`} key={index}>
-              <strong>{item.role === 'you' ? 'You' : 'Trip editor'}</strong>
+              <strong>{item.role === 'you' ? 'You' : 'Planner'}</strong>
               <p>{item.text}</p>
             </div>
           ))}
         </div>
       ) : null}
       <form
+        className="chat-compose"
         onSubmit={(event) => {
           event.preventDefault();
           void send();
@@ -248,7 +259,7 @@ export function TripChat({
           onChange={(event) => setMessage(event.target.value)}
           maxLength={500}
           rows={3}
-          placeholder={`e.g. In day ${dayNumber} remove stop 1, or: Less walking`}
+          placeholder={`e.g. On day ${dayNumber}, remove stop 1 and start after 10:00`}
           disabled={busy}
         />
         <div className="chat-send-row">

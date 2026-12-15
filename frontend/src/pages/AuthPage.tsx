@@ -68,27 +68,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <section className="auth-layout">
       <aside className="auth-aside">
-        <h1>{register ? 'Create an account' : 'Sign in'}</h1>
+        <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
         <p>
           {register
-            ? 'Create a private account for your itineraries.'
-            : 'Use your email and password to return to your trips.'}
+            ? 'Save your itineraries and open them on any device.'
+            : 'Sign in to save this trip and see all your itineraries.'}
         </p>
-        <div className="account-availability">
-          <h2>Your trips stay with your account</h2>
-          <p>
-            Browse and try the planner without an account. Sign in to save itineraries and reopen
-            your private trip history.
-          </p>
-        </div>
+        <img
+          className="auth-photo"
+          src={`${import.meta.env.BASE_URL}images/destinations/paris.webp`}
+          alt=""
+          width="960"
+          height="653"
+        />
       </aside>
       <div className="auth-card">
-        <h2>{register ? 'Your details' : 'Account details'}</h2>
-        <p className="form-intro">
-          {register
-            ? 'Complete the fields below to create your account.'
-            : 'Enter your email and password to continue.'}
-        </p>
+        <h2>{register ? 'Create an account' : 'Sign in'}</h2>
         <form noValidate onSubmit={handleSubmit} aria-busy={busy}>
           {message ? (
             <div ref={feedback} tabIndex={-1} className="form-error" role="alert">

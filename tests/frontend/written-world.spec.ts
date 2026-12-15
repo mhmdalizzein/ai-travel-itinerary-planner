@@ -190,6 +190,10 @@ test('written currencies and inclusive dates keep their real validation rules', 
   await expect(page.getByRole('alert')).toContainText('end date');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-16');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
+  // The planner moves focus to each new step heading; type once that has happened.
+  await expect(
+    page.getByRole('heading', { name: 'What would you like to experience?' }),
+  ).toBeFocused();
   await page.getByLabel('Currency', { exact: true }).fill('JPY');
   await page.getByLabel('Total trip budget').fill('1.25');
   await page.getByLabel('Your interests', { exact: true }).fill(text);
@@ -256,7 +260,7 @@ test('a worldwide trip sends the written arrival airport to flight search', asyn
   await expect(page.getByRole('table', { name: 'Day 1 schedule' })).toBeVisible();
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
   await page.getByLabel('Arrival airport code').fill('grx');
-  await page.getByLabel('Departure airport code').fill('bey');
+  await page.getByLabel('Flying from').fill('bey');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No offers found' })).toBeVisible();
   expect(submitted?.destination_code).toBe('GRX');

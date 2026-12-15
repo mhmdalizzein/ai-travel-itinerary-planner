@@ -45,6 +45,11 @@ def normalize_city_query(query):
     return query
 
 
+WITHDRAWN_COUNTRY_CODES = frozenset(
+    {"AN", "BU", "CS", "DD", "DY", "FX", "HV", "NH", "RH", "SU", "TP", "UK", "VD", "YD", "YU", "ZR"}
+)
+
+
 def resolve_city(query, client=None):
     query = normalize_city_query(query)
     if len(query) < 2 or any(ord(c) < 32 for c in query):
@@ -54,7 +59,13 @@ def resolve_city(query, client=None):
             encoding="utf-8"
         )
     )
-    country_codes = {name.casefold(): code for code, name in country_names.items()}
+    # Names resolve to current ISO codes; withdrawn codes (FX, UK, SU…) share names
+    # with current countries and must never replace them.
+    country_codes = {
+        name.casefold(): code
+        for code, name in country_names.items()
+        if code not in WITHDRAWN_COUNTRY_CODES
+    }
     country_codes.update({code.casefold(): code for code in country_names})
     parts = [part.strip() for part in query.split(",") if part.strip()]
     country_code = country_codes.get(parts[-1].casefold()) if len(parts) > 1 else None
@@ -116,6 +127,9 @@ def resolve_city(query, client=None):
                     "country_name": country_name,
                     "region": region,
                     "geonames_id": p["id"],
+                    "_population": p.get("population")
+                    if isinstance(p.get("population"), int)
+                    else 0,
                     "source_url": f"https://www.geonames.org/{p['id']}/",
                     "resolved_at": datetime.now(timezone.utc).isoformat(),
                 }
@@ -131,6 +145,23 @@ def resolve_city(query, client=None):
             for p in places
             if p["city_name"].casefold() == places[0]["city_name"].casefold()
         }
+        if len(countries) == 1 and len(same_name) > 1:
+            # "Berlin, Germany" means the capital, not a village of the same name:
+            # accept one clearly dominant major city inside the same country.
+            matches = sorted(
+                (
+                    p
+                    for p in places
+                    if p["city_name"].casefold() == places[0]["city_name"].casefold()
+                ),
+                key=lambda p: p["_population"],
+                reverse=True,
+            )
+            if matches[0]["_population"] >= 100_000 and all(
+                p["_population"] * 10 < matches[0]["_population"] for p in matches[1:]
+            ):
+                places = [matches[0]]
+                same_name = {matches[0]["region"]}
         if len(countries) > 1 or len(same_name) > 1:
             names = ", ".join(
                 dict.fromkeys(
@@ -141,7 +172,9 @@ def resolve_city(query, client=None):
                 f"There are several matches: {names[:300]}. Type the city, region and country."
             )
         # Prefer the principal settlement; provider results are already relevance ordered.
-        return places[0]
+        chosen = dict(places[0])
+        chosen.pop("_population", None)
+        return chosen
     except httpx.HTTPError as e:
         raise ProviderError(
             "Destination lookup could not connect. Your answers are still here; try again."

@@ -39,24 +39,27 @@ export function ItineraryPreview() {
   if (!plan) return null;
   const day = plan.days[Math.min(index, plan.days.length - 1)];
   const dayIndex = plan.days.indexOf(day);
+  const currency = plan.details.currency_code;
   const total = estimate(day.activities);
   const costLabel =
     total.unknown && !total.known
       ? 'Prices to confirm'
-      : `${money(total.known, plan.details.currency_code)}${total.unknown ? ' + missing prices' : ' estimated'}`;
+      : `${money(total.known, currency)}${total.unknown ? ' + prices to confirm' : ' estimated'}`;
+  const walking = day.activities.reduce(
+    (sum, activity, n) => sum + (n > 0 ? (activity.travel_minutes_before ?? 0) : 0),
+    0,
+  );
   return (
     <section className="itinerary-preview" id="trip-preview" aria-labelledby="preview-title">
       <div className="preview-heading">
-        <div>
-          <h2 id="preview-title" ref={title} tabIndex={-1}>
-            Your itinerary
-          </h2>
-        </div>
-        <a className="button secondary" href="#trip-chat">
+        <h2 id="preview-title" ref={title} tabIndex={-1}>
+          Your itinerary
+        </h2>
+        <a className="button secondary small" href="#trip-chat">
           Ask for a change ↓
         </a>
       </div>
-      <div className="preview-day-tabs" role="group" aria-label="Preview a day">
+      <div className="day-pills preview-day-tabs" role="group" aria-label="Preview a day">
         {plan.days.map((d, n) => (
           <button
             type="button"
@@ -78,20 +81,18 @@ export function ItineraryPreview() {
             <div>
               <h3>{day.day_title}</h3>
               <p>
-                {day.activities.length} stops · {costLabel}
+                {day.activities.length} {day.activities.length === 1 ? 'stop' : 'stops'}
+                {walking ? ` · ${durationLabel(walking)} travel` : ''} · {costLabel}
               </p>
             </div>
             <button
-              className="button secondary map-toggle"
+              className="button secondary small map-toggle"
               type="button"
               aria-expanded={mapOpen}
               aria-controls="preview-map"
-              onClick={() => {
-                setMapOpen((v) => !v);
-              }}
+              onClick={() => setMapOpen((v) => !v)}
             >
-              {' '}
-              {mapOpen ? 'Hide map' : 'Show map'}{' '}
+              {mapOpen ? 'Hide map' : 'Show map'}
             </button>
           </div>
           {day.activities.length ? (
@@ -108,60 +109,70 @@ export function ItineraryPreview() {
                 {day.activities.map((activity, n) => {
                   const cost = estimate([activity]);
                   const url = googlePlaceUrl(activity.place, plan.details.destination.city_name);
+                  const fit =
+                    plan.planning?.method === 'ai'
+                      ? activity.notes.match(/AI suggestion: ([^\n]+)/)?.[1]
+                      : undefined;
+                  const source = sourcePlace(activity);
                   return (
                     <tr
                       key={activity.activity_id}
                       id={`preview-stop-${activity.activity_id}`}
                       tabIndex={-1}
                       className={selected === activity.activity_id ? 'selected' : ''}
+                      onMouseEnter={() => mapOpen && setSelected(activity.activity_id)}
                     >
                       <th scope="row">
                         <time>{activity.start_time}</time>
                         <span>to {activity.end_time}</span>
                       </th>
                       <td>
-                        <div className="preview-stop-name">
-                          <span className="location-number">{n + 1}</span>
-                          <strong>{activity.title}</strong>
-                        </div>
-                        <p>
-                          {activity.place?.name ?? 'Free time · choose a place nearby'} ·{' '}
-                          {durationLabel(minutes(activity.end_time) - minutes(activity.start_time))}
-                        </p>
                         {n > 0 &&
                         activity.travel_minutes_before != null &&
                         activity.travel_minutes_before > 0 ? (
                           <p className="preview-transfer">
-                            ↳ {activity.travel_minutes_before} min travel ·{' '}
-                            {plan.planning?.routes === 'checked' ? 'route checked' : 'estimate'}
+                            {activity.travel_minutes_before} min walk
+                            {plan.planning?.routes === 'checked'
+                              ? ' · route checked'
+                              : ' · estimate'}
                           </p>
                         ) : null}
-                        {plan.planning?.method === 'ai' &&
-                        activity.notes.match(/AI suggestion: ([^\n]+)/)?.[1] ? (
-                          <p className="preview-fit">
-                            {activity.notes.match(/AI suggestion: ([^\n]+)/)![1]}
+                        <div className="preview-stop-name">
+                          <span className="location-number">{n + 1}</span>
+                          <strong>{activity.title}</strong>
+                        </div>
+                        <p className="stop-meta">
+                          {activity.place?.name ?? 'Free time nearby'} ·{' '}
+                          {durationLabel(minutes(activity.end_time) - minutes(activity.start_time))}
+                        </p>
+                        {fit ? <p className="preview-fit">{fit}</p> : null}
+                        {source || url ? (
+                          <p className="stop-links">
+                            {url ? (
+                              <a href={url} target="_blank" rel="noopener noreferrer">
+                                Google Maps ↗
+                              </a>
+                            ) : null}
+                            {source ? (
+                              <a
+                                className="venue-source"
+                                href={source.source}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Venue info ↗
+                              </a>
+                            ) : null}
                           </p>
-                        ) : null}
-                        {sourcePlace(activity) ? (
-                          <a
-                            className="text-link venue-source"
-                            href={sourcePlace(activity)!.source}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Venue info ↗
-                          </a>
-                        ) : null}
-                        {url ? (
-                          <a href={url} target="_blank" rel="noopener noreferrer">
-                            Google Maps ↗
-                          </a>
                         ) : null}
                       </td>
-                      <td className="preview-price" data-label="Estimate">
+                      <td
+                        className={`preview-price${cost.unknown && !cost.known ? ' unknown' : ''}`}
+                        data-label="Estimate"
+                      >
                         {cost.unknown && !cost.known
                           ? 'To confirm'
-                          : `${money(cost.known, plan.details.currency_code)}${cost.unknown ? ' + pending' : ''}`}
+                          : `${money(cost.known, currency)}${cost.unknown ? ' +' : ''}`}
                       </td>
                     </tr>
                   );
@@ -171,34 +182,27 @@ export function ItineraryPreview() {
           ) : (
             <div className="empty-day">
               <h3>This day is open</h3>
-              <p>Ask below to add a known place to this day.</p>
+              <p>Ask below to add a place to this day.</p>
             </div>
           )}
-          <p className="preview-schedule-note">
-            Hours and unpriced items need confirmation. Map directions include pinned stops only.
-          </p>
         </div>
         <aside className="preview-map" id="preview-map" hidden={!mapOpen}>
-          <div className="preview-map-content">
-            {mapOpen ? (
-              <DayMap
-                key={day.day_date}
-                city={plan.details.destination.city_name}
-                activities={day.activities}
-                selected={selected}
-                onSelect={(id) => {
-                  setSelected(id);
-                  requestAnimationFrame(() => {
-                    const stop = document.getElementById(`preview-stop-${id}`);
-                    stop?.focus({ preventScroll: true });
-                    stop?.scrollIntoView({ block: 'center' });
-                  });
-                }}
-              />
-            ) : (
-              <p>Open the map to see numbered stops and Google Maps walking directions.</p>
-            )}
-          </div>
+          {mapOpen ? (
+            <DayMap
+              key={day.day_date}
+              city={plan.details.destination.city_name}
+              activities={day.activities}
+              selected={selected}
+              onSelect={(id) => {
+                setSelected(id);
+                requestAnimationFrame(() => {
+                  const stop = document.getElementById(`preview-stop-${id}`);
+                  stop?.focus({ preventScroll: true });
+                  stop?.scrollIntoView({ block: 'center' });
+                });
+              }}
+            />
+          ) : null}
         </aside>
       </div>
       <TripChat

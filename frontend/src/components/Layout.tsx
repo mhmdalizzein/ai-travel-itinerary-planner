@@ -8,7 +8,7 @@ import { accountLink } from '../account-entry';
 function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Itinerary home">
-      <svg width="27" height="30" viewBox="0 0 27 30" fill="none" aria-hidden="true">
+      <svg width="22" height="25" viewBox="0 0 27 30" fill="none" aria-hidden="true">
         <path
           d="m2 5 7-3 9 3 7-3v23l-7 3-9-3-7 3V5Z"
           stroke="currentColor"
@@ -17,9 +17,7 @@ function Brand() {
         />
         <path d="M9 2v23M18 5v23" stroke="currentColor" strokeWidth="1.5" />
       </svg>
-      <span>
-        Itinerary<span className="brand-caption">Travel planner</span>
-      </span>
+      <span>Itinerary</span>
     </Link>
   );
 }

@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
 import { isSample, unplannedDays, allActivities, estimate, money } from './model';
-import { dateLabel } from '../trips';
+import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
 import { useAuth } from '../auth';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
@@ -13,6 +13,12 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
   const [error, setError] = useState('');
   if (!plan) return <EmptyPlan />;
   const total = estimate(allActivities(plan));
+  const destination = plan.details.destination;
+  const country =
+    destinationMedia[destination.destination_id]?.country ??
+    destination.country_name ??
+    destination.country_code;
+  const days = dayCount(plan.details.start_date, plan.details.end_date) ?? plan.days.length;
   async function keep(copy = false) {
     try {
       await save(copy);
@@ -28,22 +34,17 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       </Link>
       <div className="trip-summary-header">
         <div className="trip-cover">
-          {destinationMedia[plan.details.destination.destination_id] ? (
+          {destinationMedia[destination.destination_id] ? (
             <img
-              src={destinationPhoto(plan.details.destination.destination_id)}
-              alt={`${plan.details.destination.city_name} destination`}
+              src={destinationPhoto(destination.destination_id)}
+              alt={`${destination.city_name}, ${country}`}
               width="960"
               height="653"
             />
           ) : (
             <div className="destination-type-cover">
-              <span>
-                {plan.details.destination.country_name ??
-                  plan.details.destination.country_name ??
-                  plan.details.destination.country_code}
-              </span>
-              <strong>{plan.details.destination.city_name}</strong>
-              <small>{plan.details.destination.region}</small>
+              <span>{country}</span>
+              <strong>{destination.city_name}</strong>
             </div>
           )}
         </div>
@@ -51,16 +52,14 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
           <div>
             <div className="trip-meta-line">
               <strong className="destination-label">
-                {plan.details.destination.city_name},{' '}
-                {destinationMedia[plan.details.destination.destination_id]?.country ??
-                  plan.details.destination.country_name ??
-                  plan.details.destination.country_code}
+                {destination.city_name}, {country}
               </strong>
-              {isSample(plan) ? <span className="sample-tag">Example itinerary</span> : null}
+              {isSample(plan) ? <span className="sample-tag">Example</span> : null}
             </div>
             <h1>{plan.title}</h1>
-            <p>
-              {dateLabel(plan.details.start_date)} — {dateLabel(plan.details.end_date)} ·{' '}
+            <p className="trip-dates">
+              {dateLabel(plan.details.start_date)} – {dateLabel(plan.details.end_date)} · {days}{' '}
+              {days === 1 ? 'day' : 'days'} ·{' '}
               <Link to="/budget">
                 <span data-testid="itinerary-total">
                   {total.unknown && !total.known
@@ -92,11 +91,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
               </Link>
             )}
             <p role="status">
-              {!user
-                ? 'Unsaved trip. Sign in before refreshing or leaving.'
-                : hasChanges
-                  ? 'Unsaved changes'
-                  : 'Your saved copy is up to date'}
+              {!user ? 'Not saved yet' : hasChanges ? 'Unsaved changes' : 'All changes saved'}
             </p>
           </div>
         </div>
@@ -104,12 +99,14 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
       {error ? (
         <div className="form-error" role="alert">
           <p>{error}</p>
-          <button className="text-button" disabled={saving} onClick={() => void keep(true)}>
-            Save as a new copy
-          </button>
-          <Link className="text-link" to="/my-trips">
-            View saved trips
-          </Link>
+          <div className="action-row">
+            <button className="text-button" disabled={saving} onClick={() => void keep(true)}>
+              Save as a new copy
+            </button>
+            <Link className="text-link" to="/my-trips">
+              View saved trips
+            </Link>
+          </div>
         </div>
       ) : null}
       {user && !workKept ? (

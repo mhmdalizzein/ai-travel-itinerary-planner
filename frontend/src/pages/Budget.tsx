@@ -36,9 +36,7 @@ export function Budget() {
       <div className="budget-title">
         <div>
           <h2>Budget</h2>
-          <p>
-            Activities, food and local travel for your trip. Flights and accommodation are separate.
-          </p>
+          <p>Activities, food and getting around. Flights and hotels aren’t included.</p>
         </div>
         <Link className="text-link" to="/itinerary#trip-chat">
           Ask to change budget
@@ -233,10 +231,8 @@ export function Budget() {
         ) : null}
       </details>
       <p className="budget-source-note">
-        {isSample(plan)
-          ? 'The example uses illustrative prices. Edited amounts are your estimates.'
-          : 'All amounts are estimates you entered.'}{' '}
-        Check current prices before travelling.
+        {isSample(plan) ? 'Example prices are illustrative.' : 'All amounts are estimates.'} Check
+        current prices before you travel.
       </p>
     </PlanLayout>
   );

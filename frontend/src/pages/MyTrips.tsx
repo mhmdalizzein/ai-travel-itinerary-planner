@@ -7,6 +7,14 @@ import { useSavedTripOpener } from '../planner/useSavedTripOpener';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { allActivities, estimate, money, unplannedDays, type Plan } from '../planner/model';
 import { dateLabel } from '../trips';
+import { destinationMedia, destinationPhoto } from '../data/destinations';
+
+function countdown(trip: Plan, today: string) {
+  if (trip.details.end_date < today) return 'Past trip';
+  if (trip.details.start_date <= today) return 'Happening now';
+  const days = Math.round((Date.parse(trip.details.start_date) - Date.parse(today)) / 86_400_000);
+  return days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
 export function MyTrips() {
   const { saved, plan, remove, loading, loadError, refreshSaved } = usePlanner();
   useEffect(() => {
@@ -70,7 +78,7 @@ export function MyTrips() {
       <div className="page-heading-row">
         <div>
           <h1>My trips</h1>
-          <p>Your saved itineraries and drafts, private to your account.</p>
+          <p>Only you can see the trips you save.</p>
         </div>
         <Link className="button" to="/plan">
           Plan a trip
@@ -129,41 +137,47 @@ export function MyTrips() {
         </p>
       ) : saved.length ? (
         <>
-          <div className="history-tabs" role="group" aria-label="Filter trip history">
-            {['All trips', 'Upcoming', 'Past', 'Drafts'].map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={filter === item}
-                onClick={() => setFilter(item)}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-          <div className="saved-filters">
-            <div className="field">
-              <label htmlFor="history-search">Search trips</label>
-              <input
-                id="history-search"
-                type="search"
-                placeholder="City or trip name"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+          {saved.length > 1 ? (
+            <div className="trips-toolbar">
+              <div className="history-tabs" role="group" aria-label="Filter trip history">
+                {['All trips', 'Upcoming', 'Past', 'Drafts'].map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={filter === item}
+                    onClick={() => setFilter(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <div className="saved-filters">
+                <div className="field">
+                  <label htmlFor="history-search">Search trips</label>
+                  <input
+                    id="history-search"
+                    type="search"
+                    placeholder="City or trip name"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="history-sort">Sort by</label>
+                  <select id="history-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <option value="recent">Recently saved</option>
+                    <option value="departure">Departure date</option>
+                    <option value="name">Trip name</option>
+                  </select>
+                </div>
+              </div>
             </div>
-            <div className="field">
-              <label htmlFor="history-sort">Sort by</label>
-              <select id="history-sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="recent">Recently saved</option>
-                <option value="departure">Departure date</option>
-                <option value="name">Trip name</option>
-              </select>
-            </div>
-          </div>
-          <p className="saved-result-count" role="status">
-            {filtered.length} {filtered.length === 1 ? 'trip' : 'trips'}
-          </p>
+          ) : null}
+          {saved.length > 1 ? (
+            <p className="saved-result-count" role="status">
+              {filtered.length} {filtered.length === 1 ? 'trip' : 'trips'}
+            </p>
+          ) : null}
           <div className="saved-trip-list">
             {filtered.map((trip) => {
               const activities = allActivities(trip),
@@ -171,38 +185,47 @@ export function MyTrips() {
                 missing = unplannedDays(trip);
               return (
                 <article className="saved-trip" key={trip.id}>
+                  <div className="saved-trip-photo">
+                    {destinationMedia[trip.details.destination.destination_id] ? (
+                      <img
+                        src={destinationPhoto(trip.details.destination.destination_id)}
+                        alt=""
+                        width="960"
+                        height="653"
+                        loading="lazy"
+                      />
+                    ) : null}
+                    <span className={`trip-state ${missing ? 'is-draft' : ''}`}>
+                      {missing ? 'Draft' : countdown(trip, today)}
+                    </span>
+                  </div>
                   <div className="saved-trip-main">
-                    <div className="saved-city">
-                      <span>{trip.details.destination.city_name}</span>
-                      <span className={`trip-state ${missing ? 'is-draft' : ''}`}>
-                        {missing ? 'Draft' : state(trip) === 'Past' ? 'Past trip' : 'Upcoming'}
-                      </span>
-                    </div>
+                    <small>
+                      {trip.details.destination.city_name}
+                      {trip.details.destination.country_name
+                        ? `, ${trip.details.destination.country_name}`
+                        : ''}
+                    </small>
                     <h2>{trip.title}</h2>
                     <p>
-                      {dateLabel(trip.details.start_date)} — {dateLabel(trip.details.end_date)}
+                      {dateLabel(trip.details.start_date)} – {dateLabel(trip.details.end_date)}
                     </p>
-                    <div className="trip-progress">
-                      <progress
-                        aria-label={`${trip.title}: days planned`}
-                        value={trip.days.length - missing}
-                        max={trip.days.length}
-                      />
-                      <small>
-                        {trip.days.length - missing} of {trip.days.length} days planned
-                      </small>
-                    </div>
-                  </div>
-                  <div className="saved-trip-cost">
-                    <span>{total.unknown || missing ? 'Known estimate' : 'Trip estimate'}</span>
-                    <strong>
-                      {activities.length ? money(total.known, trip.details.currency_code) : '—'}
-                    </strong>
-                    <small>
-                      {activities.length
-                        ? `${activities.length} activities`
-                        : 'No activities added'}
-                    </small>
+                    <p className="saved-trip-facts">
+                      <span>
+                        {missing
+                          ? `${trip.days.length - missing} of ${trip.days.length} days planned`
+                          : `${trip.days.length} ${trip.days.length === 1 ? 'day' : 'days'}`}
+                      </span>
+                      <span>
+                        {activities.length ? `${activities.length} stops` : 'No stops yet'}
+                      </span>
+                      {activities.length ? (
+                        <span>
+                          {money(total.known, trip.details.currency_code)}
+                          {total.unknown || missing ? ' known' : ''}
+                        </span>
+                      ) : null}
+                    </p>
                   </div>
                   <div className="saved-actions">
                     <button className="button" onClick={() => requestOpen(trip.id)}>
