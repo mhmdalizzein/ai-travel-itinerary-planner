@@ -67,13 +67,10 @@ test('the single planning form keeps budget and interests when the destination c
   await expect(page.getByLabel('Your interests', { exact: true })).toHaveValue('History');
 });
 
-test('the unified form validates dates and region cards choose a supported city', async ({
+test('the unified form validates dates and destination links choose a supported city', async ({
   page,
 }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Europe', exact: true }).click();
-  await expect(page.locator('.city-choice')).toHaveCount(4);
-  await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
+  await page.goto('/plan?destination=6');
   await expect(page.getByLabel('Destination city')).toHaveValue('Rome, Italy');
   await expect(page).toHaveURL(/\/plan$/);
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();

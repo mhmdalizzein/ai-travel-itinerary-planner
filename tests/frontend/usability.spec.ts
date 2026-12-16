@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 import { googlePlaceUrl, googleWalkingRoutes } from '../../frontend/src/planner/google-maps';
 
-test('Home discovers destinations and every planning entry uses one form without discarding inputs', async ({
+test('Home leads to one planning form and destination links keep earlier inputs', async ({
   page,
 }) => {
   await page.goto('/');
@@ -22,7 +22,11 @@ test('Home discovers destinations and every planning entry uses one form without
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
-  await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
+  // Follow a destination link inside the app without reloading the page.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/plan?destination=6');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.locator('.answers-table')).toContainText('Rome, Italy');
   await expect(page.locator('.answers-table')).toContainText('400.00');
@@ -147,8 +151,7 @@ test('an early destination click waits for session restoration before applying t
     await route.continue();
   });
   try {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.locator('.city-choice').filter({ hasText: 'Rome' }).click();
+    await page.goto('/plan?destination=6', { waitUntil: 'domcontentloaded' });
     release();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByLabel('Destination city')).toHaveValue('Rome, Italy');

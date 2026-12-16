@@ -697,71 +697,109 @@ input[type='checkbox'] {
   color: var(--muted);
   margin-top: 0.3rem;
 }
-.city-regions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+/* What a plan comes with */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
-.city-regions button,
-.chip {
-  min-height: 2.4rem;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid var(--line-strong);
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.feature h3 {
+  font-size: 1.1rem;
+  margin-top: 0.9rem;
+}
+.feature p {
+  color: var(--muted);
+}
+.feature-visual {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 9.5rem;
+  padding: 0.9rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow: hidden;
+}
+.feature-visual svg {
+  width: 100%;
+  height: 100%;
+}
+.mini-bubble {
+  max-width: 85%;
+  padding: 0.45rem 0.75rem;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.mini-bubble.user {
+  align-self: flex-end;
+  background: var(--brand);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.mini-bubble.reply {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 4px;
+}
+.mini-bubble.reply b {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--brand);
+  font-size: 0.85rem;
+}
+.mini-actions span {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--ink-soft);
-  font-weight: 500;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
-.city-regions button:hover,
-.chip:hover {
-  border-color: var(--brand);
-  color: var(--brand);
+.mini-actions span::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--brand);
 }
-.city-regions button[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #fff;
-}
-.city-choice-grid {
+.mini-trip {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: 1.25rem;
-}
-.city-choice {
-  display: grid;
+  grid-template-columns: 3.25rem 1fr;
   gap: 0.75rem;
-  color: inherit;
-  text-decoration: none;
-}
-.city-choice .destination-photograph {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  align-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  transition: transform 0.3s ease;
-}
-.city-photo-frame {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius);
-}
-.city-choice:hover .destination-photograph {
-  transform: scale(1.04);
-}
-.city-card-copy {
-  display: grid;
-  gap: 0.1rem;
-}
-.city-card-copy strong {
-  font-size: 1.15rem;
-  font-weight: 650;
-}
-.city-card-copy small {
-  color: var(--muted);
+  background: var(--surface);
   font-size: 0.9rem;
 }
-.city-description {
+.mini-trip img {
+  width: 3.25rem;
+  height: 2.6rem;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.mini-trip strong {
+  display: block;
+}
+.mini-trip small {
   color: var(--muted);
 }
 .home-example {
@@ -2676,23 +2714,4 @@ progress::-moz-progress-bar {
   min-height: 2.2rem;
   padding: 0.3rem 0.8rem;
   font-size: 0.95rem;
-}
-@media (max-width: 640px) {
-  .city-choice-grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: 72%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 0 var(--gutter) 0.5rem;
-    scroll-padding: 0 var(--gutter);
-    scrollbar-width: none;
-  }
-  .city-choice-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .city-choice {
-    scroll-snap-align: start;
-  }
 }
