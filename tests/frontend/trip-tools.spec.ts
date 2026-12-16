@@ -117,3 +117,35 @@ test('the weather route validates dates and destinations on the server', async (
     ).status(),
   ).toBe(404);
 });
+
+test('a trip links to flights and a place to stay, with the best area and prefilled hotel searches', async ({
+  page,
+}) => {
+  await page.goto('/example');
+  const checklist = page.getByRole('region', { name: 'Before you go' });
+  await expect(checklist).toContainText('Compare current prices to Rome');
+  await expect(checklist).toContainText('2 nights · best area and prices');
+  await checklist.getByRole('link', { name: /Place to stay/ }).click();
+  await expect(page.getByRole('heading', { name: 'Where to stay in Rome' })).toBeVisible();
+  await expect(page.locator('.stay-area')).toContainText('centre around');
+  await expect(page.getByRole('link', { name: /Hotels near/ })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.google\.com\/maps\/search\/hotels\/@41\.\d+,12\.\d+,15z$/,
+  );
+  await page.getByLabel('Guests').selectOption('3');
+  const booking = new URL(
+    (await page.getByRole('link', { name: /Booking\.com/ }).getAttribute('href'))!,
+  );
+  expect(booking.hostname).toBe('www.booking.com');
+  expect(booking.searchParams.get('checkin')).toBe('2027-04-12');
+  expect(booking.searchParams.get('checkout')).toBe('2027-04-14');
+  expect(booking.searchParams.get('group_adults')).toBe('3');
+  expect(booking.searchParams.get('ss')).toContain('Rome');
+  const airbnb = new URL((await page.getByRole('link', { name: /Airbnb/ }).getAttribute('href'))!);
+  expect(airbnb.searchParams.get('adults')).toBe('3');
+  await page
+    .getByRole('navigation', { name: 'Itinerary sections' })
+    .getByRole('link', { name: 'Flights', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
+});

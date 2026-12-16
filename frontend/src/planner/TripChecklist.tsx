@@ -1,0 +1,39 @@
+import { Link } from 'react-router-dom';
+import type { Plan } from './model';
+import { stayName } from './stay';
+import { nights } from './hotels';
+
+/** The parts of a trip outside the daily plan: getting there and somewhere to sleep. */
+export function TripChecklist({ plan }: { plan: Plan }) {
+  const stay = plan.planning?.preferences.stay;
+  const count = nights(plan.details.start_date, plan.details.end_date);
+  const city = plan.details.destination.city_name;
+  return (
+    <section className="trip-checklist" aria-label="Before you go">
+      <Link className="checklist-item" to="/flights">
+        <span className="checklist-icon" aria-hidden="true">
+          ✈
+        </span>
+        <span>
+          <strong>Flights</strong>
+          <small>Compare current prices to {city}</small>
+        </span>
+      </Link>
+      <Link className="checklist-item" to="/hotels" data-done={stay ? 'true' : undefined}>
+        <span className="checklist-icon" aria-hidden="true">
+          {stay ? '✓' : '⌂'}
+        </span>
+        <span>
+          <strong>{stay ? stayName(stay) : 'Place to stay'}</strong>
+          <small>
+            {stay
+              ? 'Each day starts and ends here'
+              : count
+                ? `${count} ${count === 1 ? 'night' : 'nights'} · best area and prices`
+                : 'Day trip: no night to book'}
+          </small>
+        </span>
+      </Link>
+    </section>
+  );
+}

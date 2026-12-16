@@ -93,9 +93,12 @@ test('Home answers common questions, idea chips start a plan, and old Help links
   await expect(page).toHaveURL(/\/#questions$/);
   const questions = page.locator('#questions details');
   await expect(questions).toHaveCount(7);
-  await questions.filter({ hasText: 'Can I book flights here?' }).locator('summary').click();
-  await expect(questions.filter({ hasText: 'Can I book flights here?' })).toContainText(
-    'Flights tab',
+  await questions
+    .filter({ hasText: 'Can I book flights and hotels here?' })
+    .locator('summary')
+    .click();
+  await expect(questions.filter({ hasText: 'Can I book flights and hotels here?' })).toContainText(
+    'Hotels tabs',
   );
   await page.getByRole('link', { name: 'Kyoto', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('Kyoto');

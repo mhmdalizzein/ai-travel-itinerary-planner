@@ -178,3 +178,14 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 - **Next for flights:**
   - Look up airports from a city name. This needs an airport dataset, for example the `airportsdata` package; installing it was not approved this session.
   - Show real in-app fares once a free or owner-approved fare provider is chosen.
+
+## Current checkpoint - hotels and the trip checklist, 16 December 2026
+
+- **Before you go checklist:** every itinerary shows Flights and Place to stay (`planner/TripChecklist.tsx`). The stay item shows the chosen hotel when one is set.
+- **Hotels tab (`/hotels`, `pages/Hotels.tsx`, `planner/hotels.ts`):**
+  - the chosen stay, with the estimated average walk to the trip's stops;
+  - the best area: the centre of the mapped stops and the stop nearest it, with a Google Maps "hotels near" link;
+  - Booking.com, Google Hotels and Airbnb searches prefilled with the city, dates and guests;
+  - same-day trips say there is no night to book.
+- No prices are invented. Booking happens on the chosen site.
+- **Next:** change the stay by chat, and show live hotel prices in-app once a free provider is chosen.

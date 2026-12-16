@@ -2886,3 +2886,69 @@ progress::-moz-progress-bar {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+.trip-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.5rem;
+}
+.checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.checklist-item:hover {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+.checklist-item span:last-child {
+  display: grid;
+}
+.checklist-item small {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.checklist-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 1.15rem;
+}
+.checklist-item[data-done] .checklist-icon {
+  background: var(--brand);
+  color: #fff;
+}
+.stay-card,
+.stay-area {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--radius-lg);
+  background: var(--brand-soft);
+}
+.stay-area {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.stay-card p,
+.stay-area p {
+  color: var(--ink-soft);
+}
+.hotel-guests {
+  max-width: 10rem;
+}

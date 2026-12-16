@@ -42,6 +42,7 @@ export function RouteFocus() {
       '/itinerary': 'Your itinerary',
       '/budget': 'Budget estimate',
       '/flights': 'Flights',
+      '/hotels': 'Hotels',
       '/my-trips': 'My trips',
       '/account': 'Account',
     };

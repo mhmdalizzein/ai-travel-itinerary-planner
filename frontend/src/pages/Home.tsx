@@ -86,8 +86,8 @@ const questions: [string, string][] = [
     'Trips in the next two weeks show the forecast. Later trips show what the weather was on the same dates last year, clearly labelled.',
   ],
   [
-    'Can I book flights here?',
-    'You can compare current flights for your trip dates on the Flights tab. Booking and payment happen with the airline or booking site you choose.',
+    'Can I book flights and hotels here?',
+    'Each trip has Flights and Hotels tabs that open Google Flights, Kayak, Skyscanner, Booking.com, Google Hotels and Airbnb with your dates filled in, plus the best area to stay for your plan. Booking and payment happen on the site you choose.',
   ],
   [
     'Who can see my trips?',
