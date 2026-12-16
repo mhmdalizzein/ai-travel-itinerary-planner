@@ -1,6 +1,6 @@
 import pytest
 
-from ai_service import discovery
+from ai_service import discovery, local_places
 
 
 @pytest.fixture(autouse=True)
@@ -10,5 +10,28 @@ def isolated_place_cache(tmp_path, monkeypatch):
     # Tests use their own fixtures, not the built-in city list.
     monkeypatch.setattr(discovery, "_SEED", {})
     discovery._KNOWN.clear()
+    local_places._CACHE.clear()
     yield
     discovery._KNOWN.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_map_search(request, monkeypatch):
+    """Map searches find nothing unless a test supplies its own results (`map_search`)."""
+    if "map_search" not in request.fixturenames:
+        monkeypatch.setattr(local_places, "_search", lambda *a, **k: [])
+
+
+@pytest.fixture
+def map_search(monkeypatch):
+    """Answer map searches from a dict: query -> list of Nominatim-style results."""
+    answers = {}
+    seen = []
+
+    def fake(query, lat, lon, reach, client):
+        seen.append(query)
+        return answers.get(query, [])
+
+    monkeypatch.setattr(local_places, "_search", fake)
+    fake.answers, fake.seen = answers, seen
+    return fake
