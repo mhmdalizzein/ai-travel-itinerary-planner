@@ -465,6 +465,12 @@ def apply_intent(body, intent):
 def propose_edit(body, checkpoint=lambda: None, progress=lambda stage: None):
     if body.day_number > len(body.plan["days"]):
         raise ValueError("Choose a day in this itinerary.")
+    from .edit_search import meal_swap
+
+    # "Eat pizza": move lunch to a real matching restaurant rather than drop a sight.
+    swap = meal_swap(body, progress)
+    if swap:
+        return {**swap, "mode": "ai" if ai_edit_ready() else "guided"}
     if ai_edit_ready():
         from .change_requests import propose_changes
         from .geography import USER_AGENT

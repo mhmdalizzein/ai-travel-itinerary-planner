@@ -337,7 +337,15 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 - **Smart features in context, not promoted:** replan, I'm tired, rain, lock, cheaper, near me, leave now, packing.
 - **Quality:** no dead buttons and no mock data; loading, empty and error states; optimised images; responsive. Visually checked, and builds and tests pass.
 
-## To do (owner, 17 December): chat edits that search, and prices on every activity
+## Checkpoint, 17 December: chat changes search for real places
+
+- `ai_service/edit_search.py`: when a chat request names a cuisine or a kind of place (pizza, sushi, café, bar, museum and the other `local_places` categories), it searches OpenStreetMap near that day's stops before the editor decides. Matches within 1.5 km, minus exclusions and places already in the trip, are added to the candidates and marked `searched`. The AI is told to use them, to choose the stop itself when the request says "any", and never to ask the traveller to name a venue.
+- Food requests that name no particular stop ("replace any activity by eating pizza") move that day's lunch to the nearest matching restaurant at the same time, and every sight stays. This works without the AI as well.
+- Found places show their kind and cuisine, a Google Maps link and the OpenStreetMap listing; food costs say "price to confirm".
+- Checked live with free Gemini (Rome): lunch moved to Pizzeria Bisteccheria, about 4 min from the Colosseum. Python tests cover the search, the candidates sent to the AI, the replacement and the lunch swap.
+- Still to do from this item: prices on every activity, and going over budget with a clear notice. Breakfast sometimes picks a pizzeria tagged as a café; consider preferring cafés and bakeries.
+
+## To do (owner, 17 December): chat edits that search, and prices on every activity (search part done above)
 
 - **Problem seen live:** the owner asked "replace any activity by eating pizza in a restaurant". The planner answered that it had no restaurant candidates and asked for a name. That is a failure.
 - **Search inside chat edits:** when a request names food or a kind of place that is not in the plan's candidates (pizza, sushi, a rooftop bar, a beach), search for real places first. Use the same OpenStreetMap search as discovery and lunches, near that day's stops. Then propose the replacement: choose the stop that is easiest to swap if the owner says "any", re-time the day, and check walking legs. Never ask the traveller to name a place we can search ourselves. Ask only if the search finds nothing, and then say what was searched.
@@ -362,3 +370,10 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 
 - The owner dislikes the current sign-in page: a "Welcome back" heading and an unrelated Paris photo beside the form.
 - Design one clean account page for sign-in and create-account, in the style of well-known travel apps: centered and focused, clear switching between "Sign in" and "Create account", and a short line on what an account gives (saved trips, share links, other devices). No decorative random photo. Keep the existing working behaviour: CSRF, rate limits, show-password, forgot password, the unsaved-trip handover and Google sign-in if configured. Check it on desktop and mobile, and keep the tests passing.
+
+## To do soon (owner, 17 December): ready-made trip guides, like Wanderlog's Guides
+
+- The owner wants a "Guides" section: browse ready-made itineraries by destination (for example "3 days in Rome"), open one, and use it as a starting point.
+- The owner suggested taking Wanderlog's guides directly. **Do not copy them.** That content belongs to Wanderlog and its users. Build our own guides instead: generate them with our own pipeline (real places from OpenStreetMap and Wikipedia, grouped days, checked walks), review them, and store them as published guides. Wanderlog is a reference for the idea and layout only.
+- Requirement: before showing price estimates, ask for the departure location, so flight cost can be estimated (as a search/compare range, never an invented fare; see the flights and hotels to-do). Opening a guide copies it into the traveller's own trip, where every edit, lock and chat change already works.
+- Needs: a guides list page (filter by city and length), a guide page (days, map, estimated costs), "Use this trip" (asks departure city and dates), and a small admin or script to generate and publish guides.

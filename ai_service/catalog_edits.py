@@ -12,6 +12,9 @@ from .planner import distance_km, excluded, normalized
 
 
 def candidates(body):
+    if body._discovery_places is not None:
+        # Includes places just searched for this request (any planning method).
+        return body._discovery_places
     if body.plan.get("planning", {}).get("method") in ["discovery", "ai"]:
         if body._discovery_places is None:
             from .discovery import discover_places
@@ -168,9 +171,19 @@ def apply_catalog_edit(body, intent):
             "travel_minutes_before": None,
             "origin": "user",
             "place": {k: place[k] for k in ["name", "latitude", "longitude"]},
-            "notes": f"Source: {place['source']}\nIdentity and coordinates checked {place['checked']}. Catalog suggestion; opening hours and current admission need confirmation. Walking time is an unverified estimate.",
+            "notes": (
+                f"{place['description']}. Found on OpenStreetMap for your request.\nSource: {place['source']}\nOpening hours and prices need confirmation. Walking time is an estimate."
+                if place.get("searched")
+                else f"Source: {place['source']}\nIdentity and coordinates checked {place['checked']}. Catalog suggestion; opening hours and current admission need confirmation. Walking time is an unverified estimate."
+            )[:1000],
             "costs": [
                 {
+                    "category": "food",
+                    "estimated_amount": None,
+                    "estimate_source": f"Meal at {place['name']}; price to confirm"[:200],
+                }
+                if place.get("searched") and place["tag"] == "Food"
+                else {
                     "category": "activity",
                     "estimated_amount": "0.00" if place["free"] else None,
                     "estimate_source": "Public-area visit; extras excluded"

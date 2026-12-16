@@ -68,12 +68,15 @@ function LockControl({
 }
 
 /** Breakfast, dinner and journey entries carry an icon instead of a stop number. */
-function frameIcon(id: string) {
+function frameIcon(id: string, title: string) {
   const kind = id.split('-')[1];
+  if (/^Travel (from|home)/.test(title)) return '🚆';
   if (kind === 'breakfast' || kind === 'dinner') return '🍽';
   if (kind === 'return' || kind === 'checkin' || kind === 'bags') return '🏨';
   if (kind === 'leave') return '🚆';
-  return '✈';
+  if (kind === 'free') return '☕';
+  if (kind === 'arrive' || kind === 'airport') return '✈';
+  return '🚕';
 }
 
 export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
@@ -235,16 +238,24 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                   const venueMap = venue
                     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${plan.details.destination.city_name}`)}`
                     : undefined;
-                  const listing = venue
-                    ? activity.notes.match(
-                        /https:\/\/www\.openstreetmap\.org\/\S+?(?=[\s.,]*(?:\s|$))/,
-                      )?.[0]
-                    : undefined;
-                  const detail = activity.place
-                    ? activity.place.name
-                    : venue || activity.activity_id.startsWith('frame-')
-                      ? activity.notes.split(/\. (?:Listed on|Also nearby)|\n/)[0]
-                      : 'Free time nearby';
+                  // A restaurant or place found for a chat request: show what it is.
+                  const found =
+                    activity.place && activity.notes.includes('Found on OpenStreetMap')
+                      ? activity.notes.split('. Found on OpenStreetMap')[0]
+                      : undefined;
+                  const listing =
+                    venue || found
+                      ? activity.notes.match(
+                          /https:\/\/www\.openstreetmap\.org\/\S+?(?=[\s.,]*(?:\s|$))/,
+                        )?.[0]
+                      : undefined;
+                  const detail = found
+                    ? found
+                    : activity.place
+                      ? activity.place.name
+                      : venue || activity.activity_id.startsWith('frame-')
+                        ? activity.notes.split(/\. (?:Listed on|Also nearby)|\n/)[0]
+                        : 'Free time nearby';
                   return (
                     <tr
                       key={activity.activity_id}
@@ -290,7 +301,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                         <div className="preview-stop-name">
                           {activity.activity_id.startsWith('frame-') ? (
                             <span className="location-number frame" aria-hidden="true">
-                              {frameIcon(activity.activity_id)}
+                              {frameIcon(activity.activity_id, activity.title)}
                             </span>
                           ) : (
                             <span className="location-number">
@@ -332,10 +343,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                                 Google Maps ↗
                               </a>
                             ) : null}
-                            {source ? (
+                            {source || (found && listing) ? (
                               <a
                                 className="venue-source"
-                                href={source.source}
+                                href={source?.source ?? listing}
                                 target="_blank"
                                 rel="noreferrer"
                               >

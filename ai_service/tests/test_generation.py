@@ -543,3 +543,139 @@ def test_lunch_goes_between_the_morning_and_afternoon_visits(inputs):
     stops = run(inputs, Provider("lunch_last"))["days"][0]["activities"]
     assert len(stops) == 3
     assert stops[1]["place"] is None and stops[0]["place"] and stops[2]["place"]
+
+
+def test_a_named_food_is_searched_near_the_day_and_can_replace_any_stop(
+    inputs, provider, monkeypatch, map_search
+):
+    import statistics
+
+    import ai_service.change_requests as change_requests
+
+    plan = run(inputs, provider)
+    before = copy.deepcopy(plan)
+    monkeypatch.setattr("ai_service.change_requests.candidates", lambda body: fresh_candidates())
+    day = plan["days"][0]["activities"]
+    lat = statistics.fmean(a["place"]["latitude"] for a in day if a.get("place"))
+    lon = statistics.fmean(a["place"]["longitude"] for a in day if a.get("place"))
+    map_search.answers["pizza"] = [
+        {
+            "lat": str(lat + 0.001),
+            "lon": str(lon + 0.001),
+            "osm_type": "node",
+            "osm_id": 777,
+            "name": "Pizzeria Da Prova",
+            "category": "amenity",
+            "type": "restaurant",
+            "display_name": "Pizzeria Da Prova, Calle Real, Albaicín, Granada",
+            "extratags": {"cuisine": "pizza"},
+            "namedetails": {},
+        }
+    ]
+    seen = {}
+    original = change_requests.structured
+
+    def spy(client, schema, name, instructions, payload, **kw):
+        seen["payload"] = payload
+        return original(client, schema, name, instructions, payload, **kw)
+
+    monkeypatch.setattr(change_requests, "structured", spy)
+    target = next(a for a in day if a.get("place"))
+    provider.change = {
+        "day_number": 1,
+        "operations": [
+            {
+                "action": "replace_stop",
+                "activity_id": target["activity_id"],
+                "value": "osm-n777",
+                "explanation": "Swap the least essential stop for pizza.",
+            }
+        ],
+        "clarification": None,
+    }
+    body = EditRequest(
+        plan=plan, day_number=1, message="replace any activity by eating pizza in a restaurant"
+    )
+    with httpx.Client(transport=httpx.MockTransport(provider)) as c:
+        result = propose_changes(body, c)
+    assert "pizza" in map_search.seen
+    assert seen["payload"]["searched_for"] == ["pizza"]
+    found = [c for c in seen["payload"]["candidates"] if c.get("searched")]
+    assert found == [
+        {
+            "id": "osm-n777",
+            "name": "Pizzeria Da Prova",
+            "tag": "Food",
+            "searched": True,
+            "about": "Restaurant · pizza cuisine · in Calle Real",
+        }
+    ]
+    assert result["kind"] == "proposal"
+    new = next(
+        a for a in result["plan"]["days"][0]["activities"] if a["title"] == "Pizzeria Da Prova"
+    )
+    assert new["costs"][0]["category"] == "food" and new["costs"][0]["estimated_amount"] is None
+    assert "openstreetmap.org/node/777" in new["notes"]
+    assert target["title"] not in [a["title"] for a in result["plan"]["days"][0]["activities"]]
+    assert result["plan"]["days"][1:] == before["days"][1:]
+    assert plan == before
+
+
+def test_a_request_naming_nothing_searchable_does_not_search(inputs, provider, map_search):
+    from ai_service.edit_search import searched_places
+
+    plan = run(inputs, provider)
+    map_search.seen.clear()
+    body = EditRequest(plan=plan, day_number=1, message="start day 1 at 10:00")
+    assert searched_places(body) == ([], [])
+    assert map_search.seen == []
+
+
+def test_eating_a_named_food_moves_lunch_to_a_matching_place_and_keeps_the_sights(
+    inputs, provider, map_search
+):
+    from ai_service.edit_search import meal_swap
+
+    plan = run(inputs, provider)
+    acts = plan["days"][0]["activities"]
+    lunch = next((a for a in acts if a["place"] is None and "lunch" in a["title"].lower()), None)
+    if lunch is None:
+        pytest.skip("this fixture plan has no lunch break")
+    before = copy.deepcopy(plan)
+    near = next(a["place"] for a in reversed(acts[: acts.index(lunch)]) if a.get("place"))
+    map_search.answers["pizza"] = [
+        {
+            "lat": str(near["latitude"] + 0.002),
+            "lon": str(near["longitude"]),
+            "osm_type": "node",
+            "osm_id": 778,
+            "name": "Forno Prova",
+            "category": "amenity",
+            "type": "restaurant",
+            "display_name": "Forno Prova, Via Uno, Centro, City",
+            "extratags": {"cuisine": "pizza"},
+            "namedetails": {},
+        }
+    ]
+    result = meal_swap(EditRequest(plan=plan, day_number=1, message="I want to eat pizza"))
+    assert result["kind"] == "proposal"
+    new = result["plan"]["days"][0]["activities"]
+    assert [a["title"] for a in new if a.get("place")] == [
+        a["title"] for a in acts if a.get("place")
+    ]
+    changed = next(a for a in new if a["activity_id"] == lunch["activity_id"])
+    assert changed["title"].endswith("lunch at Forno Prova") or changed["title"] == (
+        "Lunch at Forno Prova"
+    )
+    assert "openstreetmap.org/node/778" in changed["notes"]
+    assert (changed["start_time"], changed["end_time"]) == (lunch["start_time"], lunch["end_time"])
+    assert result["plan"]["days"][1:] == before["days"][1:] and plan == before
+    # Naming a stop, or asking for dinner, leaves the decision to the editor.
+    stop = next(a for a in acts if a.get("place"))
+    assert (
+        meal_swap(
+            EditRequest(plan=plan, day_number=1, message=f"replace {stop['title']} with pizza")
+        )
+        is None
+    )
+    assert meal_swap(EditRequest(plan=plan, day_number=1, message="pizza for dinner")) is None
