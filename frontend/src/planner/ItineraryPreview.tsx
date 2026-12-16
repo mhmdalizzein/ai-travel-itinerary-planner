@@ -21,6 +21,9 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
     setIndex(Number.isInteger(requestedDay) && requestedDay > 0 ? requestedDay - 1 : 0);
   }, [requestedDay]);
   const [selected, setSelected] = useState<string | null>(null);
+  // A stop picked on the map scrolls its row into view; the row that lands under a still
+  // pointer must not take the selection, so hover waits until the scroll has settled.
+  const hoverPausedUntil = useRef(0);
   const [mapOpen, setMapOpen] = useState(() => matchMedia('(min-width: 1101px)').matches);
   const title = useRef<HTMLHeadingElement>(null);
   const { hash } = useLocation();
@@ -144,7 +147,11 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                       id={`preview-stop-${activity.activity_id}`}
                       tabIndex={-1}
                       className={selected === activity.activity_id ? 'selected' : ''}
-                      onMouseEnter={() => mapOpen && setSelected(activity.activity_id)}
+                      onMouseEnter={() =>
+                        mapOpen &&
+                        Date.now() > hoverPausedUntil.current &&
+                        setSelected(activity.activity_id)
+                      }
                     >
                       <th scope="row">
                         <time>{activity.start_time}</time>
@@ -227,6 +234,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
               selected={selected}
               onSelect={(id) => {
                 setSelected(id);
+                hoverPausedUntil.current = Date.now() + 1000;
                 requestAnimationFrame(() => {
                   const stop = document.getElementById(`preview-stop-${id}`);
                   stop?.focus({ preventScroll: true });

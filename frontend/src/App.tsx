@@ -14,6 +14,7 @@ import { Generating } from './pages/Generating';
 import { Itinerary } from './pages/Itinerary';
 import { Flights } from './pages/Flights';
 import { Hotels } from './pages/Hotels';
+import { PackingPage } from './pages/Packing';
 import { LegacyDayRedirect } from './pages/LegacyDayRedirect';
 
 import { Budget } from './pages/Budget';
@@ -201,6 +202,14 @@ export default function App() {
             element={
               <SessionGate>
                 <Hotels />
+              </SessionGate>
+            }
+          />
+          <Route
+            path="/packing"
+            element={
+              <SessionGate>
+                <PackingPage />
               </SessionGate>
             }
           />

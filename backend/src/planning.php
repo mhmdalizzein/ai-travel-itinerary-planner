@@ -143,3 +143,31 @@ function propose_stay_change(PDO $pdo, array $plan, string $query): array
     if (!$changes) throw $bad;
     return ['kind' => 'proposal', 'plan' => $changed, 'changes' => $changes, 'message' => is_string($response['message'] ?? null) ? mb_substr($response['message'], 0, 300) : 'Review the change, then apply it.', 'mode' => 'guided', 'day_number' => 1];
 }
+
+/** A packing list for the open trip; only short text items leave the server. */
+function trip_packing_list(PDO $pdo, array $body): array
+{
+    rate_limit('packing:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $result = planning_service('/v1/packing', ['plan' => $plan]);
+    $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $groups = [];
+    foreach (array_slice(is_array($result['groups'] ?? null) ? $result['groups'] : [], 0, 4) as $group) {
+        if (!is_array($group) || !in_array($group['title'] ?? '', ['Essentials', 'For the weather', 'For your plans', 'Suggested for this trip'], true)) continue;
+        $items = [];
+        foreach (array_slice(is_array($group['items'] ?? null) ? $group['items'] : [], 0, 12) as $item) {
+            $text = $clean($item['text'] ?? null, 90);
+            if (is_array($item) && $text !== '') $items[] = ['text' => $text, 'reason' => $clean($item['reason'] ?? '', 140)];
+        }
+        if ($items) $groups[] = ['title' => $group['title'], 'items' => $items];
+    }
+    if (!$groups) throw new HttpError(503, 'The packing list is unavailable right now.');
+    $weather = $result['weather'] ?? null;
+    return [
+        'groups' => $groups,
+        'mode' => ($result['mode'] ?? '') === 'ai' ? 'ai' : 'rules',
+        'weather' => is_array($weather) && in_array($weather['kind'] ?? '', ['forecast', 'past'], true)
+            ? ['kind' => $weather['kind'], ...(is_int($weather['observed_year'] ?? null) ? ['observed_year' => $weather['observed_year']] : [])]
+            : null,
+    ];
+}

@@ -149,3 +149,40 @@ test('a trip links to flights and a place to stay, with the best area and prefil
     .click();
   await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
 });
+
+test('each trip has a packing list from its weather and plans, with ticks kept per trip', async ({
+  page,
+}) => {
+  await page.route('**/api/weather?*', (route) =>
+    route.fulfill({ status: 503, json: { error: { message: 'Weather is unavailable.' } } }),
+  );
+  let requests = 0;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/packing')) requests++;
+  });
+  await page.goto('/example');
+  await page
+    .getByRole('navigation', { name: 'Itinerary sections' })
+    .getByRole('link', { name: 'Packing', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Packing list' })).toBeVisible();
+  const essentials = page.getByRole('group', { name: 'Essentials' });
+  await expect(essentials.getByText('Passport or ID')).toBeVisible();
+  await expect(essentials.getByText('Clothes for 3 days')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'For your plans' })).toContainText(
+    'Comfortable walking shoes',
+  );
+  await expect(page.getByText(/0 of \d+ packed/)).toBeVisible();
+  await essentials.getByRole('checkbox', { name: /Passport or ID/ }).check();
+  await expect(page.getByText(/1 of \d+ packed/)).toBeVisible();
+  // Development mode starts effects twice; what matters is that it settles, not loops.
+  const settled = requests;
+  expect(settled).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(1500);
+  expect(requests).toBe(settled);
+  const stored = await page.evaluate(() =>
+    Object.entries(localStorage).filter(([k]) => k.startsWith('packing:')),
+  );
+  expect(stored).toHaveLength(1);
+  expect(JSON.parse(stored[0][1])).toEqual(['Passport or ID']);
+});

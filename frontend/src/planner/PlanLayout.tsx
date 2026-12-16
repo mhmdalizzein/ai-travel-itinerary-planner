@@ -121,6 +121,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
         <NavLink to="/budget">Costs</NavLink>
         <NavLink to="/flights">Flights</NavLink>
         <NavLink to="/hotels">Hotels</NavLink>
+        <NavLink to="/packing">Packing</NavLink>
       </nav>
       {children}
     </section>

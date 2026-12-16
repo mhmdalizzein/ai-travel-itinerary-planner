@@ -16,6 +16,7 @@ from .flights import search as search_flights
 from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resolve_stay
 from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
+from .packing import PackingRequest, packing_list
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
 from .stay_edit import StayChange, change_stay
@@ -123,6 +124,17 @@ def create_app(service_token: str):
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/packing", dependencies=[Depends(authorize)])
+    def packing(body: PackingRequest):
+        try:
+            EditRequest.model_validate({"plan": body.plan, "day_number": 1, "message": "pack"})
+        except ValueError:
+            return JSONResponse(
+                {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
+                status_code=422,
+            )
+        return packing_list(body)
 
     @app.post("/v1/airports/search", dependencies=[Depends(authorize)])
     def airport_search(body: AirportSearch):

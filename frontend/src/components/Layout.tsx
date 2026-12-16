@@ -43,6 +43,7 @@ export function RouteFocus() {
       '/budget': 'Budget estimate',
       '/flights': 'Flights',
       '/hotels': 'Hotels',
+      '/packing': 'Packing list',
       '/forgot-password': 'Reset your password',
       '/reset-password': 'Choose a new password',
       '/my-trips': 'My trips',

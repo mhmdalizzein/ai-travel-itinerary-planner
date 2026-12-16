@@ -224,3 +224,13 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
   - `frontend/src/pages/PasswordReset.tsx`.
 - **Tests:** `tests/frontend/password-reset.spec.ts` reads the test server's outbox.
 - **Owner step:** to send real email, set `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and `MAIL_FROM` privately.
+
+## Current checkpoint - packing list, 16 December 2026
+
+- **Packing tab** (`/packing`, `pages/Packing.tsx`): ticks are kept per trip in the browser.
+- **Rules list, always available (`ai_service/packing.py`, `/v1/packing`):**
+  - essentials and clothes for the number of days;
+  - weather items from the forecast or a labelled past year;
+  - items for the plans: walking shoes, covered shoulders for religious sites, swimwear, a daypack for hikes, a smarter outfit for evenings.
+- **AI tips:** when free Gemini is configured (`AI_GENERATION_ENABLED`), up to six tips are added. Only the city, country, dates, stop titles and weather are sent, never personal notes. Duplicates are dropped, and any AI failure falls back to the rules list.
+- **PHP:** `POST /api/packing` validates the plan and allow-lists groups and short text.

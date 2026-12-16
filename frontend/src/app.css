@@ -2989,3 +2989,43 @@ progress::-moz-progress-bar {
   margin-bottom: 1rem;
   color: var(--ink-soft);
 }
+
+.packing-group {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+  padding: 0;
+  border: 0;
+}
+.packing-group legend {
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.packing-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+.packing-item input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  accent-color: var(--brand);
+}
+.packing-item span {
+  display: grid;
+}
+.packing-item small {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.packing-item:has(input:checked) strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
