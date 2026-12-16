@@ -43,7 +43,7 @@ function shared_trip(PDO $pdo): array
     if (isset($plan['planning']['preferences'])) {
         $plan['planning']['preferences'] = array_diff_key(
             $plan['planning']['preferences'],
-            array_flip(['interests_text', 'day_style', 'exclude', 'resolved_exclusions', 'stay', 'origin'])
+            array_flip(['interests_text', 'day_style', 'exclude', 'resolved_exclusions', 'stay', 'origin', 'journey'])
         ) + ['exclude' => ''];
     }
     unset($plan['version'], $plan['saved_at']);

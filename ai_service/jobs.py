@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pydantic import Field
 
 from .ai import configured
+from .day_frame import around_edit
 from .edits import EditRequest, ai_edit_ready, propose_edit
 from .generation import generate
 from .models import PlanningRequest, StrictModel
@@ -32,7 +33,9 @@ class Cancelled(Exception):
 
 
 class JobManager:
-    def __init__(self, *, generate_fn=generate, edit_fn=propose_edit, now=time.monotonic):
+    def __init__(
+        self, *, generate_fn=generate, edit_fn=around_edit(propose_edit), now=time.monotonic
+    ):
         self.jobs = {}
         self.keys = {}
         self.lock = threading.RLock()
@@ -83,6 +86,7 @@ class JobManager:
                 "updated": self.now(),
                 "started": self.now(),
                 "cancel": threading.Event(),
+                "stages": [],
             }
             self.keys[body.request_key] = job_id
             self.pool.submit(self._run, job_id, body.kind, request)
@@ -102,7 +106,11 @@ class JobManager:
         def progress(stage):
             checkpoint()
             with self.lock:
-                self.jobs[job_id].update(status="running", stage=stage, updated=self.now())
+                job = self.jobs[job_id]
+                job.update(status="running", stage=stage, updated=self.now())
+                # Every step the server really started, in order, for the progress list.
+                if not job["stages"] or job["stages"][-1] != stage:
+                    job["stages"] = [*job["stages"], stage][-30:]
 
         try:
             progress("Understanding your request")
@@ -146,7 +154,7 @@ class JobManager:
                 raise JobError(
                     "This AI request expired or the server restarted. Your answers are still available."
                 )
-            return {k: job[k] for k in ["status", "stage", "result", "error"] if k in job}
+            return {k: job[k] for k in ["status", "stage", "stages", "result", "error"] if k in job}
 
     def cancel(self, job_id):
         with self.lock:

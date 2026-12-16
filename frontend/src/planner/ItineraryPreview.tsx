@@ -4,7 +4,7 @@ import { usePlanner } from './context';
 import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
 import { coordinates, durationLabel, estimate, money, minutes, type Plan } from './model';
-import { sourcePlace } from './curated';
+import { distanceKm, sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, stayLeg } from './stay';
 import { useTripWeather, weatherLine } from './weather';
@@ -13,6 +13,15 @@ import { useAuth } from '../auth';
 import { StopRating, useStopRatings } from './ratings';
 
 /** The day-by-day itinerary. With `shared`, it shows someone else's trip read-only. */
+/** Breakfast, dinner and journey entries carry an icon instead of a stop number. */
+function frameIcon(id: string) {
+  const kind = id.split('-')[1];
+  if (kind === 'breakfast' || kind === 'dinner') return '🍽';
+  if (kind === 'return' || kind === 'checkin' || kind === 'bags') return '🏨';
+  if (kind === 'leave') return '🚆';
+  return '✈';
+}
+
 export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
   const { plan: own } = usePlanner();
   const plan = shared ?? own;
@@ -66,7 +75,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
   const dayWeather = weather?.days.find((w) => w.date === day.day_date);
   const stay = plan.planning?.preferences.stay;
   const lastPlace = [...day.activities].reverse().find((a) => coordinates(a.place))?.place;
-  const back = stay && lastPlace && coordinates(lastPlace) ? stayLeg(lastPlace, stay) : null;
+  // A planned "Back to the hotel" entry replaces the generic return line.
+  const framedReturn = day.activities.some((a) => a.activity_id.startsWith('frame-return'));
+  const back =
+    stay && lastPlace && coordinates(lastPlace) && !framedReturn ? stayLeg(lastPlace, stay) : null;
   const walkBack = back?.minutes ?? 0;
   const firstPlace = day.activities.find((a) => coordinates(a.place))?.place;
   const outByTransit = Boolean(
@@ -152,6 +164,33 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                       ? activity.notes.match(/AI suggestion: ([^\n]+)/)?.[1]
                       : undefined;
                   const source = sourcePlace(activity);
+                  // Distance and directions for the leg into this stop (straight line × 1.3).
+                  const here = coordinates(activity.place) ? activity.place : null;
+                  const prior = [...day.activities.slice(0, n)]
+                    .reverse()
+                    .find((a) => coordinates(a.place))?.place;
+                  const from = prior && coordinates(prior) ? prior : (stay ?? null);
+                  const legKm = here && from ? distanceKm(from, here) * 1.3 : null;
+                  const directions =
+                    here && from
+                      ? `https://www.google.com/maps/dir/?api=1&origin=${from.latitude},${from.longitude}&destination=${here.latitude},${here.longitude}&travelmode=${legKm! > 2.5 ? 'transit' : 'walking'}`
+                      : undefined;
+                  const venue = activity.place
+                    ? undefined
+                    : activity.title.match(/(?:breakfast|lunch|dinner) at (.+)$/i)?.[1];
+                  const venueMap = venue
+                    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venue}, ${plan.details.destination.city_name}`)}`
+                    : undefined;
+                  const listing = venue
+                    ? activity.notes.match(
+                        /https:\/\/www\.openstreetmap\.org\/\S+?(?=[\s.,]*(?:\s|$))/,
+                      )?.[0]
+                    : undefined;
+                  const detail = activity.place
+                    ? activity.place.name
+                    : venue || activity.activity_id.startsWith('frame-')
+                      ? activity.notes.split(/\. (?:Listed on|Also nearby)|\n/)[0]
+                      : 'Free time nearby';
                   return (
                     <tr
                       key={activity.activity_id}
@@ -181,17 +220,57 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                               : plan.planning?.routes === 'checked'
                                 ? ' · route checked'
                                 : ' · estimate'}
+                            {legKm
+                              ? ` · ${legKm < 1 ? `${Math.round(legKm * 10) * 100} m` : `${legKm.toFixed(1)} km`}`
+                              : ''}
+                            {directions ? (
+                              <>
+                                {' · '}
+                                <a href={directions} target="_blank" rel="noopener noreferrer">
+                                  Directions ↗
+                                </a>
+                              </>
+                            ) : null}
                           </p>
                         ) : null}
                         <div className="preview-stop-name">
-                          <span className="location-number">{n + 1}</span>
+                          {activity.activity_id.startsWith('frame-') ? (
+                            <span className="location-number frame" aria-hidden="true">
+                              {frameIcon(activity.activity_id)}
+                            </span>
+                          ) : (
+                            <span className="location-number">
+                              {
+                                day.activities
+                                  .slice(0, n + 1)
+                                  .filter((a) => !a.activity_id.startsWith('frame-')).length
+                              }
+                            </span>
+                          )}
                           <strong>{activity.title}</strong>
                         </div>
                         <p className="stop-meta">
-                          {activity.place?.name ?? 'Free time nearby'} ·{' '}
+                          {detail} ·{' '}
                           {durationLabel(minutes(activity.end_time) - minutes(activity.start_time))}
                         </p>
                         {fit ? <p className="preview-fit">{fit}</p> : null}
+                        {venueMap ? (
+                          <p className="stop-links">
+                            <a href={venueMap} target="_blank" rel="noopener noreferrer">
+                              Google Maps ↗
+                            </a>
+                            {listing ? (
+                              <a
+                                className="venue-source"
+                                href={listing}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Venue info ↗
+                              </a>
+                            ) : null}
+                          </p>
+                        ) : null}
                         {source || url ? (
                           <p className="stop-links">
                             {url ? (

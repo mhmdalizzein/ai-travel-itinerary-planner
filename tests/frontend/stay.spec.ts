@@ -36,7 +36,7 @@ test('the hotel chosen for the budget becomes the start and end of every day and
   await expect(page.locator('.preview-table')).toBeVisible();
   const first = page.locator('.preview-table tbody tr').first();
   await expect(first.locator('.preview-transfer')).toHaveText(
-    /^\d+ min walk from Termini · estimate$/,
+    /^\d+ min walk from Termini · estimate · [\d.]+ k?m · Directions ↗$/,
   );
   await expect(page.locator('.stay-return')).toHaveText(
     /^\d+ min walk back to Termini · estimate$/,

@@ -55,8 +55,10 @@ test('idea chips add phrases to written answers without replacing them', async (
 
 test('change chat suggestions fill the request box', async ({ page }) => {
   await page.goto('/example');
-  await page.getByRole('button', { name: 'Less walking', exact: true }).click();
-  await expect(page.getByLabel('What would you like to change?')).toHaveValue('Less walking');
+  await page.getByRole('button', { name: 'I’m tired: make day 1 easier', exact: true }).click();
+  await expect(page.getByLabel('What would you like to change?')).toHaveValue(
+    'I’m tired: make day 1 easier',
+  );
   await expect(page.getByLabel('What would you like to change?')).toBeFocused();
 });
 

@@ -42,12 +42,18 @@ function validate_plan(PDO $pdo, mixed $value): array
         plan_text($prefs['exclude'] ?? '', 1000, false);
         foreach (['interests_text','day_style'] as $field) if (isset($prefs[$field])) plan_text($prefs[$field],1000,false);
         if (isset($prefs['origin'])) plan_text($prefs['origin'],150,false);
+        if (isset($prefs['journey'])) {
+            $j = $prefs['journey'];
+            $time = fn($v) => $v === '' || (is_string($v) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $v));
+            if (!is_array($j) || array_diff(array_keys($j), ['arrive','depart','by','airport','minutes','abroad']) || !preg_match('/^(?:[A-Z]{3})?$/', is_string($j['airport'] ?? '') ? ($j['airport'] ?? '') : '-') || !$time($j['arrive'] ?? '') || !$time($j['depart'] ?? '') || !in_array($j['by'] ?? 'flight', ['flight','ground'], true) || !is_int($j['minutes'] ?? 0) || ($j['minutes'] ?? 0) < 0 || ($j['minutes'] ?? 0) > 1440 || !is_bool($j['abroad'] ?? true)) throw new HttpError(422, 'Check your arrival and return times.');
+            $prefs['journey'] = ['arrive'=>$j['arrive'] ?? '','depart'=>$j['depart'] ?? '','by'=>$j['by'] ?? 'flight','airport'=>$j['airport'] ?? '','minutes'=>$j['minutes'] ?? 0,'abroad'=>$j['abroad'] ?? true];
+        }
         if (isset($prefs['resolved_exclusions'])) {
             if (!is_array($prefs['resolved_exclusions']) || !array_is_list($prefs['resolved_exclusions']) || count($prefs['resolved_exclusions'])>30) throw new HttpError(422,'Check the resolved exclusions.');
             foreach ($prefs['resolved_exclusions'] as $term) plan_text($term,100);
         }
         if (isset($prefs['stay'])) $prefs['stay'] = valid_stay($prefs['stay']);
-        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin']))];
+        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin','journey']))];
         if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
             $stamp = $meta['checkedAt'];
             if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');
@@ -116,6 +122,7 @@ function validate_plan(PDO $pdo, mixed $value): array
         if (($p['planning']['method'] ?? '')==='ai' && $day['activities']) {
             $prefs=$p['planning']['preferences']; $main=0; $rest=false;
             foreach ($day['activities'] as $activity) {
+                if (str_starts_with($activity['activity_id'],'frame-') && $activity['place']===null) { $rest=true; continue; } // meals, free time and the journey are downtime
                 if (plan_time($activity['start_time'])<plan_time($prefs['start']) || plan_time($activity['end_time'])>1110) throw new HttpError(422,'AI activities must respect the requested start and an 18:30 finish.');
                 if (str_starts_with($activity['activity_id'],'break-') && $activity['place']===null) $rest=true;
                 else $main++;

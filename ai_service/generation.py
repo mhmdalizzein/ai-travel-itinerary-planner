@@ -11,6 +11,7 @@ import httpx
 from pydantic import Field
 
 from .ai import configured, structured
+from .day_frame import frame_days
 from .discovery import discover_places, geographic_groups
 from .geography import USER_AGENT
 from .hotels import add_hotel
@@ -75,17 +76,29 @@ def select_places(request, places, client, checkpoint=lambda: None):
         checkpoint=checkpoint,
     )
     known = {p["id"]: p for p in places}
-    chosen = [c.place_id for c in selection.choices]
-    if (
-        len(set(chosen)) != len(chosen)
-        or len(set(selection.excluded_ids)) != len(selection.excluded_ids)
-        or any(
-            i not in known for i in [*chosen, *selection.excluded_ids, *selection.must_visit_ids]
-        )
-        or set(chosen) & set(selection.excluded_ids)
-        or not set(selection.must_visit_ids) <= set(chosen)
-        or any(not t.strip() or len(t) > 100 for t in selection.skip_terms)
-    ):
+    # Repair, don't reject: an unknown ID is dropped (never used), repeats are merged, an
+    # excluded place is never chosen and a known must-see is kept. Only supplied places remain.
+    excluded_ids = list(dict.fromkeys(i for i in selection.excluded_ids if i in known))
+    must = [i for i in dict.fromkeys(selection.must_visit_ids) if i in known]
+    chosen = [
+        i
+        for i in dict.fromkeys([*(c.place_id for c in selection.choices), *must])
+        if i in known and i not in excluded_ids
+    ]
+    selection = selection.model_copy(
+        update={
+            "excluded_ids": excluded_ids,
+            "must_visit_ids": [i for i in must if i in chosen],
+            "skip_terms": [t for t in selection.skip_terms if t.strip() and len(t) <= 100],
+            "choices": [
+                next(c for c in selection.choices if c.place_id == i)
+                if any(c.place_id == i for c in selection.choices)
+                else SelectedPlace(place_id=i, reason="A must-see you asked for.")
+                for i in chosen
+            ],
+        }
+    )
+    if not chosen and not selection.clarification:
         raise ProviderError(
             "AI place selection failed source/constraint validation. Your trip is unchanged."
         )
@@ -572,6 +585,10 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
         add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
         progress("Choosing a hotel for your budget")
         add_hotel(plan, client)
+        progress("Choosing breakfast and dinner near your days")
+        plan = frame_days(
+            plan, client, request.preferences.interests_text, request.preferences.exclude
+        )
         return {"plan": plan}
     finally:
         if owned:

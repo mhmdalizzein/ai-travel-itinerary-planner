@@ -3,6 +3,7 @@ type Post = <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>
 type Job<T> = {
   status: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
   stage: string;
+  stages?: string[];
   result?: T;
   error?: { message: string };
 };
@@ -11,7 +12,7 @@ export async function runAIJob<T>(
   body: Record<string, unknown>,
   requestId: string,
   signal: AbortSignal,
-  onProgress: (stage: string) => void,
+  onProgress: (stage: string, stages: string[]) => void,
   onTerminal: () => void,
 ): Promise<T> {
   let jobId: string | undefined;
@@ -44,7 +45,10 @@ export async function runAIJob<T>(
       }
       if (!['queued', 'running'].includes(job.status))
         throw new Error('The AI progress could not be read. Retry to resume this request.');
-      onProgress(job.stage);
+      onProgress(
+        job.stage,
+        Array.isArray(job.stages) ? job.stages.filter((x) => typeof x === 'string') : [],
+      );
       await new Promise<void>((resolve, reject) => {
         const done = () => {
           clearTimeout(timer);

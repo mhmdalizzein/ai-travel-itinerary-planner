@@ -25,9 +25,11 @@ const stayMessage =
 
 function suggestions(day: number, stops: number) {
   return [
+    `I’m tired: make day ${day} easier`,
+    `It’s raining on day ${day}: swap outdoor stops for indoor ones nearby`,
+    `Make day ${day} cheaper with free places`,
     ...(stops ? [`On day ${day}, remove stop ${stops}`] : []),
     `Start day ${day} at 10:30`,
-    'Less walking',
     'I’m staying at ',
   ];
 }
@@ -232,7 +234,11 @@ export function TripChat({
       ) : null}
       {!conversation.length && !busy ? (
         <div className="chat-suggestions" role="group" aria-label="Example requests">
-          {suggestions(dayNumber, plan.days[dayNumber - 1]?.activities.length ?? 0).map((text) => (
+          {suggestions(
+            dayNumber,
+            plan.days[dayNumber - 1]?.activities.filter((a) => !a.activity_id.startsWith('frame-'))
+              .length ?? 0,
+          ).map((text) => (
             <button
               key={text}
               type="button"

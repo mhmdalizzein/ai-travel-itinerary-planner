@@ -1,0 +1,221 @@
+import copy
+import random
+
+from ai_service.day_frame import frame_days, is_frame, unframe
+from ai_service.tests.test_local_places import LAT, LON, hit
+
+HOTEL = {"label": "Hotel Cedar ★★★", "latitude": LAT, "longitude": LON}
+
+
+def stop(n, title, start, end, lat, lon, travel=10):
+    return {
+        "activity_id": f"stop-{n}",
+        "place_id": f"wiki-en-{n}",
+        "sequence_no": n,
+        "title": title,
+        "start_time": start,
+        "end_time": end,
+        "travel_minutes_before": travel,
+        "origin": "ai",
+        "place": {"name": title, "latitude": lat, "longitude": lon},
+        "notes": "",
+        "costs": [{"category": "activity", "estimated_amount": None, "estimate_source": "x"}],
+    }
+
+
+def trip(stay=HOTEL):
+    return {
+        "details": {"destination": {"city_name": "Beirut"}, "currency_code": "EUR"},
+        "planning": {"method": "ai", "preferences": {"stay": stay, "interests_text": ""}},
+        "days": [
+            {
+                "day_date": "2027-05-04",
+                "day_title": "Old town",
+                "activities": [
+                    stop(1, "Martyrs' Square", "10:00", "10:30", LAT + 0.002, LON),
+                    {
+                        "activity_id": "break-1",
+                        "place_id": None,
+                        "sequence_no": 2,
+                        "title": "Lunch at Kampai",
+                        "start_time": "12:00",
+                        "end_time": "13:00",
+                        "travel_minutes_before": None,
+                        "origin": "ai",
+                        "place": None,
+                        "notes": "",
+                        "costs": [],
+                    },
+                    stop(3, "Mosque", "14:00", "15:00", LAT + 0.004, LON),
+                ],
+            },
+            {"day_date": "2027-05-05", "day_title": "Open", "activities": []},
+        ],
+    }
+
+
+def answers(map_search):
+    map_search.answers["cafe"] = [
+        hit("Kalei Coffee", "amenity", "cafe", osm_id=7, website="https://kalei.example")
+    ]
+    map_search.answers["restaurant"] = [
+        hit("Kampai", "amenity", "restaurant", lat=LAT + 0.004, osm_id=9),  # lunch already
+        hit("Em Sherif", "amenity", "restaurant", lat=LAT + 0.0045, osm_id=10, cuisine="lebanese"),
+        hit("Far Away Grill", "amenity", "restaurant", lat=LAT + 0.05, osm_id=11),
+    ]
+
+
+def test_a_day_gets_breakfast_dinner_and_the_way_back_to_the_hotel(map_search):
+    answers(map_search)
+    plan = frame_days(trip(), None, rng=random.Random(1))
+    day = plan["days"][0]["activities"]
+    titles = [a["title"] for a in day]
+    assert titles[0] == "Breakfast at Kalei Coffee"
+    assert day[0]["end_time"] <= "09:40"  # finished before leaving for the first stop
+    assert titles[-2] == "Dinner at Em Sherif"  # not the lunch restaurant, not across town
+    assert day[-2]["start_time"] >= "19:00"
+    assert titles[-1] == "Back to Hotel Cedar"
+    assert (
+        "openstreetmap.org/node/10" in day[-2]["notes"] and "Nothing is booked" in day[-2]["notes"]
+    )
+    assert [a["sequence_no"] for a in day] == list(range(1, len(day) + 1))
+    assert plan["days"][1]["activities"] == []  # an open day stays open
+
+
+def test_framing_again_replaces_rather_than_stacks(map_search):
+    answers(map_search)
+    once = frame_days(trip(), None, rng=random.Random(1))
+    twice = frame_days(once, None, rng=random.Random(1))
+    assert len(twice["days"][0]["activities"]) == len(once["days"][0]["activities"])
+    core = unframe(twice)["days"][0]["activities"]
+    assert [a["title"] for a in core] == ["Martyrs' Square", "Lunch at Kampai", "Mosque"]
+    assert not any(is_frame(a) for a in core)
+
+
+def test_without_map_results_or_hotel_the_day_is_left_as_planned():
+    plan = frame_days(trip(stay=None), None)
+    assert [a["title"] for a in plan["days"][0]["activities"]] == [
+        "Martyrs' Square",
+        "Lunch at Kampai",
+        "Mosque",
+    ]
+
+
+def test_the_switch_turns_it_off(map_search, monkeypatch):
+    answers(map_search)
+    monkeypatch.setenv("DAY_FRAME", "0")
+    assert len(frame_days(trip(), None)["days"][0]["activities"]) == 3
+
+
+ROME = {"city_name": "Rome", "country_code": "IT", "latitude": 41.9028, "longitude": 12.4964}
+TERMINI = {"label": "Hotel Termini ★★★", "latitude": 41.901, "longitude": 12.5}
+
+
+def rome_trip(journey):
+    plan = trip(stay=TERMINI)
+    plan["details"] = {"destination": ROME, "currency_code": "EUR"}
+    plan["planning"]["preferences"]["origin"] = "Beirut, Lebanon"
+    plan["planning"]["preferences"]["journey"] = journey
+    morning = [
+        stop(1, "Colosseum", "09:30", "11:30", 41.8902, 12.4922, travel=15),
+        stop(2, "Roman Forum", "11:45", "13:15", 41.8925, 12.4853, travel=5),
+        stop(3, "Pantheon", "15:30", "16:30", 41.8986, 12.4769, travel=20),
+    ]
+    plan["days"] = [
+        {"day_date": "2027-05-04", "day_title": "Ancient Rome", "activities": morning},
+        {
+            "day_date": "2027-05-05",
+            "day_title": "Last morning",
+            "activities": [
+                stop(4, "Trevi Fountain", "09:30", "10:00", 41.9009, 12.4833, travel=15),
+                stop(5, "Spanish Steps", "10:15", "10:45", 41.9057, 12.4823, travel=10),
+                stop(6, "Villa Borghese", "14:00", "15:30", 41.9142, 12.4923, travel=15),
+            ],
+        },
+    ]
+    return plan
+
+
+def test_arrival_and_return_flights_shape_the_first_and_last_day():
+    journey = {
+        "arrive": "11:30",
+        "depart": "17:00",
+        "by": "flight",
+        "airport": "FCO",
+        "abroad": True,
+    }
+    plan = frame_days(rome_trip(journey), None)
+    first = [a["title"] for a in plan["days"][0]["activities"]]
+    assert first[0].startswith("Land at ") and "(FCO)" in first[0]
+    assert first[1] == "Taxi to Hotel Termini" and first[2] == "Check in at Hotel Termini"
+    # The morning's visits move to after check-in instead of being dropped.
+    acts = plan["days"][0]["activities"]
+    colosseum = next(a for a in acts if a["title"] == "Colosseum")
+    assert colosseum["start_time"] >= acts[2]["end_time"]
+    assert "Taxi fare about EUR" in acts[1]["notes"]
+    taxi = plan["days"][0]["activities"][1]
+    assert "estimate" in taxi["costs"][0]["estimate_source"]
+    last = plan["days"][1]["activities"]
+    titles = [a["title"] for a in last]
+    assert titles[-1] == "At the airport · flight at 17:00"
+    assert last[-1]["start_time"] == "14:30"  # 2 h 30 min before an international flight
+    assert titles[-3] == "Collect your bags at Hotel Termini"
+    assert "Villa Borghese" not in titles and "Spanish Steps" in titles
+    assert not any(t.startswith("Dinner") or t.startswith("Back to") for t in titles)
+    # Every entry follows the last without overlapping.
+    for day in plan["days"]:
+        acts = day["activities"]
+        for a, b in zip(acts, acts[1:]):
+            assert a["end_time"] <= b["start_time"], (a["title"], b["title"])
+
+
+def test_a_late_arrival_only_gets_you_to_the_hotel():
+    journey = {"arrive": "21:40", "depart": "", "by": "flight", "minutes": 0, "abroad": True}
+    titles = [a["title"] for a in frame_days(rome_trip(journey), None)["days"][0]["activities"]]
+    assert titles[1:] == ["Taxi to Hotel Termini", "Check in at Hotel Termini"]
+
+
+def test_by_train_or_taxi_the_trip_starts_with_the_ride(map_search):
+    journey = {"arrive": "12:00", "depart": "18:00", "by": "ground", "minutes": 75, "abroad": False}
+    plan = frame_days(rome_trip(journey), None)
+    first = plan["days"][0]["activities"][0]
+    assert (first["title"], first["start_time"], first["end_time"]) == (
+        "Travel from Beirut, Lebanon",
+        "10:45",
+        "12:00",
+    )
+    assert plan["days"][1]["activities"][-1]["title"] == "Travel home to Beirut, Lebanon"
+
+
+def test_entering_times_reports_what_no_longer_fits(monkeypatch):
+    from ai_service import day_frame
+
+    monkeypatch.setattr(day_frame, "reframe", lambda plan, client=None: frame_days(plan, None))
+    journey = {"arrive": "11:30", "depart": "", "by": "flight", "minutes": 0, "abroad": True}
+    plan = rome_trip({})
+    _, removed = day_frame.set_journey(plan, journey)
+    # Shifted to the afternoon, the last visit no longer ends by 18:30.
+    assert removed == [{"day": 1, "title": "Pantheon"}]
+
+
+def test_frame_entries_use_only_cost_categories_the_server_accepts(map_search):
+    answers(map_search)
+    journey = {"arrive": "11:30", "depart": "17:00", "by": "flight", "airport": "FCO"}
+    plan = frame_days(rome_trip(journey), None)
+    plan2 = frame_days(trip(), None)
+    for day in [*plan["days"], *plan2["days"]]:
+        for a in filter(is_frame, day["activities"]):
+            assert {c["category"] for c in a["costs"]} <= {"activity", "food", "local_travel"}
+
+
+def test_entering_times_leaves_the_days_between_untouched(monkeypatch, map_search):
+    from ai_service import day_frame
+
+    answers(map_search)
+    monkeypatch.setattr(day_frame, "reframe", lambda plan, client=None: frame_days(plan, None))
+    plan = rome_trip({})
+    plan["days"].insert(1, copy.deepcopy(plan["days"][0]))
+    plan["days"][1]["day_date"] = "2027-05-05"
+    plan = frame_days(plan, None)
+    changed, _ = day_frame.set_journey(plan, {"arrive": "11:30", "depart": "17:00", "by": "flight"})
+    assert changed["days"][1] == plan["days"][1]

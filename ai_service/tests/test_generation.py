@@ -258,7 +258,6 @@ def test_full_grounded_pipeline_orders_sources_selection_routes_assembly_and_pre
 @pytest.mark.parametrize(
     "variant",
     [
-        "invented",
         "must_conflict",
         "clarify",
         "source_down",
@@ -275,9 +274,17 @@ def test_failures_do_not_return_partial_or_fabricated_plans(inputs, variant):
     with pytest.raises((ProviderError, PlanningError, ValueError)) as error:
         run(inputs, p)
     assert "test-only-private-key" not in str(error.value)
-    if variant in ["invented", "must_conflict", "clarify", "source_down", "route_down", "bad_snap"]:
+    if variant in ["must_conflict", "clarify", "source_down", "route_down", "bad_snap"]:
         assert "itinerary_schedule" not in p.events
     assert inputs.model_dump() == before
+
+
+def test_an_invented_place_id_is_dropped_and_the_rest_of_the_choice_is_used(inputs):
+    plan = run(inputs, Provider("invented"))
+    ids = {a["place_id"] for d in plan["days"] for a in d["activities"]}
+    assert "unknown-place" not in ids
+    titles = [a["title"] for d in plan["days"] for a in d["activities"]]
+    assert titles  # the real places the model chose are still planned
 
 
 def test_thirty_day_trip_keeps_all_dates_and_does_not_restrict_ai_to_seven_days(inputs, provider):
@@ -382,8 +389,11 @@ def terminal(manager, job_id):
 def test_jobs_deduplicate_requests_hide_payloads_and_reject_reused_ids(inputs):
     calls = []
 
-    def worker(req, **kwargs):
+    def worker(req, progress, **kwargs):
         calls.append(req)
+        progress("Finding source-listed places")
+        progress("Finding source-listed places")
+        progress("Checking walking routes")
         return {"plan": {"test": "result"}}
 
     manager = JobManager(generate_fn=worker)
@@ -395,7 +405,13 @@ def test_jobs_deduplicate_requests_hide_payloads_and_reject_reused_ids(inputs):
         assert manager.start(body) == first
         result = terminal(manager, first["job_id"])
         assert result["status"] == "succeeded" and len(calls) == 1
-        assert set(result) == {"status", "stage", "result"}
+        assert set(result) == {"status", "stage", "stages", "result"}
+        # Only steps the server actually started, each once, in order.
+        assert result["stages"] == [
+            "Understanding your request",
+            "Finding source-listed places",
+            "Checking walking routes",
+        ]
         other = body.model_copy(deep=True)
         other.payload["preferences"]["day_style"] = "different"
         with pytest.raises(JobError):

@@ -197,6 +197,7 @@ export function GettingThere({ plan }: { plan: Plan }) {
               ))}
             </ul>
           ) : null}
+          {route.options.length ? <BookedTimes plan={plan} route={route} /> : null}
           <p className="flight-note">
             {route.options.length ? route.message : route.message || 'No travel options found.'}{' '}
             <button type="button" className="text-button" onClick={() => setOrigin('')}>
@@ -206,5 +207,193 @@ export function GettingThere({ plan }: { plan: Plan }) {
         </>
       ) : null}
     </section>
+  );
+}
+
+type Journey = NonNullable<NonNullable<Plan['planning']>['preferences']['journey']>;
+
+/** Already booked? Day 1 starts when you arrive and the last day ends when you leave. */
+function BookedTimes({ plan, route }: { plan: Plan; route: Route }) {
+  const { post } = useAuth();
+  const { setPlan } = usePlanner();
+  const saved = plan.planning?.preferences.journey;
+  const flight = route.options.find((o) => o.mode === 'flight');
+  const ground = route.options.find((o) => o.mode !== 'flight');
+  const ports =
+    flight?.airports
+      .split('→')[1]
+      ?.split('/')
+      .map((c) => c.trim())
+      .filter(Boolean) ?? [];
+  const [open, setOpen] = useState(false);
+  const [by, setBy] = useState<Journey['by']>(saved?.by ?? (flight ? 'flight' : 'ground'));
+  const [airport, setAirport] = useState(saved?.airport || ports[0] || '');
+  const [arrive, setArrive] = useState(saved?.arrive ?? '');
+  const [depart, setDepart] = useState(saved?.depart ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [preview, setPreview] = useState<{
+    plan: Plan;
+    removed: { day: number; title: string }[];
+  } | null>(null);
+  const last = plan.days.length;
+
+  async function fit(times: { arrive: string; depart: string }) {
+    setBusy(true);
+    setError('');
+    try {
+      const journey: Journey = {
+        ...times,
+        by,
+        airport: by === 'flight' ? airport : '',
+        minutes: by === 'ground' ? (ground?.minutes ?? 0) : 0,
+        abroad: !route.same_country,
+      };
+      setPreview(await post('/journey', { plan, journey }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The times could not be fitted right now.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!arrive && !depart) {
+      setError('Enter when you arrive, when you leave, or both.');
+      return;
+    }
+    void fit({ arrive, depart });
+  }
+
+  if (preview)
+    return (
+      <div
+        className="booked-times"
+        role="region"
+        aria-label="Proposed change to your first and last day"
+      >
+        <p>
+          <strong>
+            {preview.plan.planning?.preferences.journey
+              ? 'Your first and last day will follow your booked times.'
+              : 'Your first and last day will go back to normal.'}
+          </strong>
+        </p>
+        {preview.removed.length ? (
+          <p>
+            No longer fits: {preview.removed.map((r) => `${r.title} (day ${r.day})`).join(', ')}.
+          </p>
+        ) : (
+          <p>Every planned visit still fits.</p>
+        )}
+        <div className="hotel-pick-actions">
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setPlan(preview.plan);
+              setPreview(null);
+              setOpen(false);
+            }}
+          >
+            Apply
+          </button>
+          <button type="button" className="button secondary" onClick={() => setPreview(null)}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+
+  if (saved && !open)
+    return (
+      <p className="booked-times">
+        Booked: {saved.arrive ? `arriving ${saved.arrive} on day 1` : ''}
+        {saved.arrive && saved.depart ? ' · ' : ''}
+        {saved.depart ? `leaving ${saved.depart} on day ${last}` : ''}
+        {saved.by === 'flight' && saved.airport ? ` (${saved.airport})` : ''}.{' '}
+        <button type="button" className="text-button" onClick={() => setOpen(true)}>
+          Change times
+        </button>{' '}
+        <button
+          type="button"
+          className="text-button"
+          disabled={busy}
+          onClick={() => void fit({ arrive: '', depart: '' })}
+        >
+          Remove times
+        </button>
+        {error ? <span role="alert"> {error}</span> : null}
+      </p>
+    );
+
+  if (!open)
+    return (
+      <p className="booked-times">
+        <button type="button" className="text-button" onClick={() => setOpen(true)}>
+          Already booked? Fit day 1 and day {last} to your times
+        </button>
+      </p>
+    );
+
+  return (
+    <form className="booked-times" onSubmit={submit} aria-label="Your booked times">
+      <fieldset>
+        <legend>How are you getting there?</legend>
+        {flight ? (
+          <label>
+            <input
+              type="radio"
+              name="booked-by"
+              checked={by === 'flight'}
+              onChange={() => setBy('flight')}
+            />{' '}
+            Flight
+          </label>
+        ) : null}
+        {ground ? (
+          <label>
+            <input
+              type="radio"
+              name="booked-by"
+              checked={by === 'ground'}
+              onChange={() => setBy('ground')}
+            />{' '}
+            Train, bus or taxi
+          </label>
+        ) : null}
+      </fieldset>
+      {by === 'flight' && ports.length > 1 ? (
+        <label>
+          Landing airport{' '}
+          <select value={airport} onChange={(e) => setAirport(e.target.value)}>
+            {ports.map((code) => (
+              <option key={code}>{code}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <label>
+        {by === 'flight' ? 'Landing time' : 'Arrival time'} on day 1{' '}
+        <input type="time" value={arrive} onChange={(e) => setArrive(e.target.value)} />
+      </label>
+      <label>
+        {by === 'flight' ? 'Return flight departs' : 'Leaving time'} on day {last}{' '}
+        <input type="time" value={depart} onChange={(e) => setDepart(e.target.value)} />
+      </label>
+      <div className="hotel-pick-actions">
+        <button className="button secondary" type="submit" disabled={busy}>
+          {busy ? 'Fitting your days…' : 'Fit my days to these times'}
+        </button>
+        <button type="button" className="text-button" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }

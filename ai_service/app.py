@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from .ai import configured
 from .airports import AirportSearch, AirportsNear, airports_near, search_airports
+from .day_frame import around_edit, reframe, set_journey, unframe
 from .discovery import build_discovery_preview
 from .edits import EditRequest, ai_edit_ready, propose_edit
 from .flights import FlightSearch
@@ -17,12 +18,17 @@ from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resol
 from .getting_there import GettingThere, getting_there
 from .hotels import HotelRequest, add_hotel, hotel_picks
 from .jobs import JobError, JobManager, JobStart
-from .models import PlanningRequest
+from .models import Journey, PlanningRequest, StrictModel
 from .packing import PackingRequest, packing_list
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
 from .stay_edit import StayChange, change_stay
 from .weather import WeatherQuery, trip_weather
+
+
+class JourneyChange(StrictModel):
+    plan: dict
+    journey: Journey
 
 
 def create_app(service_token: str):
@@ -115,7 +121,7 @@ def create_app(service_token: str):
     @app.post("/v1/stay/change", dependencies=[Depends(authorize)])
     def stay_change(body: StayChange):
         try:
-            return change_stay(body)
+            return around_edit(change_stay)(body)
         except AmbiguousPlace as error:
             return {
                 "kind": "clarification",
@@ -130,7 +136,9 @@ def create_app(service_token: str):
     @app.post("/v1/packing", dependencies=[Depends(authorize)])
     def packing(body: PackingRequest):
         try:
-            EditRequest.model_validate({"plan": body.plan, "day_number": 1, "message": "pack"})
+            EditRequest.model_validate(
+                {"plan": unframe(body.plan), "day_number": 1, "message": "pack"}
+            )
         except ValueError:
             return JSONResponse(
                 {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
@@ -151,10 +159,26 @@ def create_app(service_token: str):
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
 
+    @app.post("/v1/journey", dependencies=[Depends(authorize)])
+    def journey(body: JourneyChange):
+        try:
+            EditRequest.model_validate(
+                {"plan": unframe(body.plan), "day_number": 1, "message": "journey"}
+            )
+        except ValueError:
+            return JSONResponse(
+                {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
+                status_code=422,
+            )
+        plan, removed = set_journey(body.plan, body.journey.model_dump())
+        return {"plan": plan, "removed": removed}
+
     @app.post("/v1/hotels/pick", dependencies=[Depends(authorize)])
     def hotels_pick(body: HotelRequest):
         try:
-            EditRequest.model_validate({"plan": body.plan, "day_number": 1, "message": "stay"})
+            EditRequest.model_validate(
+                {"plan": unframe(body.plan), "day_number": 1, "message": "stay"}
+            )
         except ValueError:
             return JSONResponse(
                 {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
@@ -214,7 +238,7 @@ def create_app(service_token: str):
     @app.post("/v1/edit", dependencies=[Depends(authorize)])
     def edit(body: EditRequest):
         try:
-            return propose_edit(body)
+            return around_edit(propose_edit)(body)
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:
@@ -268,7 +292,7 @@ def create_app(service_token: str):
     @app.post("/v1/preview", dependencies=[Depends(authorize)])
     def preview(body: PlanningRequest):
         try:
-            return {"plan": add_hotel(build_catalog_preview(body))}
+            return {"plan": reframe(add_hotel(build_catalog_preview(body)))}
         except PlanningError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
 

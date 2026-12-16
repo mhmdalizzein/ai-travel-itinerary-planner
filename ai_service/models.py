@@ -34,6 +34,17 @@ class Stay(StrictModel):
     source_url: str = Field(default="", max_length=300)
 
 
+class Journey(StrictModel):
+    """Booked arrival and return times the traveller entered; empty when not booked yet."""
+
+    arrive: str = Field(default="", pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9])?$")
+    depart: str = Field(default="", pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9])?$")
+    by: Literal["flight", "ground"] = "flight"
+    airport: str = Field(default="", pattern=r"^(?:[A-Z]{3})?$")
+    minutes: int = Field(default=0, ge=0, le=1440)
+    abroad: bool = True
+
+
 class Preferences(StrictModel):
     focus: list[InterestName] = Field(min_length=1, max_length=6)
     pace: Literal[2, 3]
@@ -46,6 +57,7 @@ class Preferences(StrictModel):
     resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
     stay: Stay | None = None
     origin: str = Field(default="", max_length=150)
+    journey: Journey | None = None
 
     @model_validator(mode="after")
     def unique_choices(self):

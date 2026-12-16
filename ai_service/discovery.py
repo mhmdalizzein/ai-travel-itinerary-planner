@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from .day_frame import frame_days
 from .geography import USER_AGENT, resolve_city
 from .hotels import add_hotel
 from .local_places import add_meals, interest_places, public
@@ -729,7 +730,9 @@ def build_discovery_preview(request):
         plan = _preview_from(request, places)
         add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
         add_hotel(plan, client)
-        return plan
+        return frame_days(
+            plan, client, request.preferences.interests_text, request.preferences.exclude
+        )
     finally:
         client.close()
 

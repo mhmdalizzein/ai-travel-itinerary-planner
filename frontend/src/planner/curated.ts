@@ -16,6 +16,14 @@ export type PlanningPreferences = {
   stay?: Stay;
   /** Where the traveller sets off from, as written ("Beirut, Lebanon"). */
   origin?: string;
+  journey?: {
+    arrive: string;
+    depart: string;
+    by: 'flight' | 'ground';
+    airport: string;
+    minutes: number;
+    abroad: boolean;
+  };
 };
 export type PlanningInfo = {
   preferences: PlanningPreferences;
@@ -290,14 +298,19 @@ export async function checkWalkingRoutes(
       a.notes +=
         '\nWalking estimate checked with OSRM / OpenStreetMap. Not live traffic or transit data.';
     });
-    let cursor = minutes(next.planning?.preferences.start ?? day.activities[0].start_time);
-    day.activities = day.activities.map((a, j) => {
+    // Breakfast, dinner and the way back to the hotel keep their own times.
+    const core = day.activities.filter((a) => !a.activity_id.startsWith('frame-'));
+    let cursor = minutes(next.planning?.preferences.start ?? core[0].start_time);
+    const retimed = core.map((a, j) => {
       const duration = minutes(a.end_time) - minutes(a.start_time);
       if (j) cursor += (a.travel_minutes_before ?? 0) + 15;
       const updated = { ...a, start_time: clock(cursor), end_time: clock(cursor + duration) };
       cursor += duration;
       return updated;
     });
+    day.activities = day.activities.map((a) =>
+      a.activity_id.startsWith('frame-') ? a : retimed.shift()!,
+    );
     if (cursor > 18 * 60 + 30)
       throw new Error(
         'The checked walks make a day too long. Remove a stop or choose a slower pace, then check again.',

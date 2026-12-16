@@ -3170,3 +3170,51 @@ progress::-moz-progress-bar {
     grid-column: 2;
   }
 }
+
+.booked-times {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.booked-times fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.booked-times legend {
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+.booked-times label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.location-number.frame {
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+}
+
+.build-steps {
+  flex-basis: 100%;
+  order: 3;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+}
+.build-steps li[data-done='false'] {
+  font-weight: 600;
+  color: var(--brand);
+}
+.build-steps li[data-done='true'] span {
+  color: var(--brand);
+}

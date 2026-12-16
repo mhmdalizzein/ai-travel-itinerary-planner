@@ -8,6 +8,7 @@ from ai_service.edits import (
     EditIntent,
     EditRequest,
     apply_intent,
+    guided_intent,
     propose_edit,
 )
 from ai_service.models import PlanningRequest
@@ -142,3 +143,11 @@ def test_trip_title_edit_preserves_all_days(body):
     result = propose_edit(body)
     assert result["plan"]["title"] == "My summer visit"
     assert result["plan"]["days"] == body.plan["days"]
+
+
+@pytest.mark.parametrize(
+    "message", ["I’m tired: make day {n} easier", "we are exhausted", "make today more relaxed"]
+)
+def test_feeling_tired_takes_the_least_walking_route(body, message):
+    body.message = message.format(n=body.day_number)
+    assert guided_intent(body).action == "less_walking"

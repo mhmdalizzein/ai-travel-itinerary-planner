@@ -92,6 +92,7 @@ export function GuidedPlanner() {
   const [aiAvailable, setAIAvailable] = useState(false);
   const [aiProvider, setAIProvider] = useState('');
   const [buildStage, setBuildStage] = useState('');
+  const [buildSteps, setBuildSteps] = useState<string[]>([]);
   const [placeChoices, setPlaceChoices] = useState<string[]>([]);
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   useEffect(() => {
@@ -340,6 +341,7 @@ export function GuidedPlanner() {
       setBuildStage(
         aiAvailable && !input.example_mode ? 'Starting AI planning…' : 'Building your preview…',
       );
+      setBuildSteps([]);
       const fingerprint = JSON.stringify(payload);
       if (!activeRequest.current || activeRequest.current.fingerprint !== fingerprint)
         activeRequest.current = { fingerprint, id: crypto.randomUUID() };
@@ -350,7 +352,10 @@ export function GuidedPlanner() {
               { kind: 'generate', ...payload },
               activeRequest.current.id,
               abort.signal,
-              setBuildStage,
+              (stage, stages) => {
+                setBuildStage(stage);
+                setBuildSteps(stages);
+              },
               () => {
                 activeRequest.current = null;
               },
@@ -736,6 +741,15 @@ export function GuidedPlanner() {
             <div className="build-status">
               <span className="spinner" aria-hidden="true" />
               <p role="status">{buildStage} It opens automatically when ready.</p>
+              {buildSteps.length > 1 ? (
+                <ol className="build-steps" aria-label="Steps done so far">
+                  {buildSteps.map((text, n) => (
+                    <li key={text} data-done={n < buildSteps.length - 1}>
+                      <span aria-hidden="true">{n < buildSteps.length - 1 ? '✓' : '●'}</span> {text}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
               <button
                 type="button"
                 className="text-button"

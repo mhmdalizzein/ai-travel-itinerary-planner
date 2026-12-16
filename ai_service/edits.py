@@ -166,7 +166,10 @@ def guided_intent(body):
     text = re.sub(r"\s+(?:in|on|for) day \d+[.!]?$", "", text, flags=re.I)
     stops = body.plan["days"][body.day_number - 1]["activities"]
     if re.fullmatch(
-        r"(?:please )?(?:less walking|reduce walking|make (?:this day|it) less walking)[.!]?",
+        r"(?:please )?(?:less walking|reduce walking|make (?:this day|it) less walking"
+        r"|(?:i['’]?m|i am|we['’]?re|we are) (?:so |very |a bit |really )?(?:tired|exhausted)"
+        r"(?:[:,.]? make (?:the rest of )?(?:today|this day|it|day \d+) (?:easier|lighter|more relaxed))?"
+        r"|make (?:the rest of )?(?:today|this day|it) (?:easier|lighter|more relaxed))[.!]?",
         text,
         re.I,
     ):

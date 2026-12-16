@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there','/v1/journey'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -121,8 +121,11 @@ function propose_stay_change(PDO $pdo, array $plan, string $query): array
         return $p;
     };
     if ($strip($changed['planning']) !== $strip($plan['planning'] ?? [])) throw $bad;
+    // Breakfast, dinner and the way back are rebuilt around the new hotel; compare the rest.
+    $core = fn(array $d) => ['day_date' => $d['day_date'], 'day_title' => $d['day_title'], 'activities' => array_values(array_filter($d['activities'], fn($a) => !str_starts_with($a['activity_id'], 'frame-')))];
     foreach ($plan['days'] as $i => $day) {
-        $other = $changed['days'][$i];
+        $day = $core($day);
+        $other = $core($changed['days'][$i]);
         if (count($other['activities']) !== count($day['activities'])) throw $bad;
         $shift = null;
         foreach ($day['activities'] as $n => $a) {
@@ -131,7 +134,7 @@ function propose_stay_change(PDO $pdo, array $plan, string $query): array
             $delta = $minutes($b['start_time']) - $minutes($a['start_time']);
             if ($delta !== $minutes($b['end_time']) - $minutes($a['end_time']) || ($shift !== null && $delta !== $shift)) throw $bad;
             $shift = $delta;
-            $fixed = fn($x) => array_diff_key($x, array_flip(['start_time', 'end_time', 'travel_minutes_before']));
+            $fixed = fn($x) => array_diff_key($x, array_flip(['start_time', 'end_time', 'travel_minutes_before', 'sequence_no']));
             if ($fixed($a) !== $fixed($b) || ($n > 0 && ($a['travel_minutes_before'] ?? null) !== ($b['travel_minutes_before'] ?? null))) throw $bad;
         }
         if ($other['day_title'] !== $day['day_title'] || $other['day_date'] !== $day['day_date']) throw $bad;
@@ -219,7 +222,7 @@ function trip_getting_there(PDO $pdo, array $body): array
     $plan = validate_plan($pdo, $body['plan'] ?? null);
     $result = planning_service('/v1/getting-there', ['origin' => $origin, 'plan' => $plan]);
     $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
-    $link = fn($v, $host) => is_string($v) && preg_match('#^https://' . $host . '/[^\s<>"]{0,400}$#', $v) ? $v : '';
+    $link = fn($v, $host) => is_string($v) && preg_match('#^https://' . $host . '(?:[/?][^\s<>"]{0,400})?$#', $v) ? $v : '';
     $options = [];
     foreach (array_slice(is_array($result['options'] ?? null) ? $result['options'] : [], 0, 4) as $o) {
         if (!is_array($o) || !in_array($o['mode'] ?? '', ['taxi', 'bus_train', 'flight'], true)) continue;
@@ -250,3 +253,26 @@ function trip_getting_there(PDO $pdo, array $body): array
         'message' => $clean($result['message'] ?? '', 200),
     ];
 }
+
+
+/** Booked arrival and return times reshape the first and last days only. */
+function trip_journey(PDO $pdo, array $body): array
+{
+    rate_limit('journey:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $journey = $body['journey'] ?? null;
+    if (!$journey instanceof stdClass) throw new HttpError(422, 'Check your arrival and return times.');
+    $journey = json_decode(json_encode($journey, JSON_THROW_ON_ERROR), true);
+    $response = planning_service('/v1/journey', ['plan' => $plan, 'journey' => $journey]);
+    $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
+    $bad = new HttpError(503, 'The times could not be fitted. Your plan is unchanged.');
+    if ($changed['id'] !== $plan['id'] || $changed['title'] !== $plan['title'] || $changed['details'] !== $plan['details'] || count($changed['days']) !== count($plan['days'])) throw $bad;
+    $last = count($plan['days']) - 1;
+    foreach ($plan['days'] as $i => $day) if ($i !== 0 && $i !== $last && $changed['days'][$i] !== $day) throw $bad;
+    $removed = [];
+    foreach (array_slice(is_array($response['removed'] ?? null) ? $response['removed'] : [], 0, 40) as $r) {
+        if (is_array($r) && is_int($r['day'] ?? null) && is_string($r['title'] ?? null)) $removed[] = ['day' => $r['day'], 'title' => mb_substr($r['title'], 0, 150)];
+    }
+    return ['plan' => $changed, 'removed' => $removed];
+}
+

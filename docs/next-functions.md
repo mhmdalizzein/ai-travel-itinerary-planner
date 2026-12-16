@@ -282,3 +282,19 @@ Owner direction (16 Dec): real named places for every interest, flights/hotel as
 - `hotels.add_hotel`: every build (AI, discovery, example) sets the top budget hotel as the stay; first legs are estimated from it. The planner's "Where are you staying?" question is removed; the Hotels tab marks "Your hotel" and offers "Switch to this hotel" (chat edit). Browser test servers set HOTEL_AUTO_PICK=0.
 - `ai_service/getting_there.py` + `POST /api/getting-there`: from the required "Travelling from" answer (Home "From" box or planner step 1; the Rome example is exempt), taxi with an estimated price range in the trip currency (country rate tiers, road distance), bus/train via Rome2Rio search, flights via Google Flights/Skyscanner with same-country airports. No fares are invented. Origin is stored privately in planning.preferences and hidden on shared links.
 Still pending: real ratings (Google Places is paid; Gemini free-tier Google Search/Maps grounding not yet checked), live flight/hotel prices (needs a provider account), dinner/evening plans after 18:30, intercity legs within a multi-city trip.
+
+## Checkpoint, 17 December: full days, booked journeys and the owner's travel-agent brief
+
+The owner shared a long "intelligent travel planning platform" brief. Delivered in this block (free sources only, nothing invented):
+
+- **Full days** (`ai_service/day_frame.py`). After the sightseeing core is built and validated, each day gets breakfast at a café near the hotel, a named dinner near where the afternoon ends (never the lunch place), visible free time for long gaps, and the way back to the hotel. These entries use `frame-` ids. Edits strip and rebuild them (`around_edit`), so the existing edit rules and the 18:30 sightseeing limit are unchanged. Other days are copied back byte-for-byte, so the PHP "only this day changed" checks still pass. `DAY_FRAME=0` turns this off in browser tests.
+- **Booked times.** In "Getting there" → "Already booked?", the traveller chooses flight or ground, the landing airport, the day 1 arrival time and the last-day departure time. `POST /api/journey` → `/v1/journey` previews what no longer fits before Apply.
+  - Day 1: landing, about 45 min for passport and bags, an airport taxi with an estimated fare range, then check-in. The day's visits move to after check-in.
+  - Last day: bags collected, a taxi to the airport, and arrival 2 h 30 min (abroad) or 1 h 30 min (domestic) before the flight.
+  - Stored in `preferences.journey`, which is hidden from shared viewers.
+- **Connectors** show the distance (straight line × 1.3) and a Google Maps directions link. Meal entries show their own Maps and OpenStreetMap links.
+- **Quick requests** in the change chat: "I'm tired" (handled like less walking), "It's raining" and "Make it cheaper" (the AI editor).
+- **Build progress** lists the server's real finished steps (`stages` on the job). No timers.
+- **AI place selection** is now repaired, not rejected: invented IDs are dropped, repeats merged, excluded places removed and known must-sees kept.
+
+Still not done from the brief: live flight/hotel prices and ratings (they need paid or keyed providers), activity locking, live trip mode, What's near me, Leave now, multi-city trips, and true streaming instead of polling.
