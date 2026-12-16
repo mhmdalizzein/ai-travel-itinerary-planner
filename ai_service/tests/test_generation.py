@@ -161,7 +161,9 @@ class Provider:
                     if self.variant == "must_conflict"
                     else ["wiki-en-30543"],
                     "skip_terms": ["shopping mall"],
-                    "avoid": [],
+                    "avoid": ["Busy landmarks", "Hills and stairs"]
+                    if self.variant in ("invented_avoid", "written_avoid")
+                    else [],
                     "pace": 2,
                     "earliest_start": "11:15" if self.variant == "late_preference" else "10:00",
                     "clarification": "Which specific venue must be step-free?"
@@ -182,7 +184,7 @@ class Provider:
             stops = []
             for n, i in enumerate(d["place_ids"]):
                 if n:
-                    at += 25
+                    at += 0 if self.variant == "tight" else 25
                 stops.append(
                     {
                         "kind": "main",
@@ -212,6 +214,9 @@ class Provider:
                     "stops": stops,
                 }
             )
+        if self.variant == "lunch_last":
+            first = days[0]["stops"]
+            first.append(first.pop(1))  # the model put lunch at the end of the day
         if self.variant == "early":
             days[0]["stops"][0]["start"] = "09:00"
         if self.variant == "invented_schedule":
@@ -259,7 +264,6 @@ def test_full_grounded_pipeline_orders_sources_selection_routes_assembly_and_pre
         "source_down",
         "route_down",
         "bad_snap",
-        "early",
         "invented_schedule",
         "no_credit",
         "bad_key",
@@ -485,3 +489,41 @@ def test_private_http_job_finishes_full_grounded_generation(inputs, provider, mo
         result = api.get("/v1/jobs/" + job_id, headers=headers)
         assert result.status_code == 200 and result.json()["status"] == "succeeded"
         assert result.json()["result"]["plan"]["planning"]["method"] == "ai"
+
+
+def test_access_or_crowd_limits_the_traveller_never_wrote_are_ignored(inputs):
+    # Live Gemini once answered "no shopping malls" with "Busy landmarks".
+    plan = run(inputs, Provider("invented_avoid"))
+    assert not set(plan["planning"]["preferences"]["avoid"]) & {
+        "Busy landmarks",
+        "Hills and stairs",
+    }
+
+
+def test_access_or_crowd_limits_the_traveller_wrote_still_need_clarifying(inputs):
+    inputs.preferences.exclude = "avoid crowds and steep stairs"
+    with pytest.raises(PlanningError, match="step-free access, stairs or crowd"):
+        run(inputs, Provider("written_avoid"))
+
+
+def test_times_too_tight_for_the_checked_walk_are_moved_not_rejected(inputs):
+    # Live Gemini once left less time between stops than the checked walk needs.
+    plan = run(inputs, Provider("tight"))
+    stops = plan["days"][0]["activities"]
+    clock = lambda t: int(t[:2]) * 60 + int(t[3:])  # noqa: E731
+    first, last = stops[0], stops[-1]
+    assert clock(last["start_time"]) >= clock(first["end_time"]) + 15 + 10
+    assert [a["title"] for a in stops] == [
+        a["title"] for a in run(inputs, Provider())["days"][0]["activities"]
+    ]
+
+
+def test_a_start_before_the_travellers_time_is_moved_to_it(inputs):
+    plan = run(inputs, Provider("early"))
+    assert plan["days"][0]["activities"][0]["start_time"] == "10:00"
+
+
+def test_lunch_goes_between_the_morning_and_afternoon_visits(inputs):
+    stops = run(inputs, Provider("lunch_last"))["days"][0]["activities"]
+    assert len(stops) == 3
+    assert stops[1]["place"] is None and stops[0]["place"] and stops[2]["place"]

@@ -263,3 +263,13 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 - README user flow rewritten to match the product; `docs/demo-guide.md` is a ten-minute walkthrough with the honest limits.
 - Follow-up: built-in cities match the nearest entry within 8 km (geocoders put Istanbul, Tokyo and Kyoto 1.5-2.5 km from the list's centres). When no hotel of the budget's class is within about 1.3 km, a second search covers about 3 km; the itinerary card says "Suggested" instead of the class when the top pick still does not match. Hotel names drop a trailing note in another script ("Seven Hills Hotel вид с крыши" -> "Seven Hills Hotel").
 - Follow-up: statues and sculptures inside or within 300 m of a listed museum are not separate stops unless sculpture is asked for (Venus de Milo, David); landmark statues stay (Christ the Redeemer, Statue of Liberty). Places described as no longer there ("which stood", "destroyed in" without "rebuilt") are skipped, and sports clubs and nightclubs join stadiums and malls as only-when-asked.
+
+## Checkpoint, 16 December: first live free-Gemini build and edit
+
+The owner set up and verified the free Gemini key. A real Rome build (3 days, EUR 400, "ancient Rome, Baroque churches and good views", "no shopping malls") and a real chat edit ("swap the Roman Forum for a viewpoint ... start that day at 10:00" -> Palatine Hill, 10:00, walk checked, Apply/Undo) both worked in the app. Fixes the live run needed:
+- The model added access/crowd categories nobody wrote ("no shopping malls" -> "Busy landmarks"), which stopped the build. Those two categories now count only when the traveller's own words mention stairs/steps/access or crowds/queues.
+- The model's clock times left less than the checked walk between stops. The server now sets times (`fit_times`): it keeps the model's stops, order and wording, keeps a model time when it leaves room, and the result still goes through `validate_schedule`. Invented IDs are passed through untouched so validation rejects them.
+- Lunch sits between the morning and afternoon visits, not before 11:30; a short first visit starts later instead of leaving a gap before lunch.
+- Visit lengths are estimates by kind and fame (`visit_minutes`): big famous sites 2 h, other museums/palaces 1.5 h, churches 45-60 min, statues/arches/squares 30 min.
+- The AI build passes the traveller's interests and exclusions to place discovery.
+Gemini free-tier terms still apply: example trips only. The build took about 40 s with the spaced free-quota calls.

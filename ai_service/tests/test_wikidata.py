@@ -194,3 +194,13 @@ def test_museum_pieces_and_vanished_places_are_not_stops():
     assert names == ["Louvre", "Christ the Redeemer", "Old Church"]
     asked = [p["name"] for p in _from_wikidata(known, 48.8566, 2.3522, "ancient sculpture", "")]
     assert "Venus de Milo" in asked
+
+
+def test_visit_lengths_follow_the_kind_and_fame_of_a_place():
+    from ai_service.discovery import visit_minutes
+
+    assert visit_minutes("colosseum ancient roman amphitheatre", 400) == 120
+    assert visit_minutes("small local history museum", 20) == 90
+    assert visit_minutes("basilica in rome", 30) == 45
+    assert visit_minutes("arch of constantine triumphal arch", 150) == 30
+    assert visit_minutes("something else", 10) == 60

@@ -532,6 +532,59 @@ SKIP_UNLESS_ASKED = (
 )
 
 
+BIG_SITE = (
+    "museum",
+    "gallery",
+    "palace",
+    "castle",
+    "fortress",
+    "monastery",
+    "archaeological",
+    "amphitheatre",
+    "amphitheater",
+    "ruins",
+    "zoo",
+    "aquarium",
+    "botanical",
+)
+QUICK_STOP = (
+    "statue",
+    "sculpture",
+    "monument",
+    "memorial",
+    "triumphal arch",
+    "arch of",
+    "column",
+    "obelisk",
+    "fountain",
+    "square",
+    "piazza",
+    "plaza",
+    "bridge",
+    "gate",
+    "viewpoint",
+    "pyramid",
+)
+WORSHIP = ("church", "basilica", "cathedral", "mosque", "temple", "shrine", "synagogue")
+
+
+def visit_minutes(text, links=0):
+    """A rough visit length: famous museums and sites take longer than a statue or a church.
+
+    An estimate to plan the day around, not a measured time.
+    """
+    famous = links >= 100
+    if any(w in text for w in BIG_SITE):
+        return 120 if famous else 90
+    if any(w in text for w in ("park", "garden", "beach", "market", "bazaar")):
+        return 90
+    if any(w in text for w in WORSHIP):
+        return 60 if famous else 45
+    if any(w in text for w in QUICK_STOP):
+        return 30
+    return 60
+
+
 def _from_wikidata(known, lat, lon, interests, exclusion):
     tags = requested_tags(interests)
     terms = [w for w in re.findall(r"[\w]+", normalized(interests)) if len(w) > 3]
@@ -577,9 +630,7 @@ def _from_wikidata(known, lat, lon, interests, exclusion):
             "latitude": item["latitude"],
             "longitude": item["longitude"],
             "tag": tag,
-            "duration": 90
-            if any(w in text for w in ("museum", "palace", "castle", "monastery", "fortress"))
-            else 60,
+            "duration": visit_minutes(text, item.get("links", 0)),
             "free": False,
             "source": f"https://www.wikidata.org/wiki/{item['qid']}",
             "checked": datetime.now(timezone.utc).date().isoformat(),
