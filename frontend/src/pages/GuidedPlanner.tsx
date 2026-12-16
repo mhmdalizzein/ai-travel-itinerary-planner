@@ -4,7 +4,7 @@ import { useAuth } from '../auth';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { isPlan } from '../planner/storage';
-import { request } from '../api';
+import { ApiError, request } from '../api';
 import { runAIJob } from '../planner/ai-jobs';
 import type { Plan } from '../planner/model';
 import { PlanningChoices } from '../components/PlanningChoices';
@@ -71,6 +71,7 @@ export function GuidedPlanner() {
   const [aiAvailable, setAIAvailable] = useState(false);
   const [aiProvider, setAIProvider] = useState('');
   const [buildStage, setBuildStage] = useState('');
+  const [placeChoices, setPlaceChoices] = useState<string[]>([]);
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -134,12 +135,24 @@ export function GuidedPlanner() {
     setMessage('');
     setErrors({});
   }
-  async function next() {
+  async function next(choice?: string) {
     let current = input;
     if (step === 0) {
-      const text = (input.destination_text ?? (city ? cityLabel(city) : '')).trim();
+      // A picked "Did you mean" place replaces the written text and is looked up again.
+      const base = choice
+        ? {
+            ...input,
+            destination_text: choice,
+            destination_id: '',
+            destination: undefined,
+            example_mode: false,
+          }
+        : input;
+      if (choice) update(base);
+      setPlaceChoices([]);
+      const text = (base.destination_text ?? (city ? cityLabel(city) : '')).trim();
       if (!text) {
-        setErrors({ destination_id: 'Write a city and country, such as Granada, Spain.' });
+        setErrors({ destination_id: 'Type the city or town you are visiting.' });
         setMessage('Add your destination before continuing.');
         requestAnimationFrame(() => feedback.current?.focus());
         return;
@@ -155,7 +168,7 @@ export function GuidedPlanner() {
         requestAnimationFrame(() => feedback.current?.focus());
         return;
       }
-      if (!input.destination_id || (!input.destination && !input.example_mode)) {
+      if (!base.destination_id || (!base.destination && !base.example_mode)) {
         setResolving(true);
         setMessage('Finding your destination…');
         const abort = new AbortController();
@@ -177,7 +190,7 @@ export function GuidedPlanner() {
           )
             throw new Error('The destination could not be verified. Try again.');
           current = {
-            ...input,
+            ...base,
             destination_id: String(d.destination_id),
             destination: d,
             destination_text: cityLabel(d),
@@ -185,6 +198,12 @@ export function GuidedPlanner() {
           update(current);
         } catch (e) {
           if (!abort.signal.aborted) {
+            if (e instanceof ApiError)
+              setPlaceChoices(
+                Object.entries(e.fields)
+                  .filter(([key]) => key.startsWith('choice_'))
+                  .map(([, value]) => value),
+              );
             setErrors({
               destination_id:
                 e instanceof Error ? e.message : 'Destination lookup failed. Try again.',
@@ -450,7 +469,7 @@ export function GuidedPlanner() {
                       id="destination_id"
                       value={input.destination_text ?? (city ? cityLabel(city) : '')}
                       maxLength={150}
-                      placeholder="For example: Granada, Spain"
+                      placeholder="Any city or town, anywhere"
                       autoComplete="off"
                       aria-invalid={!!errors.destination_id}
                       aria-describedby={errors.destination_id ? 'destination_id-error' : undefined}
@@ -463,9 +482,25 @@ export function GuidedPlanner() {
                         });
                         setErrors({});
                         setMessage('');
+                        setPlaceChoices([]);
                       }}
                     />
                     {fieldError('destination_id')}
+                    {placeChoices.length ? (
+                      <div className="place-choices" role="group" aria-label="Matching places">
+                        <p>Which one do you mean?</p>
+                        {placeChoices.map((choice) => (
+                          <button
+                            key={choice}
+                            type="button"
+                            className="chip"
+                            onClick={() => void next(choice)}
+                          >
+                            {choice}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
                   </div>
                   <div className="form-row">
                     {(['start_date', 'end_date'] as const).map((name) => (

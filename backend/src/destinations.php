@@ -5,7 +5,7 @@ function resolve_destination(PDO $pdo, array $body): array
 {
     rate_limit('destinations:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 30, 600);
     $query = $body['query'] ?? null;
-    if (!is_string($query) || mb_strlen(trim($query)) < 2 || mb_strlen($query) > 150) throw new HttpError(422, 'Write a city and country, such as Granada, Spain.');
+    if (!is_string($query) || mb_strlen(trim($query)) < 2 || mb_strlen($query) > 150) throw new HttpError(422, 'Type the city or town you are visiting.');
     // All coordinates/time zones come from the authenticated provider service, never the browser.
     $response = planning_service('/v1/destinations/resolve', ['query'=>trim($query)]);
     $d = $response['destination'] ?? null;

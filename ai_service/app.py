@@ -12,7 +12,7 @@ from .edits import EditRequest, ai_edit_ready, propose_edit
 from .flights import FlightSearch
 from .flights import ready as flights_ready
 from .flights import search as search_flights
-from .geography import CityQuery, resolve_city
+from .geography import AmbiguousPlace, CityQuery, resolve_city
 from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
@@ -58,6 +58,10 @@ def create_app(service_token: str):
     def destination(body: CityQuery):
         try:
             return {"destination": resolve_city(body.query)}
+        except AmbiguousPlace as error:
+            return JSONResponse(
+                {"error": {"message": str(error), "choices": error.choices}}, status_code=422
+            )
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:

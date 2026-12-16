@@ -24,7 +24,13 @@ function planning_service(string $path, ?array $payload = null): array
     catch (JsonException) { throw new HttpError(503, 'The planning response could not be read. Your existing trip is unchanged.'); }
     $status = 0;
     foreach ($http_response_header ?? [] as $line) if (preg_match('/^HTTP\/\S+ (\d{3})/', $line, $match)) $status = (int)$match[1];
-    if ($status === 422) throw new HttpError(422, $result['error']['message'] ?? 'Check the trip and preferences.');
+    if ($status === 422) {
+        // Ambiguous destinations come back with a few place names to choose from.
+        $choices = [];
+        foreach (array_slice(is_array($result['error']['choices'] ?? null) ? $result['error']['choices'] : [], 0, 5) as $i => $choice)
+            if (is_string($choice) && $choice !== '' && mb_strlen($choice) <= 150 && !preg_match('/[\x00-\x1F<>]/', $choice)) $choices['choice_' . ($i + 1)] = $choice;
+        throw new HttpError(422, $result['error']['message'] ?? 'Check the trip and preferences.', $choices);
+    }
     if ($status===404 && str_starts_with($path,'/v1/jobs/')) throw new HttpError(404,'This AI request expired or the server restarted. Start the request again; your answers are preserved.');
     if ($status===503 && is_string($result['error']['message'] ?? null)) {
         $message=$result['error']['message'];

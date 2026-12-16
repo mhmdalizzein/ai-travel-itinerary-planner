@@ -13,7 +13,7 @@ export function Help() {
       title: 'Plan a new trip',
       keywords: 'destination dates budget interests form build start',
       steps: [
-        'Open Plan a trip and type a city and country, such as Granada, Spain. Add your dates (up to 30 days).',
+        'Open Plan a trip and type any city or town. If the name matches several places, pick the one you mean. Add your dates (up to 30 days).',
         'Answer four short questions in your own words: budget and interests, how your days should feel, and anything to skip.',
         'Review your answers and choose Build itinerary. Your schedule opens automatically — no account needed.',
       ],

@@ -50,10 +50,18 @@ WITHDRAWN_COUNTRY_CODES = frozenset(
 )
 
 
+class AmbiguousPlace(ValueError):
+    """Several real places match; the traveller picks one of ``choices``."""
+
+    def __init__(self, message, choices):
+        super().__init__(message)
+        self.choices = choices
+
+
 def resolve_city(query, client=None):
     query = normalize_city_query(query)
     if len(query) < 2 or any(ord(c) < 32 for c in query):
-        raise ValueError("Write a city and country, such as Granada, Spain.")
+        raise ValueError("Type the city or town you are visiting.")
     country_names = json.loads(
         (Path(__file__).resolve().parents[1] / "database/country-names.json").read_text(
             encoding="utf-8"
@@ -68,6 +76,9 @@ def resolve_city(query, client=None):
     }
     country_codes.update({code.casefold(): code for code in country_names})
     parts = [part.strip() for part in query.split(",") if part.strip()]
+    if len(parts) == 1 and parts[0].casefold() in country_codes:
+        country = country_names.get(country_codes[parts[0].casefold()], parts[0])
+        raise ValueError(f"Which city in {country}? Type the city or town you are visiting.")
     country_code = country_codes.get(parts[-1].casefold()) if len(parts) > 1 else None
     # The API uses only one comma qualifier. Send the country separately so
     # city, region, country resolves the requested region within that country.
@@ -135,9 +146,7 @@ def resolve_city(query, client=None):
                 }
             )
         if not places:
-            raise ValueError(
-                "I could not identify that city. Add the country or check the spelling, for example Granada, Spain."
-            )
+            raise ValueError("We couldn't find that place. Check the spelling or add the country.")
         # Never silently choose a different country for an ambiguous city.
         countries = {p["country_code"] for p in places}
         same_name = {
@@ -145,9 +154,9 @@ def resolve_city(query, client=None):
             for p in places
             if p["city_name"].casefold() == places[0]["city_name"].casefold()
         }
-        if len(countries) == 1 and len(same_name) > 1:
-            # "Berlin, Germany" means the capital, not a village of the same name:
-            # accept one clearly dominant major city inside the same country.
+        if len(countries) > 1 or len(same_name) > 1:
+            # "Berlin" or "Paris" means the major city, not a village of the same name:
+            # accept one clearly dominant city (100,000+ people, 10x any other match).
             matches = sorted(
                 (
                     p
@@ -161,15 +170,21 @@ def resolve_city(query, client=None):
                 p["_population"] * 10 < matches[0]["_population"] for p in matches[1:]
             ):
                 places = [matches[0]]
+                countries = {matches[0]["country_code"]}
                 same_name = {matches[0]["region"]}
         if len(countries) > 1 or len(same_name) > 1:
-            names = ", ".join(
+            ranked = sorted(places, key=lambda p: p["_population"], reverse=True)
+            choices = list(
                 dict.fromkeys(
-                    f"{p['city_name']}, {p['region']}, {p['country_name']}" for p in places
+                    ", ".join(
+                        part for part in (p["city_name"], p["region"], p["country_name"]) if part
+                    )
+                    for p in ranked
                 )
-            )
-            raise ValueError(
-                f"There are several matches: {names[:300]}. Type the city, region and country."
+            )[:5]
+            raise AmbiguousPlace(
+                f"There are several matches: {', '.join(choices)[:300]}. Pick the one you mean.",
+                choices,
             )
         # Prefer the principal settlement; provider results are already relevance ordered.
         chosen = dict(places[0])

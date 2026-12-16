@@ -22,6 +22,42 @@ function seedGranada() {
   );
   return { ...d, destination_id: id };
 }
+test('a name that matches several places offers them as choices', async ({ page }) => {
+  const destination = seedGranada();
+  const queries: string[] = [];
+  await page.route('**/api/destinations/resolve', (r) => {
+    const query = r.request().postDataJSON().query;
+    queries.push(query);
+    if (query === 'Granada')
+      return r.fulfill({
+        status: 422,
+        json: {
+          error: {
+            message: 'There are several matches. Pick the one you mean.',
+            fields: {
+              choice_1: 'Granada, Andalusia, Spain',
+              choice_2: 'Granada, Granada, Nicaragua',
+            },
+          },
+        },
+      });
+    return r.fulfill({ json: { destination } });
+  });
+  await page.goto('/plan');
+  await page.getByLabel('Destination city').fill('Granada');
+  await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
+  await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
+  const choices = page.getByRole('group', { name: 'Matching places' });
+  await expect(choices.getByRole('button')).toHaveCount(2);
+  await choices.getByRole('button', { name: 'Granada, Andalusia, Spain' }).click();
+  await expect(page.getByLabel('Total trip budget')).toBeVisible();
+  expect(queries).toEqual(['Granada', 'Granada, Andalusia, Spain']);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByLabel('Destination city')).toHaveValue(/Granada/);
+  await expect(page.getByRole('group', { name: 'Matching places' })).toHaveCount(0);
+});
+
 async function fixture(page: Page) {
   const destination = seedGranada();
   await page.route('**/api/destinations/resolve', (r) => r.fulfill({ json: { destination } }));
@@ -208,7 +244,10 @@ test('legacy intake links lead to the same free-writing planner', async ({ page 
   for (const path of ['/trips/new', '/trips/review', '/trips/preferences']) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByLabel('Destination city')).toHaveAttribute('placeholder', /Granada/);
+    await expect(page.getByLabel('Destination city')).toHaveAttribute(
+      'placeholder',
+      /city or town/,
+    );
     await expect(page.getByRole('combobox')).toHaveCount(0);
   }
 });

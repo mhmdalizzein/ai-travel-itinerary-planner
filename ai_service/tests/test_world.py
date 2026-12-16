@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from ai_service.app import create_app
 from ai_service.discovery import build_discovery_preview, discover_places, requested_tags
-from ai_service.geography import normalize_city_query, resolve_city
+from ai_service.geography import AmbiguousPlace, normalize_city_query, resolve_city
 from ai_service.models import PlanningRequest
 from ai_service.planner import PlanningError
 from ai_service.providers import ProviderError
@@ -168,6 +168,73 @@ def test_a_dominant_major_city_wins_over_same_name_villages_in_one_country():
     with client({"results": [village, capital]}) as c:
         result = resolve_city("Berlin, Spain", c)
     assert result["geonames_id"] == CITY["id"] and "_population" not in result
+
+
+def test_ambiguous_places_come_back_as_choices_ordered_by_size():
+    small = {
+        **CITY,
+        "id": 1,
+        "country_code": "NI",
+        "country": "Nicaragua",
+        "admin1": "Granada",
+        "population": 120000,
+    }
+    large = {**CITY, "population": 230000}
+    with client({"results": [small, large]}) as c:
+        with pytest.raises(AmbiguousPlace) as caught:
+            resolve_city("Granada", c)
+    assert caught.value.choices == [
+        f"Granada, {CITY['admin1']}, Spain",
+        "Granada, Granada, Nicaragua",
+    ]
+
+
+def test_a_dominant_city_wins_across_countries_without_a_country():
+    paris = {
+        **CITY,
+        "name": "Paris",
+        "country_code": "FR",
+        "country": "France",
+        "timezone": "Europe/Paris",
+        "admin1": "Ile-de-France",
+        "population": 2138551,
+    }
+    texas = {
+        **CITY,
+        "id": 2,
+        "name": "Paris",
+        "country_code": "US",
+        "country": "United States",
+        "timezone": "America/Chicago",
+        "admin1": "Texas",
+        "population": 24782,
+    }
+    with client({"results": [texas, paris]}) as c:
+        assert resolve_city("Paris", c)["country_code"] == "FR"
+
+
+def test_a_country_alone_asks_which_city():
+    with client({"results": []}) as c:
+        with pytest.raises(ValueError, match="Which city in Italy"):
+            resolve_city("italy", c)
+
+
+def test_ambiguous_choices_reach_the_api_response(monkeypatch):
+    import ai_service.app as app_module
+
+    def ambiguous(query):
+        raise AmbiguousPlace("There are several matches.", ["A, B, C", "A, D, E"])
+
+    monkeypatch.setattr(app_module, "resolve_city", ambiguous)
+    token = "world-private-test-service-token-with-more-than-32-characters"
+    api = TestClient(app_module.create_app(token))
+    response = api.post(
+        "/v1/destinations/resolve",
+        json={"query": "Granada"},
+        headers={"X-Service-Token": token},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["choices"] == ["A, B, C", "A, D, E"]
 
 
 def test_similar_sized_same_name_cities_still_ask_for_the_region():

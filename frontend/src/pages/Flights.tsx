@@ -152,7 +152,7 @@ export function Flights() {
                   id="flight-arrival"
                   maxLength={3}
                   value={arrival}
-                  placeholder="e.g. GRX for Granada"
+                  placeholder="Airport code, e.g. LHR"
                   onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
                 />
               </div>
