@@ -1,6 +1,6 @@
 import pytest
 
-from ai_service import discovery, local_places
+from ai_service import discovery, generation, local_places
 
 
 @pytest.fixture(autouse=True)
@@ -20,6 +20,15 @@ def no_map_search(request, monkeypatch):
     """Map searches find nothing unless a test supplies its own results (`map_search`)."""
     if "map_search" not in request.fixturenames:
         monkeypatch.setattr(local_places, "_search", lambda *a, **k: [])
+    if "auto_hotel" not in request.fixturenames:
+        # Build tests check places and times; the automatic hotel has its own tests.
+        monkeypatch.setattr(discovery, "add_hotel", lambda plan, client=None: plan)
+        monkeypatch.setattr(generation, "add_hotel", lambda plan, client=None: plan)
+
+
+@pytest.fixture
+def auto_hotel():
+    """Keep the real automatic hotel step in this test."""
 
 
 @pytest.fixture

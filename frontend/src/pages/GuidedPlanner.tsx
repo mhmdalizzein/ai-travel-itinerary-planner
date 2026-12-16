@@ -5,7 +5,6 @@ import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
 import { isPlan } from '../planner/storage';
 import { ApiError, request } from '../api';
-import type { Stay } from '../planner/curated';
 import { runAIJob } from '../planner/ai-jobs';
 import type { Plan } from '../planner/model';
 import { PlanningChoices } from '../components/PlanningChoices';
@@ -61,7 +60,6 @@ export function GuidedPlanner() {
       example_mode: false,
     });
     if (preferences.stay) setPreferences({ ...preferences, stay: undefined });
-    setStayText('');
     setStep(0);
     focusDates.current = true;
     navigate('/plan', { replace: true });
@@ -92,8 +90,6 @@ export function GuidedPlanner() {
   const [aiProvider, setAIProvider] = useState('');
   const [buildStage, setBuildStage] = useState('');
   const [placeChoices, setPlaceChoices] = useState<string[]>([]);
-  const [stayText, setStayText] = useState(preferences.stay?.label ?? '');
-  const [stayChoices, setStayChoices] = useState<string[]>([]);
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -252,48 +248,6 @@ export function GuidedPlanner() {
       setMessage('Enter a valid time for your earliest activity.');
       return;
     }
-    if (step === 2) {
-      const wanted = (choice ?? stayText).trim();
-      if (!wanted) {
-        if (preferences.stay) setPreferences({ ...preferences, stay: undefined });
-      } else if (choice || wanted !== preferences.stay?.label) {
-        if (choice) setStayText(choice);
-        setStayChoices([]);
-        setResolving(true);
-        setMessage('Finding where you’re staying…');
-        const abort = new AbortController();
-        controller.current = abort;
-        try {
-          const response = await post<{ stay: Stay }>(
-            '/stays/resolve',
-            { query: wanted, destination_id: Number(current.destination_id) },
-            abort.signal,
-          );
-          if (abort.signal.aborted) return;
-          setPreferences({ ...preferences, stay: response.stay });
-          setStayText(response.stay.label);
-          setMessage('');
-        } catch (e) {
-          if (!abort.signal.aborted) {
-            if (e instanceof ApiError)
-              setStayChoices(
-                Object.entries(e.fields)
-                  .filter(([key]) => key.startsWith('choice_'))
-                  .map(([, value]) => value),
-              );
-            setErrors({
-              stay: e instanceof Error ? e.message : 'We couldn’t look that up. Try again.',
-            });
-            setMessage('Your answers are still here.');
-            requestAnimationFrame(() => feedback.current?.focus());
-          }
-          return;
-        } finally {
-          if (!abort.signal.aborted) setResolving(false);
-        }
-      }
-    }
-
     const fields =
       step === 0
         ? ['destination_id', 'start_date', 'end_date']
@@ -446,7 +400,6 @@ export function GuidedPlanner() {
       1,
     ],
     ['Daily style', `${preferences.day_style || 'Relaxed days'} · start ${preferences.start}`, 2],
-    ['Staying at', preferences.stay?.label ?? 'Not added', 2],
     [
       'Leave out',
       [...preferences.avoid, preferences.exclude].filter(Boolean).join(', ') || 'No exclusions',
@@ -552,7 +505,6 @@ export function GuidedPlanner() {
                         });
                         // A place to stay belongs to one destination; a new city clears it.
                         if (preferences.stay) setPreferences({ ...preferences, stay: undefined });
-                        setStayText('');
                         setErrors({});
                         setMessage('');
                         setPlaceChoices([]);
@@ -660,50 +612,6 @@ export function GuidedPlanner() {
                     />
                     {fieldError('interest_ids')}
                   </div>
-                </div>
-              ) : null}
-              {step === 2 ? (
-                <div className="field stay-field">
-                  <label htmlFor="stay">
-                    Where are you staying? <span className="optional">Optional</span>
-                  </label>
-                  <p className="field-hint" id="stay-hint">
-                    Hotel name or address. Each day will start and end there.
-                  </p>
-                  <input
-                    id="stay"
-                    value={stayText}
-                    maxLength={150}
-                    autoComplete="off"
-                    aria-invalid={!!errors.stay}
-                    aria-describedby={errors.stay ? 'stay-hint stay-error' : 'stay-hint'}
-                    onChange={(e) => {
-                      setStayText(e.target.value);
-                      setStayChoices([]);
-                      setErrors({});
-                      setMessage('');
-                    }}
-                  />
-                  {fieldError('stay')}
-                  {stayChoices.length ? (
-                    <div
-                      className="place-choices"
-                      role="group"
-                      aria-label="Matching places to stay"
-                    >
-                      <p>Which one do you mean?</p>
-                      {stayChoices.map((choice) => (
-                        <button
-                          key={choice}
-                          type="button"
-                          className="chip"
-                          onClick={() => void next(choice)}
-                        >
-                          {choice}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
                 </div>
               ) : null}
               {step === 2 || step === 3 ? (

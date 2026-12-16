@@ -13,6 +13,7 @@ from pydantic import Field
 from .ai import configured, structured
 from .discovery import discover_places, geographic_groups
 from .geography import USER_AGENT
+from .hotels import add_hotel
 from .live_contract import (
     Assignment,
     Evidence,
@@ -569,6 +570,8 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
         plan = to_plan(effective, evidence, proposal, stay_checked)
         progress("Choosing places for lunch")
         add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
+        progress("Choosing a hotel for your budget")
+        add_hotel(plan, client)
         return {"plan": plan}
     finally:
         if owned:

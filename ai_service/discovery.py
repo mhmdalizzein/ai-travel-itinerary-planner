@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 import httpx
 
 from .geography import USER_AGENT, resolve_city
+from .hotels import add_hotel
 from .local_places import add_meals, interest_places, public
 from .planner import PlanningError, build_catalog_preview, distance_km, normalized
 from .providers import ProviderError, response_json
@@ -717,6 +718,7 @@ def build_discovery_preview(request):
         )
         plan = _preview_from(request, places)
         add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
+        add_hotel(plan, client)
         return plan
     finally:
         client.close()

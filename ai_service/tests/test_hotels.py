@@ -128,3 +128,47 @@ def test_a_class_missing_nearby_is_looked_for_a_little_further():
     assert len(calls) == 2 and calls[0] != calls[1]
     assert picks[0]["name"] == "Grand Further" and picks[0]["matches"] is True
     assert [p["name"] for p in picks].count("Corner Three") == 1
+
+
+def test_every_build_gets_the_budget_hotel_and_days_start_there(auto_hotel):
+    from ai_service.hotels import add_hotel
+
+    trip = plan("2000.00")  # EUR 500 a day: comfort, so the 4-star wins
+    trip["planning"] = {
+        "method": "discovery",
+        "routes": "estimated",
+        "preferences": {"pace": 2, "stay": None},
+    }
+    trip["days"][0]["activities"][0]["travel_minutes_before"] = 0
+    hotels = [osm("Corner Three", stars=3), osm("Grand Four", stars=4, lat=38.7146)]
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=hotels))
+    ) as c:
+        add_hotel(trip, c)
+    stay = trip["planning"]["preferences"]["stay"]
+    assert stay["label"].startswith("Grand Four") and stay["source_url"].startswith(
+        "https://www.openstreetmap.org/"
+    )
+    first = trip["days"][0]["activities"][0]
+    assert first["travel_minutes_before"] >= 1
+
+
+def test_a_hotel_the_traveller_named_is_kept(auto_hotel):
+    from ai_service.hotels import add_hotel
+
+    trip = plan("600.00")
+    mine = {"label": "My Aunt's Flat", "latitude": 38.7, "longitude": -9.1, "source_url": ""}
+    trip["planning"] = {"preferences": {"stay": mine}}
+    with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))) as c:
+        add_hotel(trip, c)
+    assert trip["planning"]["preferences"]["stay"] == mine
+
+
+def test_no_hotel_found_leaves_the_plan_as_it_was(auto_hotel):
+    from ai_service.hotels import add_hotel
+
+    trip = plan("600.00")
+    trip["planning"] = {"preferences": {"stay": None}}
+    with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as c:
+        add_hotel(trip, c)
+    assert trip["planning"]["preferences"]["stay"] is None

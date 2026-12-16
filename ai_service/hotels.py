@@ -4,6 +4,7 @@ Prices are never invented: the budget only chooses a hotel class (by star rating
 traveller checks live prices on the booking sites the page links to.
 """
 
+import os
 import re
 import time
 from decimal import Decimal
@@ -13,7 +14,7 @@ import httpx
 from . import geography
 from .geography import USER_AGENT
 from .models import StrictModel
-from .planner import destination_center, distance_km, walk_minutes
+from .planner import destination_center, distance_km, stay_leg, walk_minutes
 from .providers import ProviderError
 
 # Rough euro value of one unit, only to place a daily budget in a hotel class.
@@ -238,3 +239,39 @@ def hotel_picks(body: HotelRequest, client=None):
         "picks": picks,
         "source": "OpenStreetMap",
     }
+
+
+def add_hotel(plan, client=None):
+    """Choose the hotel for the trip: the top budget pick near the middle of the plan.
+
+    Each day then starts from it: the first stop keeps its time and the walk (or ride) from
+    the hotel is estimated. A traveller who already named a hotel keeps theirs. A failed
+    search leaves the plan without a hotel; the Hotels tab can still search later.
+    """
+    if os.environ.get("HOTEL_AUTO_PICK", "1") == "0":
+        return plan  # the browser test servers never call the real map service
+    preferences = plan.get("planning", {}).get("preferences")
+    if not isinstance(preferences, dict) or preferences.get("stay"):
+        return plan
+    try:
+        found = hotel_picks(HotelRequest(plan=plan), client)
+    except (ProviderError, ValueError):
+        return plan
+    if not found["picks"]:
+        return plan
+    top = found["picks"][0]
+    stars = f" {'★' * top['stars']}" if top.get("stars") else ""
+    stay = {
+        "label": f"{top['name']}{stars}"[:150],
+        "latitude": top["latitude"],
+        "longitude": top["longitude"],
+        "source_url": top["source"][:300],
+    }
+    preferences["stay"] = stay
+    for day in plan.get("days", []):
+        first = next(iter(day.get("activities", [])), None)
+        place = first.get("place") if first else None
+        if not place or place.get("latitude") is None:
+            continue
+        first["travel_minutes_before"] = stay_leg(stay, place)
+    return plan

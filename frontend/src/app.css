@@ -2985,6 +2985,10 @@ progress::-moz-progress-bar {
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
+.hotel-pick-chosen {
+  color: var(--brand);
+  font-weight: 700;
+}
 .hotel-pick-actions {
   display: flex;
   flex-wrap: wrap;

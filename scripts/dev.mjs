@@ -27,6 +27,8 @@ const env = {
         AI_EDITS_ENABLED: '0',
         AI_GENERATION_ENABLED: '0',
         FLIGHTS_ENABLED: '0',
+        // Tests never call the real map service for an automatic hotel.
+        HOTEL_AUTO_PICK: '0',
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',

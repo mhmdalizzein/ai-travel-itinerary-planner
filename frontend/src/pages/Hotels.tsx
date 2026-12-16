@@ -39,9 +39,9 @@ export function Hotels() {
 
         {stay ? (
           <div className="stay-card">
-            <span className="continue-label">Your place to stay</span>
+            <span className="continue-label">Your hotel</span>
             <strong>{stayName(stay)}</strong>
-            <p>{stay.label}</p>
+            {stay.label !== stayName(stay) ? <p>{stay.label}</p> : null}
             {averageWalk ? (
               <p>
                 Your stops are about {averageWalk} min from here on average
@@ -51,7 +51,7 @@ export function Hotels() {
           </div>
         ) : null}
 
-        {count ? <BudgetPicks plan={plan} guests={guests} hasStay={Boolean(stay)} /> : null}
+        {count ? <BudgetPicks plan={plan} guests={guests} stayLabel={stay?.label} /> : null}
 
         {area ? (
           <div className="stay-area">
@@ -152,7 +152,15 @@ function bookingFor(plan: Plan, pick: Pick, guests: number) {
 }
 
 /** Real hotels near the plan's stops, in the class the trip's budget points to. */
-function BudgetPicks({ plan, guests, hasStay }: { plan: Plan; guests: number; hasStay: boolean }) {
+function BudgetPicks({
+  plan,
+  guests,
+  stayLabel,
+}: {
+  plan: Plan;
+  guests: number;
+  stayLabel?: string;
+}) {
   const navigate = useNavigate();
   const { picks, error } = useHotelPicks(plan);
 
@@ -200,7 +208,9 @@ function BudgetPicks({ plan, guests, hasStay }: { plan: Plan; guests: number; ha
                         Hotel website ↗
                       </a>
                     ) : null}
-                    {!hasStay ? (
+                    {stayLabel?.startsWith(pick.name) ? (
+                      <span className="hotel-pick-chosen">✓ Your hotel</span>
+                    ) : (
                       <button
                         type="button"
                         className="text-button"
@@ -210,9 +220,9 @@ function BudgetPicks({ plan, guests, hasStay }: { plan: Plan; guests: number; ha
                           })
                         }
                       >
-                        Start my days here
+                        {stayLabel ? 'Switch to this hotel' : 'Start my days here'}
                       </button>
-                    ) : null}
+                    )}
                   </div>
                 </li>
               ))}

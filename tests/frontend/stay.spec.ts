@@ -9,38 +9,28 @@ const TERMINI = {
   source_url: 'https://www.openstreetmap.org/node/5216453777',
 };
 
-test('a hotel becomes the start and end of every day and is saved with the trip', async ({
+test('the hotel chosen for the budget becomes the start and end of every day and is saved', async ({
   page,
 }) => {
-  const queries: string[] = [];
-  // Only the third-party address lookup is replaced; PHP and Python build and save the trip.
-  await page.route('**/api/stays/resolve', (route) => {
-    const body = route.request().postDataJSON();
-    queries.push(body.query);
-    if (body.query === 'Termini')
-      return route.fulfill({
-        status: 422,
-        json: {
-          error: {
-            message: 'Several places match. Pick the one you mean.',
-            fields: { choice_1: TERMINI.label, choice_2: 'Termini, via Giolitti, Castro Pretorio' },
-          },
-        },
-      });
-    return route.fulfill({ json: { stay: TERMINI } });
+  // The planner no longer asks where you stay: the server picks a hotel for the budget.
+  // Here the server's answer is given that hotel (the test servers never search the map).
+  await page.route('**/api/planning/preview', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.plan.planning.preferences.stay = TERMINI;
+    for (const day of body.plan.days) {
+      if (day.activities[0]?.place) day.activities[0].travel_minutes_before = 10;
+    }
+    return route.fulfill({ response, json: body });
   });
   await account(page);
   await page.goto('/plan');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
-  await page.getByLabel('Where are you staying?').fill('Termini');
+  await expect(page.getByLabel('Where are you staying?')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
-  const choices = page.getByRole('group', { name: 'Matching places to stay' });
-  await choices.getByRole('button', { name: TERMINI.label }).click();
-  await expect(page.getByLabel('What should we leave out?')).toBeVisible();
-  expect(queries).toEqual(['Termini', TERMINI.label]);
   await page.getByRole('button', { name: 'Next: Review', exact: false }).click();
-  await expect(page.locator('.answers-table')).toContainText(TERMINI.label);
+  await expect(page.locator('.answers-table')).not.toContainText('Staying at');
 
   await page.getByRole('button', { name: 'Build itinerary', exact: true }).click();
   await expect(page.locator('.preview-table')).toBeVisible();

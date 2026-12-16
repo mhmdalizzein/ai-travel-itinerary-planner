@@ -14,7 +14,7 @@ from .flights import FlightSearch
 from .flights import ready as flights_ready
 from .flights import search as search_flights
 from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resolve_stay
-from .hotels import HotelRequest, hotel_picks
+from .hotels import HotelRequest, add_hotel, hotel_picks
 from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
 from .packing import PackingRequest, packing_list
@@ -254,7 +254,7 @@ def create_app(service_token: str):
     @app.post("/v1/preview", dependencies=[Depends(authorize)])
     def preview(body: PlanningRequest):
         try:
-            return {"plan": build_catalog_preview(body)}
+            return {"plan": add_hotel(build_catalog_preview(body))}
         except PlanningError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
 
