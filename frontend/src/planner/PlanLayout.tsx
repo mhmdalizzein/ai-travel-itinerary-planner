@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
-import { isSample, unplannedDays, allActivities, estimate, money } from './model';
+import { isSample, unplannedDays, allActivities, estimate, money, cents } from './model';
 import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
 import { useAuth } from '../auth';
@@ -13,6 +13,9 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
   const [error, setError] = useState('');
   if (!plan) return <EmptyPlan />;
   const total = estimate(allActivities(plan));
+  const budget = cents(plan.details.budget_amount);
+  // Going over the budget is allowed, but it is said plainly.
+  const over = budget > 0 ? total.known - budget : 0;
   const destination = plan.details.destination;
   const country =
     destinationMedia[destination.destination_id]?.country ??
@@ -69,6 +72,14 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
                 {total.unknown && !total.known ? '' : total.unknown ? 'known costs' : 'estimated'}
               </Link>
             </p>
+            {over > 0 ? (
+              <p className="over-budget" role="note">
+                About {money(over, plan.details.currency_code)} over your{' '}
+                {money(budget, plan.details.currency_code)} budget, from estimates for sights, meals
+                and local travel (hotel and flights not included). Ask for a change such as “Make
+                day 1 cheaper with free places”.
+              </p>
+            ) : null}
           </div>
           <div className="save-control">
             {user ? (

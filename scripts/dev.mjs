@@ -30,6 +30,7 @@ const env = {
         // Tests never call the real map service for an automatic hotel.
         HOTEL_AUTO_PICK: '0',
         DAY_FRAME: '0',
+        PRICE_ESTIMATES: '0',
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',

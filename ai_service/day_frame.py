@@ -16,6 +16,7 @@ from uuid import uuid4
 from .local_places import CATEGORIES, meal_options, search_category
 from .locks import guard, locks_of
 from .planner import LONG_WALK, distance_km, stay_leg
+from .pricing import price_plan
 from .providers import ProviderError
 
 FRAME = "frame-"
@@ -105,7 +106,7 @@ def _number(day):
 def frame_days(plan, client, interests="", exclusion="", rng=None):
     """Add breakfast, dinner and the return to the hotel to every planned day."""
     if os.environ.get("DAY_FRAME") == "0":
-        return plan
+        return price_plan(plan)
     rng = rng or random.Random()
     # A locked breakfast or dinner is kept as it is instead of being chosen again.
     lock_modes = locks_of(plan)
@@ -293,7 +294,7 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
             )
         day["activities"] = before + acts + evening + after
         _number(day)
-    return plan
+    return price_plan(plan)
 
 
 def reframe(plan, client=None):

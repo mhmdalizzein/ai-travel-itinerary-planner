@@ -215,6 +215,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
               <tbody>
                 {day.activities.map((activity, n) => {
                   const cost = estimate([activity]);
+                  // Typical prices we estimated (not quotes): say so, and why, on hover.
+                  const basis = activity.costs.find(
+                    (c) => c.estimated_amount !== null && /^Estimate/.test(c.estimate_source),
+                  )?.estimate_source;
                   const url = googlePlaceUrl(activity.place, plan.details.destination.city_name);
                   const fit =
                     plan.planning?.method === 'ai'
@@ -389,6 +393,11 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                         {cost.unknown && !cost.known
                           ? 'To confirm'
                           : `${money(cost.known, currency)}${cost.unknown ? ' +' : ''}`}
+                        {basis ? (
+                          <small className="price-basis" title={basis}>
+                            estimate
+                          </small>
+                        ) : null}
                       </td>
                     </tr>
                   );

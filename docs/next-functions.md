@@ -340,7 +340,7 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 ## Next session: where to resume (17 December, late)
 
 Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98dc6d). Owner's queue, in order:
-1. Prices on every activity, and going over budget with a notice (see the chat-edits to-do).
+1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Still open: the cheaper alternative offered automatically when over budget, published entry fees from Wikidata, and an AI estimate for kinds the table cannot judge.
 2. A proper sign-in and create-account page.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
@@ -390,3 +390,17 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 ## To do later (owner, 17 December): scrolling when switching pages and tabs
 
 - Moving between pages and between the top tabs (Itinerary, Costs, Flights, Hotels, Packing, and the nav links) does not always land at the top of the page. Fix every such case so each switch opens at the very top, unless a link targets a section on purpose (such as /#questions or "Ask for a change"). Check desktop and mobile, and add a browser test.
+
+## Checkpoint: estimated prices on every stop (17 December)
+
+- `ai_service/pricing.py` fills each missing amount with a labelled estimate. It runs at the end of `frame_days`, so new plans and every change get one.
+  - The estimate uses the country price level (the taxi table) and the kind of place: a museum or paid site, breakfast, lunch, dinner, a café or a snack. It is converted to the trip currency.
+  - Churches, squares, parks, viewpoints and streets show 0.00, with a note that tours and extras cost more.
+  - Taxis show the middle of their range.
+  - A real price is never replaced. Kinds it cannot judge, and currencies it cannot convert, stay "To confirm".
+  - Every estimate starts with "Estimate:" and says "not a quote". The text is at most 100 characters, the database limit: longer text was rejected with "Some trip details are invalid".
+- The day schedule shows "estimate" under each estimated price, with the basis on hover.
+- The trip header shows "About EUR x over your EUR y budget" when the estimated sights, meals and local travel cost more than the budget, and suggests a change such as "Make day 1 cheaper with free places". This notice has not been seen live yet: the test trip came in under budget.
+- `PRICE_ESTIMATES=0` turns estimates off. Python tests and the browser-test servers use it; `tests/test_pricing.py` covers the estimates.
+- Also fixed: when choosing places, the AI read each place's category tags ("avoidTags": Museums) as the traveller's exclusions. It then refused "ancient history and museums" as a contradiction. The tags are now sent as `kind_tags`, with an instruction that they describe the place only.
+- Rome check (EUR 150 budget): breakfast EUR 10, Roman Forum EUR 16, lunch EUR 20, Trajan's Forum EUR 16, dinner EUR 32; EUR 94 for the day.

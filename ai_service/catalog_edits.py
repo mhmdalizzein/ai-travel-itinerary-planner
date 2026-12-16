@@ -180,7 +180,7 @@ def apply_catalog_edit(body, intent):
                 {
                     "category": "food",
                     "estimated_amount": None,
-                    "estimate_source": f"Meal at {place['name']}; price to confirm"[:200],
+                    "estimate_source": f"Meal at {place['name']}; price to confirm"[:100],
                 }
                 if place.get("searched") and place["tag"] == "Food"
                 else {

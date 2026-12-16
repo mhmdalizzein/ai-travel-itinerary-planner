@@ -726,7 +726,23 @@ input[type='checkbox'] {
   color: #fff;
   font-weight: 700;
 }
-#questions .faq {
+#questions .price-basis {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  cursor: help;
+}
+.over-budget {
+  max-width: 44rem;
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--sand-line);
+  border-radius: var(--radius-sm);
+  background: var(--sand);
+  color: var(--ink);
+}
+.faq {
   width: 100%;
   max-width: 48rem;
   justify-self: center;

@@ -204,7 +204,7 @@ def meal_swap(body, progress=lambda s: None, client=None):
     )[:1000]
     for cost in act.get("costs", []):
         if cost.get("category") == "food":
-            cost["estimate_source"] = f"Lunch at {pick['name']}; price to confirm"[:200]
+            cost["estimate_source"] = f"Lunch at {pick['name']}; price to confirm"[:100]
     before = body.plan["days"][day_number - 1]["activities"]
     return {
         "kind": "proposal",
