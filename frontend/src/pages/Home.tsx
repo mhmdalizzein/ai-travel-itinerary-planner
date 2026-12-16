@@ -1,68 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
-import { Arrow } from '../components/Arrow';
-import { romeDetails } from '../demo/rome';
-import rawDays from '../demo/rome.json';
-import { cents, estimate, money, type Plan, type PlanDay } from '../planner/model';
-import { dateLabel } from '../trips';
-
-const days = rawDays as PlanDay[];
-const details = romeDetails();
-const tripEstimate = estimate(days.flatMap((day) => day.activities)).known;
-const budget = cents(details.budget_amount);
-
-function ExampleCard() {
-  const [index, setIndex] = useState(0);
-  const day = days[index];
-  return (
-    <section className="example-card" aria-label="Rome sample itinerary">
-      <div className="example-days" role="group" aria-label="Days of the sample itinerary">
-        {days.map((item, number) => (
-          <button
-            key={item.day_date}
-            type="button"
-            aria-pressed={index === number}
-            aria-controls="example-schedule"
-            onClick={() => setIndex(number)}
-          >
-            Day {number + 1}
-            <span>{dateLabel(item.day_date)}</span>
-          </button>
-        ))}
-      </div>
-      <div id="example-schedule" className="example-schedule" aria-live="polite" aria-atomic="true">
-        <div className="example-day-heading">
-          <h3>{day.day_title}</h3>
-          <span>{money(estimate(day.activities).known)}</span>
-        </div>
-        <ol>
-          {day.activities.map((activity) => (
-            <li key={activity.activity_id}>
-              <time>{activity.start_time}</time>
-              <span>{activity.title}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="example-budget">
-        <div>
-          <span>Trip estimate</span>
-          <strong data-testid="home-trip-estimate">{money(tripEstimate)}</strong>
-        </div>
-        <progress
-          value={tripEstimate}
-          max={budget}
-          aria-label="Sample trip estimate against its budget"
-        />
-        <p>of a {money(budget)} budget</p>
-      </div>
-    </section>
-  );
-}
-
-const ideas = ['Lisbon', 'Kyoto', 'Marrakech', 'New York', 'Istanbul'];
+import { homeTrips, TodayCard, YourTrips } from '../home/YourTrips';
 
 const questions: [string, string][] = [
   [
@@ -95,274 +34,144 @@ const questions: [string, string][] = [
   ],
 ];
 
-function daysUntil(date: string) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((new Date(`${date}T00:00:00`).getTime() - today.getTime()) / 86400000);
+/** What the planner really does, in plain words. Every item is a working feature. */
+const features: { icon: string; title: string; text: string }[] = [
+  {
+    icon: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    title: 'Real places, day by day',
+    text: 'Named sights, restaurants and cafés from OpenStreetMap and Wikipedia, grouped by area so you are not crossing the city all day.',
+  },
+  {
+    icon: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2V6Zm5-2v14m6-12v14',
+    title: 'A map with walking routes',
+    text: 'Every day on a map, with the walk between stops, distances and a directions link. Walking times are estimates.',
+  },
+  {
+    icon: 'M4 5h16v11H8l-4 4V5Zm4 5h8M8 13h5',
+    title: 'Change it by writing',
+    text: '“Make day 2 easier”, “it’s raining on day 3”, “skip the museum”. You see the change before it is applied, and you can undo it.',
+  },
+  {
+    icon: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5V11Zm7 4v2',
+    title: 'Lock what matters',
+    text: 'Lock a stop, or its time too, and every later change keeps it.',
+  },
+  {
+    icon: 'M3 12h4l3-8 4 16 3-8h4',
+    title: 'Whole days, not just sights',
+    text: 'Breakfast near your hotel, lunch and dinner nearby, time to rest, and your arrival and departure fitted around flight or train times.',
+  },
+  {
+    icon: 'M6 7h12l-1 13H7L6 7Zm3 0V5a3 3 0 0 1 6 0v2',
+    title: 'Ready to go',
+    text: 'Weather for your dates, a packing list, ways to get there, flight and hotel search links, a calendar file and a share link.',
+  },
+];
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
-function countdown(date: string) {
-  const days = daysUntil(date);
-  if (days <= 0) return 'Happening now';
-  if (days === 1) return 'Tomorrow';
-  return `In ${days} days`;
-}
-
-/** The saved trip that is happening now or starts soonest. */
-function upcomingTrip(trips: Plan[]) {
-  return trips
-    .filter((trip) => daysUntil(trip.details.end_date) >= 0)
-    .sort((a, b) => a.details.start_date.localeCompare(b.details.start_date))[0];
-}
+const steps: [string, string][] = [
+  ['Tell us the trip', 'Where you start, where you are going and your dates.'],
+  ['Answer a few questions', 'Budget, what you love, the pace you like and anything to skip.'],
+  [
+    'Get your plan, then shape it',
+    'Check every day on the map and ask for changes in your own words.',
+  ],
+];
 
 export function Home() {
-  const { user } = useAuth();
   const { plan, saved } = usePlanner();
   const navigate = useNavigate();
   const { hash } = useLocation();
-  const [place, setPlace] = useState('');
-  const [from, setFrom] = useState('');
   useEffect(() => {
     if (hash === '#trip-search') navigate('/plan', { replace: true });
     if (hash === '#questions')
       requestAnimationFrame(() => document.getElementById('questions')?.scrollIntoView());
   }, [hash, navigate]);
-  function startPlanning(event: FormEvent) {
-    event.preventDefault();
-    const typed = place.trim();
-    const origin = from.trim();
-    const params = new URLSearchParams();
-    if (typed) params.set('place', typed);
-    if (typed && origin) params.set('from', origin);
-    navigate(params.size ? `/plan?${params}` : '/plan');
-  }
-  const next = upcomingTrip(saved);
+  const rows = homeTrips(plan, saved);
+  const now = rows.find((r) => r.status === 'ongoing');
 
   return (
-    <>
-      <section className="hero" aria-labelledby="hero-title">
-        <img
-          className="hero-photograph"
-          srcSet={`${import.meta.env.BASE_URL}images/destinations/rome.webp 960w, ${import.meta.env.BASE_URL}images/destinations/rome-hero.webp 1600w`}
-          sizes="(max-width: 1264px) 100vw, 1200px"
-          src={`${import.meta.env.BASE_URL}images/destinations/rome-hero.webp`}
-          alt="The Colosseum in Rome, Italy"
-          width="1600"
-          height="1088"
-          fetchPriority="high"
-        />
-        <div className="hero-shade" />
-        <div className="hero-content">
-          <h1 id="hero-title">Your trip, planned day by day.</h1>
-          <p>
-            Tell us where you’re going and what you love. Get a realistic schedule with real places,
-            a map and walking routes.
-          </p>
-          <form className="hero-search" role="search" onSubmit={startPlanning}>
-            <label htmlFor="home-from" className="visually-hidden">
-              Where are you travelling from?
-            </label>
-            <input
-              id="home-from"
-              className="hero-from"
-              value={from}
-              maxLength={150}
-              autoComplete="address-level2"
-              placeholder="From"
-              onChange={(e) => setFrom(e.target.value)}
-            />
-            <label htmlFor="home-place" className="visually-hidden">
-              Where are you going?
-            </label>
-            <input
-              id="home-place"
-              value={place}
-              maxLength={150}
-              autoComplete="off"
-              placeholder="Where are you going?"
-              onChange={(e) => setPlace(e.target.value)}
-            />
-            <button className="button hero-plan-link" type="submit">
-              Plan this trip <Arrow />
-            </button>
-          </form>
-          <div className="hero-ideas" aria-label="Ideas">
-            <span>Try</span>
-            {ideas.map((idea) => (
-              <Link key={idea} className="chip" to={`/plan?place=${encodeURIComponent(idea)}`}>
-                {idea}
-              </Link>
-            ))}
-          </div>
-        </div>
+    <div className="home-app">
+      <section className="home-hero" aria-labelledby="home-title">
+        <h1 id="home-title">Your whole trip, planned in one place</h1>
+        <p>
+          Real places, a realistic day-by-day schedule and a map with walking routes. Change
+          anything by simply writing what you want.
+        </p>
+        <Link className="button home-start" to="/plan">
+          Start planning
+        </Link>
+        <figure className="home-preview">
+          <img
+            src={`${import.meta.env.BASE_URL}images/home/itinerary-preview.jpg`}
+            alt="A planned day in Rome: four stops with times, walking routes and costs, shown next to a map"
+            width="1770"
+            height="1080"
+            fetchPriority="high"
+          />
+        </figure>
       </section>
 
-      {plan || next || user ? (
-        <section className="home-continue" aria-label="Your trips">
-          {plan ? (
-            <div className="continue-item">
-              <span className="continue-label">Open now</span>
-              <strong>{plan.title}</strong>
-              <p>
-                {plan.details.destination.city_name} · {dateLabel(plan.details.start_date)}
-              </p>
-              <Link className="button secondary small" to="/itinerary">
-                Continue <Arrow />
-              </Link>
-            </div>
-          ) : null}
-          {next && next.id !== plan?.id ? (
-            <div className="continue-item">
-              <span className="continue-label">{countdown(next.details.start_date)}</span>
-              <strong>{next.title}</strong>
-              <p>
-                {next.details.destination.city_name} · {dateLabel(next.details.start_date)}
-              </p>
-              <Link className="button secondary small" to="/my-trips">
-                Your trips ({saved.length}) <Arrow />
-              </Link>
-            </div>
-          ) : null}
-          {!plan && !next && user ? (
-            <div className="continue-item">
-              <span className="continue-label">Welcome back</span>
-              <strong>
-                {saved.length
-                  ? `${saved.length} saved ${saved.length === 1 ? 'trip' : 'trips'}`
-                  : 'No trips yet'}
-              </strong>
-              <p>
-                {saved.length
-                  ? 'Pick up where you left off.'
-                  : 'Your first plan takes a few minutes.'}
-              </p>
-              <Link className="button secondary small" to={saved.length ? '/my-trips' : '/plan'}>
-                {saved.length ? 'Open My trips' : 'Start planning'} <Arrow />
-              </Link>
-            </div>
-          ) : null}
-        </section>
+      {now || rows.length ? (
+        <div className="home-body">
+          {now ? <TodayCard trip={now.trip} open={now.open} /> : null}
+          <YourTrips rows={rows} />
+        </div>
       ) : null}
 
-      <section className="home-section" aria-labelledby="features-title">
-        <div className="section-head">
-          <div>
-            <h2 id="features-title">More than a list of places</h2>
-            <p>Every plan comes with what you need once you’re there.</p>
-          </div>
+      <section className="home-block home-features" aria-labelledby="features-title">
+        <div className="home-center-head">
+          <h2 id="features-title">Everything your trip needs</h2>
+          <p>Built around what you like, where you are going and how you like to travel.</p>
         </div>
-        <ul className="feature-grid">
-          <li className="feature">
-            <div className="feature-visual" aria-hidden="true">
-              <svg viewBox="0 0 220 110">
-                <path
-                  d="M28 82 C 60 30, 95 95, 120 55 S 175 20, 196 38"
-                  fill="none"
-                  stroke="var(--brand)"
-                  strokeWidth="3"
-                  strokeDasharray="6 6"
-                  strokeLinecap="round"
-                />
-                {[
-                  [28, 82, '1'],
-                  [120, 55, '2'],
-                  [196, 38, '3'],
-                ].map(([x, y, n]) => (
-                  <g key={n}>
-                    <circle cx={x} cy={y} r="13" fill="var(--brand)" />
-                    <text
-                      x={x}
-                      y={Number(y) + 5}
-                      textAnchor="middle"
-                      fontSize="14"
-                      fontWeight="700"
-                      fill="#fff"
-                    >
-                      {n}
-                    </text>
-                  </g>
-                ))}
-              </svg>
-            </div>
-            <h3>Every stop on a map</h3>
-            <p>See the day’s route, then open walking directions in Google Maps.</p>
-          </li>
-          <li className="feature">
-            <div className="feature-visual" aria-hidden="true">
-              <span className="mini-bubble user">Start day 2 at 10:30</span>
-              <span className="mini-bubble reply">
-                Here’s the updated day.
-                <b>Apply change</b>
+        <ul className="feature-list">
+          {features.map((f) => (
+            <li key={f.title}>
+              <span className="feature-icon">
+                <Icon path={f.icon} />
               </span>
-            </div>
-            <h3>Change it by asking</h3>
-            <p>Write what you want different. You see a preview before anything changes.</p>
-          </li>
-          <li className="feature">
-            <div className="feature-visual mini-weather" aria-hidden="true">
-              <span>
-                <b>Day 1</b> Sunny · 24° / 15°
-              </span>
-              <span>
-                <b>Day 2</b> Showers · 19° / 13°
-              </span>
-            </div>
-            <h3>Weather for every day</h3>
-            <p>
-              A forecast when your trip is close, and last year’s weather when it’s further away.
-            </p>
-          </li>
-          <li className="feature">
-            <div className="feature-visual mini-actions" aria-hidden="true">
-              <span>Add to calendar</span>
-              <span>Print or PDF</span>
-              <span>Copy share link</span>
-            </div>
-            <h3>Take it with you</h3>
-            <p>
-              Add every stop to your calendar, print it, or send a view-only link to whoever’s
-              coming.
-            </p>
-          </li>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </li>
+          ))}
         </ul>
       </section>
 
-      <section className="home-section home-example" aria-labelledby="example-title">
-        <div className="example-introduction">
-          <span className="section-kicker">See it first</span>
-          <h2 id="example-title">Three days in Rome</h2>
-          <p>
-            A finished itinerary you can open, explore on the map and change by asking. No account
-            needed.
-          </p>
-          <dl className="example-trip-facts">
-            <div>
-              <dt>Days</dt>
-              <dd>{days.length}</dd>
-            </div>
-            <div>
-              <dt>Stops</dt>
-              <dd>{days.flatMap((day) => day.activities).length}</dd>
-            </div>
-            <div>
-              <dt>Estimate</dt>
-              <dd>{money(tripEstimate)}</dd>
-            </div>
-          </dl>
-          <Link className="button" to="/example">
-            Explore the Rome example <Arrow />
-          </Link>
+      <section className="home-block home-steps-block" aria-labelledby="steps-title">
+        <div className="home-center-head">
+          <h2 id="steps-title">How it works</h2>
         </div>
-        <ExampleCard />
+        <ol className="step-list">
+          {steps.map(([title, text]) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section
-        className="home-section"
+        className="home-block"
         id="questions"
         tabIndex={-1}
         aria-labelledby="questions-title"
       >
-        <div className="section-head">
+        <div className="home-center-head">
           <h2 id="questions-title">Questions</h2>
         </div>
         <div className="faq">
@@ -374,6 +183,13 @@ export function Home() {
           ))}
         </div>
       </section>
-    </>
+
+      <section className="home-cta" aria-labelledby="cta-title">
+        <h2 id="cta-title">Ready for your next trip?</h2>
+        <Link className="button home-start" to="/plan">
+          Start planning
+        </Link>
+      </section>
+    </div>
   );
 }

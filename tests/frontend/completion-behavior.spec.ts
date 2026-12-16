@@ -10,8 +10,7 @@ import type { Plan } from '../../frontend/src/planner/model';
 const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navigation' });
 async function example(page: Page) {
   await account(page);
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await page.goto('/example');
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
 }
 async function route(page: Page, path: string) {

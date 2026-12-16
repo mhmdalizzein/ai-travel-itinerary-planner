@@ -312,13 +312,13 @@ test('a worldwide trip sends the written arrival airport to flight search', asyn
   expect((submitted?.details as typeof world.details).destination.city_name).toBe('Granada');
 });
 
-test('where you travel from is required before the next step, and Home hands it over', async ({
+test('where you travel from is required before the next step, starting from Home', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByPlaceholder('From').fill('Tripoli, Lebanon');
-  await page.getByPlaceholder('Where are you going?').fill('Beirut');
-  await page.getByRole('button', { name: 'Plan this trip' }).click();
+  await page.getByRole('link', { name: 'Start planning' }).first().click();
+  await page.getByLabel('Destination city').fill('Beirut');
+  await page.getByLabel('Travelling from').fill('Tripoli, Lebanon');
   await expect(page.getByLabel('Travelling from')).toHaveValue('Tripoli, Lebanon');
   await page.getByLabel('Travelling from').fill('');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');

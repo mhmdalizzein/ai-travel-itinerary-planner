@@ -10,11 +10,10 @@ test('Home leads to one planning form and destination links keep earlier inputs'
 }) => {
   await page.goto('/');
   await expect(page.getByLabel('Destination city')).toHaveCount(0);
-  // What the traveller types on Home arrives in the planner, ready for dates.
-  await page.getByLabel('Where are you going?').fill('Paris, France');
-  await page.getByRole('button', { name: 'Plan this trip', exact: false }).click();
+  // Home has one way in: Start planning opens the planner.
+  await page.getByRole('link', { name: 'Start planning' }).first().click();
   await expect(page).toHaveURL(/\/plan$/);
-  await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
+  await page.getByLabel('Destination city').fill('Paris, France');
   await expect(page.getByText('Back to destinations')).toHaveCount(0);
   await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
@@ -23,7 +22,9 @@ test('Home leads to one planning form and destination links keep earlier inputs'
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your trip, planned day by day.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Your whole trip, planned in one place' }),
+  ).toBeVisible();
   // Follow a destination link inside the app without reloading the page.
   await page.evaluate(() => {
     history.pushState({}, '', '/plan?destination=6');
@@ -87,7 +88,7 @@ test('Google Maps routes retain every pinned leg and split long days for mobile 
   expect(search.searchParams.get('query')).toBe('Cafe & bakery / ? #, Rome');
 });
 
-test('Home answers common questions, idea chips start a plan, and old Help links land there', async ({
+test('Home answers common questions, Start planning opens the planner, and old Help links land there', async ({
   page,
 }) => {
   await page.goto('/help');
@@ -101,9 +102,9 @@ test('Home answers common questions, idea chips start a plan, and old Help links
   await expect(questions.filter({ hasText: 'Can I book flights and hotels here?' })).toContainText(
     'Hotels tabs',
   );
-  await page.getByRole('link', { name: 'Kyoto', exact: true }).click();
-  await expect(page.getByLabel('Destination city')).toHaveValue('Kyoto');
-  await expect(page.getByLabel('Start date', { exact: true })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Everything your trip needs' })).toBeVisible();
+  await page.getByRole('region', { name: 'Ready for your next trip?' }).getByRole('link').click();
+  await expect(page.getByLabel('Destination city')).toBeVisible();
 });
 
 for (const width of [375, 1440])

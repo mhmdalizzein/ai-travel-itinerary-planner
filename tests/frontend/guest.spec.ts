@@ -11,7 +11,7 @@ async function example(page: Page) {
 }
 test('visitors can plan while trip history requires account sign-in', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Plan this trip', exact: false }).click();
+  await page.getByRole('link', { name: 'Start planning' }).first().click();
   await expect(page.getByLabel('Destination city')).toBeVisible();
   await expect(nav(page).getByRole('link', { name: 'My trips', exact: true })).toHaveCount(0);
   await page.goto('/my-trips');
@@ -32,28 +32,31 @@ test('account entry redirects a signed-in user without discarding the open draft
     page.getByRole('heading', { name: 'A draft worth keeping', exact: true }),
   ).toBeVisible();
 });
-test('homepage sample days work by keyboard and agree with the account itinerary', async ({
+test('Home shows the open trip, explains the features and starts every plan in one place', async ({
   page,
 }) => {
+  await example(page);
   await page.goto('/');
-  await expect(page.getByTestId('home-trip-estimate')).toHaveText(/165\.00/);
-  await page.getByRole('button', { name: 'Day 2', exact: false }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Day 2', exact: false })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByRole('heading', { name: 'Art and neighborhoods' })).toBeVisible();
-  await expect(page.locator('.example-day-heading')).toContainText(/60\.00/);
-  await page.getByRole('button', { name: 'Day 3', exact: false }).click();
-  await expect(page.getByRole('heading', { name: 'A slower final day' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Your whole trip, planned in one place' }),
+  ).toBeVisible();
+  // Home has no second trip form: one button leads to the planner.
+  await expect(page.getByLabel('Destination city')).toHaveCount(0);
+  await expect(page.locator('main input')).toHaveCount(0);
+  await expect(page.locator('.feature-list li')).toHaveCount(6);
+  const trips = page.getByRole('region', { name: 'Your trips' });
+  await expect(trips.getByRole('heading', { name: 'Rome' })).toBeVisible();
+  await expect(trips).toContainText('Not saved yet');
+  await trips.getByRole('button', { name: 'Continue planning' }).click();
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start planning' }).first().click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByLabel('Destination city')).toBeVisible();
+  await page.goto('/');
   await page.getByRole('link', { name: 'Skip to content' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
-  await account(page);
-  await page.reload();
-  await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
 });
 test('sign-out protects unsaved work and saved account trips reopen after sign-in', async ({
   page,
@@ -71,7 +74,9 @@ test('sign-out protects unsaved work and saved account trips reopen after sign-i
   await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your trip, planned day by day.' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Your whole trip, planned in one place' }),
+  ).toBeVisible();
   expect((await page.request.get('/api/trips')).status()).toBe(401);
   await nav(page).getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email address').fill(user.email);
@@ -148,8 +153,7 @@ test('visitor example edits survive sign-in and can then be saved privately', as
     headers: { 'X-CSRF-Token': registered.csrf_token },
     data: {},
   });
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+  await page.goto('/example');
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
   await expect(page.getByRole('link', { name: 'My trips', exact: true })).toHaveCount(0);
   await chatChange(page, 'Rename trip to ' + 'My visitor itinerary');

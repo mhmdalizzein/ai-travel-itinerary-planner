@@ -72,8 +72,7 @@ test('an early homepage click waits for the returning account session', async ({
     await route.continue();
   });
   try {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Explore the Rome example', exact: true }).click();
+    await page.goto('/example', { waitUntil: 'domcontentloaded' });
     release();
     await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
     await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toHaveCount(0);

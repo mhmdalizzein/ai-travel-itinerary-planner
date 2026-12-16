@@ -305,7 +305,21 @@ Still not done from the brief: live flight/hotel prices and ratings (they need p
 - `ai_service/locks.py` checks every chat edit, AI edit job, hotel change and booked-times change against the plan before it. Removing, replacing or moving a locked item to another day, or changing the time of a "time" lock, is refused with the reason.
 - "I'm tired" never picks a locked stop. The AI editor is told the locked IDs. A locked breakfast or dinner is kept when meals are rebuilt.
 
-## To do (owner, 17 December): redesign Home as a working travel app
+## Done (owner, 17 December, later message): Home as a simple start page
+
+- The owner says the budget guide is inaccurate: remove it. Home was also too close to Plan a trip, because it had a second copy of the trip form.
+- Make Home like the well-known itinerary apps (the owner named Wanderlog as the reference for the kind of page, not to copy): a centered headline and short line, and one "Start planning" button that opens /plan, where every plan starts. No trip form on Home.
+- Below that, explain what the planner does (the real features, honestly worded), then the trips and questions that are already there.
+
+## Checkpoint, 17 December: Home as a simple start page (done)
+
+- Home is now:
+  - a centered headline and short line, one "Start planning" button to /plan, and a real screenshot of a planned Rome day with its map (`public/images/home/itinerary-preview.jpg`, OpenStreetMap credit visible in the image);
+  - a Today card and Your trips, only when the traveller has trips;
+  - "Everything your trip needs" (six real features), "How it works" (three steps), Questions (still the target of /help), and a closing "Start planning".
+- The owner rejected all of these on 17 December: a trip form on Home, Explore/destination suggestions, saved destinations and the budget guide ("not accurate"). Do not bring them back.
+
+## Superseded (owner, 17 December): first Home redesign brief. Only the Today card and Your trips were kept; Live Trip Mode is still to do
 
 Pending, not started. Keep the exact colour palette (forest green, white), typography, logo and brand. It should feel like Airbnb, Google Travel or Booking.com as a returning user: functional, not marketing.
 
@@ -322,3 +336,29 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
   - currently travelling: Live Trip Mode (today, next activity, leave-by time, directions, weather).
 - **Smart features in context, not promoted:** replan, I'm tired, rain, lock, cheaper, near me, leave now, packing.
 - **Quality:** no dead buttons and no mock data; loading, empty and error states; optimised images; responsive. Visually checked, and builds and tests pass.
+
+## To do (owner, 17 December): chat edits that search, and prices on every activity
+
+- **Problem seen live:** the owner asked "replace any activity by eating pizza in a restaurant". The planner answered that it had no restaurant candidates and asked for a name. That is a failure.
+- **Search inside chat edits:** when a request names food or a kind of place that is not in the plan's candidates (pizza, sushi, a rooftop bar, a beach), search for real places first. Use the same OpenStreetMap search as discovery and lunches, near that day's stops. Then propose the replacement: choose the stop that is easiest to swap if the owner says "any", re-time the day, and check walking legs. Never ask the traveller to name a place we can search ourselves. Ask only if the search finds nothing, and then say what was searched.
+- **A price next to every activity:** show an estimated cost on each stop, meal and transfer. Use free sources: a published entry fee from the source, the venue's price level, or the country price level from the taxi table. When we have nothing better, use an AI estimate. Always mark it as an estimate with where it came from; never show a made-up exact price as fact. Day totals and the trip total add these up.
+- **Going over budget:** if a request (or the interests) needs more money than the budget, the planner may go above it. It must say so clearly ("about EUR x over your budget") and offer a cheaper alternative.
+
+## To do (owner, 17 December): flights and hotels chosen for the trip
+
+- Departure location defaults to Beirut, Lebanon (BEY). The traveller can change it by hand or use their current location.
+- The itinerary stays built mainly around interests, preferences, travel style, length and budget.
+- Split the total budget sensibly across flights, accommodation, food, local transport and activities.
+- Search real flight and hotel APIs and pick the options that fit the estimated budget:
+  - flights out and back: airline, flight number, departure and arrival times, duration, stops, total price, booking link;
+  - hotel: name, photos, rating, location, amenities, nightly price, total for the stay, booking link. It should be near the planned activities.
+- Fit the arrival and departure days to the flight times without dropping the traveller's main interests. (Booked times already work by hand; this would do it automatically.)
+- Include the chosen flights and hotel in the trip's estimated total.
+- Let the traveller change flights and hotels afterwards, by picking one or by writing a request. Then update the affected times, transfers and costs and keep the rest of the plan.
+- These are recommendations, never bookings. Show the real research progress while building.
+- **Never fabricate prices, availability or flight details.** Real fares and hotel prices need keyed providers (for example Amadeus Self-Service, Duffel, or Booking/Expedia affiliate APIs). Build the integrations behind private configuration and list exactly which keys the owner needs. Free tiers only, in line with the free-AI rule, and no paid sign-ups made for the owner.
+
+## To do (owner, 17 December): a proper sign-in and sign-up page
+
+- The owner dislikes the current sign-in page: a "Welcome back" heading and an unrelated Paris photo beside the form.
+- Design one clean account page for sign-in and create-account, in the style of well-known travel apps: centered and focused, clear switching between "Sign in" and "Create account", and a short line on what an account gives (saved trips, share links, other devices). No decorative random photo. Keep the existing working behaviour: CSRF, rate limits, show-password, forgot password, the unsaved-trip handover and Google sign-in if configured. Check it on desktop and mobile, and keep the tests passing.
