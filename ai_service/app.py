@@ -18,6 +18,7 @@ from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
+from .stay_edit import StayChange, change_stay
 from .weather import WeatherQuery, trip_weather
 
 
@@ -103,6 +104,21 @@ def create_app(service_token: str):
                 body.start_date,
                 body.end_date,
             )
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/stay/change", dependencies=[Depends(authorize)])
+    def stay_change(body: StayChange):
+        try:
+            return change_stay(body)
+        except AmbiguousPlace as error:
+            return {
+                "kind": "clarification",
+                "mode": "guided",
+                "message": "Which one do you mean? " + "; ".join(error.choices),
+            }
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:

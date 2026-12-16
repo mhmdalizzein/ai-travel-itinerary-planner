@@ -18,11 +18,16 @@ type Reply =
   | (Proposal & { day_number?: number })
   | { kind: 'clarification'; message: string; mode: 'ai' | 'guided' };
 
+/** Same wording the server recognises for a new place to stay; those always use the checked path. */
+const stayMessage =
+  /^(?:(?:i['’]?m|i am|we['’]?re|we are) (?:now )?staying (?:at|in)|(?:my|our) (?:hotel|stay|place to stay) is|(?:change|switch|move) (?:my |our |the )?(?:hotel|stay|place to stay|accommodation) to|(?:i|we) moved to|new hotel:?|hotel:)\s+.{3,150}$/i;
+
 function suggestions(day: number, stops: number) {
   return [
     ...(stops ? [`On day ${day}, remove stop ${stops}`] : []),
     `Start day ${day} at 10:30`,
     'Less walking',
+    'I’m staying at ',
   ];
 }
 
@@ -118,7 +123,7 @@ export function TripChat({
       if (!activeRequest.current || activeRequest.current.fingerprint !== fingerprint)
         activeRequest.current = { fingerprint, id: crypto.randomUUID() };
       const reply =
-        mode === 'ai'
+        mode === 'ai' && !stayMessage.test(text)
           ? await runAIJob<Reply>(
               post,
               { kind: 'edit', ...payload },
@@ -224,7 +229,7 @@ export function TripChat({
                 input.current?.focus();
               }}
             >
-              {text}
+              {text.endsWith(' ') ? `${text.trim()} …` : text}
             </button>
           ))}
         </div>

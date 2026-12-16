@@ -66,6 +66,8 @@ function propose_itinerary_edit(PDO $pdo, array $body): array
     $message = $body['message'] ?? null;
     $day = $body['day_number'] ?? null;
     if (!is_string($message) || trim($message) === '' || mb_strlen($message) > 500 || !is_int($day) || $day < 1 || $day > count($plan['days'])) throw new HttpError(422, 'Choose a day and enter a request of up to 500 characters.');
+    $stay = stay_request(trim($message));
+    if ($stay !== null) return propose_stay_change($pdo, $plan, $stay);
     $response = planning_service('/v1/edit', ['plan'=>$plan, 'message'=>trim($message), 'day_number'=>$day]);
     if (($response['kind'] ?? '') === 'proposal') {
         $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
@@ -94,4 +96,50 @@ function search_flight_offers(PDO $pdo, array $body): array
     $adults = $body['adults'] ?? null;
     if (!$destination || !is_string($origin) || !preg_match('/^[A-Z]{3}$/', $origin) || !is_int($adults) || $adults < 1 || $adults > 6 || !is_bool($body['non_stop'] ?? null) || !is_bool($body['round_trip'] ?? null)) throw new HttpError(422, 'Choose a departure airport and between 1 and 6 adult passengers.');
     return planning_service('/v1/flights/search', ['origin'=>$origin, 'destination'=>$destination, 'departure_date'=>$details['start_date'], 'return_date'=>$body['round_trip'] ? $details['end_date'] : null, 'adults'=>$adults, 'currency'=>$details['currency_code'], 'non_stop'=>$body['non_stop']]);
+}
+
+/** "I'm staying at Hotel Diana" -> "Hotel Diana"; null when the message is about something else. */
+function stay_request(string $message): ?string
+{
+    $pattern = "/^(?:(?:i['’]?m|i am|we['’]?re|we are) (?:now )?staying (?:at|in)|(?:my|our) (?:hotel|stay|place to stay) is|(?:change|switch|move) (?:my |our |the )?(?:hotel|stay|place to stay|accommodation) to|(?:i|we) moved to|new hotel:?|hotel:)\\s+(.{3,150}?)[.!]?$/iu";
+    return preg_match($pattern, $message, $m) ? trim($m[1]) : null;
+}
+
+/** A new place to stay may change each day's times and first walk, and nothing else. */
+function propose_stay_change(PDO $pdo, array $plan, string $query): array
+{
+    $response = planning_service('/v1/stay/change', ['plan' => $plan, 'query' => $query]);
+    if (($response['kind'] ?? '') === 'clarification' && is_string($response['message'] ?? null)) return ['kind' => 'clarification', 'message' => mb_substr($response['message'], 0, 900), 'mode' => 'guided'];
+    if (($response['kind'] ?? '') !== 'proposal') throw new HttpError(503, 'No usable change was returned.');
+    $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
+    $bad = new HttpError(503, 'The proposed change touched more than your place to stay. Your plan is unchanged.');
+    if ($changed['id'] !== $plan['id'] || $changed['title'] !== $plan['title'] || $changed['details'] !== $plan['details'] || count($changed['days']) !== count($plan['days'])) throw $bad;
+    $newStay = $changed['planning']['preferences']['stay'] ?? null;
+    if (!is_array($newStay)) throw $bad;
+    $strip = function (array $p): array {
+        unset($p['preferences']['stay'], $p['routes'], $p['checkedAt']);
+        return $p;
+    };
+    if ($strip($changed['planning']) !== $strip($plan['planning'] ?? [])) throw $bad;
+    foreach ($plan['days'] as $i => $day) {
+        $other = $changed['days'][$i];
+        if (count($other['activities']) !== count($day['activities'])) throw $bad;
+        $shift = null;
+        foreach ($day['activities'] as $n => $a) {
+            $b = $other['activities'][$n];
+            $minutes = fn($t) => (int)substr($t, 0, 2) * 60 + (int)substr($t, 3, 2);
+            $delta = $minutes($b['start_time']) - $minutes($a['start_time']);
+            if ($delta !== $minutes($b['end_time']) - $minutes($a['end_time']) || ($shift !== null && $delta !== $shift)) throw $bad;
+            $shift = $delta;
+            $fixed = fn($x) => array_diff_key($x, array_flip(['start_time', 'end_time', 'travel_minutes_before']));
+            if ($fixed($a) !== $fixed($b) || ($n > 0 && ($a['travel_minutes_before'] ?? null) !== ($b['travel_minutes_before'] ?? null))) throw $bad;
+        }
+        if ($other['day_title'] !== $day['day_title'] || $other['day_date'] !== $day['day_date']) throw $bad;
+    }
+    $changes = [];
+    foreach (array_slice(is_array($response['changes'] ?? null) ? $response['changes'] : [], 0, 40) as $c) {
+        if (is_array($c) && is_string($c['label'] ?? null) && is_string($c['before'] ?? null) && is_string($c['after'] ?? null)) $changes[] = ['label' => mb_substr($c['label'], 0, 160), 'before' => mb_substr($c['before'], 0, 160), 'after' => mb_substr($c['after'], 0, 160)];
+    }
+    if (!$changes) throw $bad;
+    return ['kind' => 'proposal', 'plan' => $changed, 'changes' => $changes, 'message' => is_string($response['message'] ?? null) ? mb_substr($response['message'], 0, 300) : 'Review the change, then apply it.', 'mode' => 'guided', 'day_number' => 1];
 }

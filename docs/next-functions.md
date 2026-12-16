@@ -200,3 +200,16 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 - **PHP:** `GET /api/airports?q=` and `GET /api/airports/near?destination_id=` are rate-limited and allow-list the returned fields.
 - **Flights page:** the nearest main airport is preselected and the alternatives shown with their distance. A typed city suggests its airports, so Kayak and Skyscanner links work without knowing codes.
 - **To refresh the data:** download https://davidmegginson.github.io/ourairports-data/airports.csv and keep rows with `scheduled_service=yes` and a 3-letter `iata_code`.
+
+## Current checkpoint - change the hotel by chat, 16 December 2026
+
+- **Supported messages:** "I'm staying at …", "my hotel is …", "change my hotel to …", "we moved to …" and "hotel: …". Either apostrophe works.
+- **Routing:** `stay_request()` in `planning.php` recognises these messages, and the frontend sends them through the checked synchronous path even in AI mode.
+- **Service (`ai_service/stay_edit.py`, `/v1/stay/change`):**
+  - resolves the place near the destination (Nominatim) and re-estimates each day's first walk;
+  - a first hotel keeps the stop times and says when to leave;
+  - switching hotels keeps the departure and moves the stops by the walk difference;
+  - a day that would end after 18:30 is refused;
+  - several matches become a question.
+- **PHP check (`propose_stay_change`):** only the stay, a uniform time shift per day and the first walk may change. Everything else is refused.
+- **Tests:** the test server answers address lookups from `tests/frontend/data/nominatim.json` (env `STAY_SEARCH_FIXTURES`). Coverage is `ai_service/tests/test_stay_edit.py` and the chat test in `tests/frontend/stay.spec.ts`.

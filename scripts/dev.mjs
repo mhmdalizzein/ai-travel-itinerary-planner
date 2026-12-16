@@ -30,6 +30,9 @@ const env = {
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',
+        STAY_SEARCH_FIXTURES: fileURLToPath(
+          new URL('../tests/frontend/data/nominatim.json', import.meta.url),
+        ),
         // Browser tests sign their own Google-style tokens with a key written here.
         GOOGLE_CLIENT_ID: 'itinerary-test.apps.googleusercontent.com',
         GOOGLE_CERTS_URL: fileURLToPath(

@@ -1,0 +1,27 @@
+{
+  "hotel diana": [
+    {
+      "lat": "41.8992",
+      "lon": "12.4997",
+      "display_name": "Hotel Diana, 36, Via Principe Amedeo, Esquilino, Rome, Italy",
+      "osm_type": "node",
+      "osm_id": 99
+    }
+  ],
+  "hotel": [
+    {
+      "lat": "41.8992",
+      "lon": "12.4997",
+      "display_name": "Hotel Diana, 36, Via Principe Amedeo, Esquilino, Rome, Italy",
+      "osm_type": "node",
+      "osm_id": 99
+    },
+    {
+      "lat": "41.9008284",
+      "lon": "12.4936066",
+      "display_name": "Hotel Artemide, 22, Via Nazionale, Monti, Rome, Italy",
+      "osm_type": "node",
+      "osm_id": 6782516460
+    }
+  ]
+}

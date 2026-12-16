@@ -2,6 +2,7 @@
 
 import json
 import math
+import os
 import re
 import threading
 import time
@@ -223,6 +224,19 @@ _nominatim_lock = threading.Lock()
 _last_nominatim = 0.0
 
 
+def _stay_fixture_client():
+    """Browser tests answer address lookups from a file instead of the live service."""
+    path = os.environ.get("STAY_SEARCH_FIXTURES")
+    if not path:
+        return None
+    answers = json.loads(Path(path).read_text(encoding="utf-8"))
+
+    def handler(request):
+        return httpx.Response(200, json=answers.get(request.url.params["q"].lower(), []))
+
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
 def resolve_stay(query, destination, client=None):
     """Find a hotel or address near the trip destination with OpenStreetMap Nominatim."""
     global _last_nominatim
@@ -242,7 +256,7 @@ def resolve_stay(query, destination, client=None):
         params["countrycodes"] = destination["country_code"].lower()
     owned = client is None
     if owned:
-        client = httpx.Client(headers={"User-Agent": USER_AGENT})
+        client = _stay_fixture_client() or httpx.Client(headers={"User-Agent": USER_AGENT})
     try:
         # Nominatim's usage policy allows at most one request per second.
         with _nominatim_lock:

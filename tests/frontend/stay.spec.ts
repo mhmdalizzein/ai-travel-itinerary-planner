@@ -103,3 +103,55 @@ test('the server refuses malformed stays in lookups and saved trips', async ({ p
   const [saved] = await savedTrips(page);
   expect(saved.planning?.preferences.stay).toEqual(TERMINI);
 });
+
+test('telling the chat where you are staying moves every day to start from the new hotel', async ({
+  page,
+}) => {
+  await account(page);
+  const plan = createRomePlan();
+  const trip = {
+    ...plan,
+    planning: {
+      method: 'curated',
+      routes: 'estimated',
+      preferences: {
+        focus: ['History', 'Food', 'Walking'],
+        pace: 2,
+        start: '09:00',
+        walking: 'walk',
+        avoid: [],
+        exclude: '',
+      },
+    },
+  };
+  expect((await postTrip(page.request, trip)).status()).toBe(200);
+  await page.goto('/my-trips');
+  await page.getByRole('button', { name: 'Open trip', exact: true }).first().click();
+  const checklist = page.getByRole('region', { name: 'Before you go' });
+  await expect(checklist).toContainText('Place to stay');
+
+  await page.getByRole('button', { name: /I’m staying at/ }).click();
+  await expect(page.getByLabel('What would you like to change?')).toHaveValue('I’m staying at ');
+  // Several matches become a question instead of a guess.
+  await page.getByLabel('What would you like to change?').fill("I'm staying at hotel");
+  await page.getByRole('button', { name: 'Preview change', exact: false }).click();
+  await expect(page.locator('.trip-chat')).toContainText(
+    'Which one do you mean? Hotel Diana, 36, Via Principe Amedeo; Hotel Artemide, 22, Via Nazionale',
+  );
+
+  await page.getByLabel('What would you like to change?').fill('I’m staying at Hotel Diana.');
+  await page.getByRole('button', { name: 'Preview change', exact: false }).click();
+  const proposal = page.getByLabel('Proposed itinerary changes');
+  await expect(proposal).toContainText('Place to stay');
+  await expect(proposal).toContainText('Hotel Diana, 36, Via Principe Amedeo');
+  await expect(proposal).toContainText(
+    /min walk \(estimate\), leave by \d\d:\d\d, starts \d\d:\d\d/,
+  );
+  await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
+  await expect(checklist).toContainText('Hotel Diana');
+  await expect(page.locator('.preview-table')).toContainText('walk from Hotel Diana');
+  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  const saved = await (await page.request.get('/api/trips')).json();
+  expect(JSON.stringify(saved)).toContain('Hotel Diana, 36, Via Principe Amedeo');
+});
