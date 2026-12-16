@@ -2952,3 +2952,22 @@ progress::-moz-progress-bar {
 .hotel-guests {
   max-width: 10rem;
 }
+
+.airport-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.airport-choices .chip {
+  font-size: 0.95rem;
+  text-align: left;
+}
+.airport-choices .chip b {
+  margin-right: 0.2rem;
+}
+.airport-choices .chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}

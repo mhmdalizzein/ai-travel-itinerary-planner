@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .ai import configured
+from .airports import AirportSearch, AirportsNear, airports_near, search_airports
 from .discovery import build_discovery_preview
 from .edits import EditRequest, ai_edit_ready, propose_edit
 from .flights import FlightSearch
@@ -106,6 +107,24 @@ def create_app(service_token: str):
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/airports/search", dependencies=[Depends(authorize)])
+    def airport_search(body: AirportSearch):
+        return {"airports": search_airports(body.query), "source": "OurAirports"}
+
+    @app.post("/v1/airports/near", dependencies=[Depends(authorize)])
+    def airport_near(body: AirportsNear):
+        from .planner import destination_center
+
+        center = destination_center(body.model_dump())
+        if center is None:
+            return JSONResponse(
+                {"error": {"message": "Choose your destination first."}}, status_code=422
+            )
+        return {
+            "airports": airports_near(center["latitude"], center["longitude"]),
+            "source": "OurAirports",
+        }
 
     @app.get("/v1/status", dependencies=[Depends(authorize)])
     def status():

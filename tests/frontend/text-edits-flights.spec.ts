@@ -371,3 +371,29 @@ test('flight page has its own title and account entry returns to the same trip f
     page.getByRole('heading', { name: 'Three days in Rome', exact: true }),
   ).toBeVisible();
 });
+
+test('flights preselect the nearest airport and turn a typed city into its airport code', async ({
+  page,
+}) => {
+  await page.goto('/example');
+  await page.getByRole('link', { name: 'Flights', exact: true }).click();
+  const near = page.getByRole('group', { name: 'Airports near Rome' });
+  await expect(near.getByRole('button', { name: /FCO/ })).toBeVisible();
+  await expect(page.getByLabel('Arriving at')).toHaveValue(/^(FCO|CIA)$/);
+  await near.getByRole('button', { name: /FCO/ }).click();
+  await expect(page.getByLabel('Arriving at')).toHaveValue('FCO');
+  await expect(near.getByRole('button', { name: /FCO/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByLabel('Flying from').fill('Beirut');
+  const from = page.getByRole('group', { name: 'Airports to fly from' });
+  await from.getByRole('button', { name: /BEY/ }).click();
+  await expect(page.getByLabel('Flying from')).toHaveValue('BEY');
+  await expect(from).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Kayak', exact: false })).toHaveAttribute(
+    'href',
+    /\/flights\/BEY-FCO\/2027-04-12\/2027-04-14\/1adults$/,
+  );
+  // The server refuses junk queries rather than passing them on.
+  expect((await page.request.get('/api/airports?q=%3Cb%3E')).status()).toBe(422);
+  expect((await page.request.get('/api/airports?q=a')).status()).toBe(422);
+  expect((await page.request.get('/api/airports/near?destination_id=0')).status()).toBe(422);
+});

@@ -14,6 +14,13 @@ type Segment = {
   operator: string;
   number: string;
 };
+type Airport = {
+  code: string;
+  name: string;
+  city: string;
+  country_code: string;
+  distance_km?: number;
+};
 type Results = {
   offers: { amount: string; currency: string; journeys: Segment[][]; expires_at: string }[];
   source: string;
@@ -52,6 +59,46 @@ export function Flights() {
     [error, setError] = useState(''),
     [results, setResults] = useState<Results | null>(null);
   const controller = useRef<AbortController | null>(null);
+  const [nearby, setNearby] = useState<Airport[]>([]);
+  const [suggestions, setSuggestions] = useState<Airport[]>([]);
+  const destinationId = plan?.details.destination.destination_id ?? 0;
+  // Airports a traveller would fly into; the closest main one is preselected.
+  useEffect(() => {
+    if (!destinationId) return;
+    const abort = new AbortController();
+    request<{ airports: Airport[] }>(`/airports/near?destination_id=${destinationId}`, {
+      signal: abort.signal,
+    })
+      .then((r) => {
+        if (abort.signal.aborted || !Array.isArray(r.airports)) return;
+        setNearby(r.airports);
+        if (r.airports[0]) setArrival((current) => current || r.airports[0].code);
+      })
+      .catch(() => undefined);
+    return () => abort.abort();
+  }, [destinationId]);
+  // Suggest airports while the traveller types a city, name or code.
+  useEffect(() => {
+    const text = origin.trim();
+    setSuggestions([]);
+    if (text.length < 2) return;
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      request<{ airports: Airport[] }>(`/airports?${new URLSearchParams({ q: text })}`, {
+        signal: abort.signal,
+      })
+        .then((r) => {
+          if (abort.signal.aborted || !Array.isArray(r.airports)) return;
+          // A typed code that already matches needs no list.
+          setSuggestions(r.airports.length === 1 && r.airports[0].code === text ? [] : r.airports);
+        })
+        .catch(() => undefined);
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [origin]);
   useEffect(() => {
     const abort = new AbortController();
     request<{ available: boolean }>('/flights/status', { signal: abort.signal })
@@ -189,9 +236,25 @@ export function Flights() {
                 }}
                 aria-describedby="flight-airport-hint"
               />
-              <small id="flight-airport-hint">
-                A city works. Add airport codes to compare on more sites.
-              </small>
+              <small id="flight-airport-hint">Type your city, then pick its airport.</small>
+              {suggestions.length ? (
+                <div className="airport-choices" role="group" aria-label="Airports to fly from">
+                  {suggestions.map((a) => (
+                    <button
+                      key={a.code}
+                      type="button"
+                      className="chip"
+                      onClick={() => {
+                        setOrigin(a.code);
+                        setSuggestions([]);
+                      }}
+                    >
+                      <b>{a.code}</b> {a.city ? `${a.city} · ` : ''}
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div className="field">
               <label htmlFor="flight-arrival">Arriving at</label>
@@ -203,6 +266,26 @@ export function Flights() {
                 autoCapitalize="characters"
                 onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
               />
+              {nearby.length ? (
+                <div
+                  className="airport-choices"
+                  role="group"
+                  aria-label={`Airports near ${plan.details.destination.city_name}`}
+                >
+                  {nearby.map((a) => (
+                    <button
+                      key={a.code}
+                      type="button"
+                      className="chip"
+                      aria-pressed={arrival === a.code}
+                      title={a.name}
+                      onClick={() => setArrival(a.code)}
+                    >
+                      <b>{a.code}</b> {a.distance_km !== undefined ? `${a.distance_km} km` : ''}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div className="field">
               <label htmlFor="flight-type">Journey</label>
@@ -277,8 +360,7 @@ export function Flights() {
               </div>
               {!links ? (
                 <p className="flight-note">
-                  Enter both airport codes (for example BEY and FCO) to compare on Kayak and
-                  Skyscanner too.
+                  Pick your departure airport to compare on Kayak and Skyscanner too.
                 </p>
               ) : null}
             </>

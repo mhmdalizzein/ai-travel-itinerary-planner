@@ -189,3 +189,14 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
   - same-day trips say there is no night to book.
 - No prices are invented. Booking happens on the chosen site.
 - **Next:** change the stay by chat, and show live hotel prices in-app once a free provider is chosen.
+
+## Current checkpoint - airport lookup, 16 December 2026
+
+- **Data:** `ai_service/data/airports.json` holds 4,009 airports with scheduled service and IATA codes, built from OurAirports (public domain) and about 290 KB.
+- **Lookup (`ai_service/airports.py`):**
+  - `search_airports` matches a code, a city, or a whole word of the airport name, accent-insensitive.
+  - `airports_near` returns airports within 150 km, preferring main airports under 60 km.
+  - Service endpoints: `/v1/airports/search` and `/v1/airports/near`.
+- **PHP:** `GET /api/airports?q=` and `GET /api/airports/near?destination_id=` are rate-limited and allow-list the returned fields.
+- **Flights page:** the nearest main airport is preselected and the alternatives shown with their distance. A typed city suggests its airports, so Kayak and Skyscanner links work without knowing codes.
+- **To refresh the data:** download https://davidmegginson.github.io/ourairports-data/airports.csv and keep rows with `scheduled_service=yes` and a 3-letter `iata_code`.

@@ -100,3 +100,42 @@ function trip_weather(PDO $pdo): array
     $year = $weather['observed_year'] ?? null;
     return ['kind' => $weather['kind'], 'days' => $clean, 'source' => 'Open-Meteo', 'source_url' => 'https://open-meteo.com/', ...($weather['kind'] === 'past' && is_int($year) ? ['observed_year' => $year] : [])];
 }
+
+/** Only well-formed airports leave the server. */
+function clean_airports(array $result): array
+{
+    $airports = [];
+    foreach (array_slice(is_array($result['airports'] ?? null) ? $result['airports'] : [], 0, 6) as $a) {
+        if (!is_array($a) || !is_string($a['code'] ?? null) || !preg_match('/^[A-Z]{3}$/', $a['code'])) continue;
+        $text = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+        $entry = ['code' => $a['code'], 'name' => $text($a['name'] ?? '', 90), 'city' => $text($a['city'] ?? '', 60),
+            'country_code' => preg_match('/^[A-Z]{2}$/', (string)($a['country_code'] ?? '')) ? $a['country_code'] : ''];
+        if (isset($a['distance_km']) && is_int($a['distance_km']) && $a['distance_km'] >= 0 && $a['distance_km'] <= 500) $entry['distance_km'] = $a['distance_km'];
+        $airports[] = $entry;
+    }
+    return ['airports' => $airports, 'source' => 'OurAirports'];
+}
+
+function airport_search(): array
+{
+    rate_limit('airports:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 120, 600);
+    $query = $_GET['q'] ?? '';
+    if (!is_string($query) || mb_strlen(trim($query)) < 2 || mb_strlen($query) > 80 || preg_match('/[\x00-\x1F<>]/u', $query))
+        throw new HttpError(422, 'Type at least two letters of a city or airport.');
+    return clean_airports(planning_service('/v1/airports/search', ['query' => trim($query)]));
+}
+
+function airports_near_destination(PDO $pdo): array
+{
+    rate_limit('airports:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 120, 600);
+    $id = filter_var($_GET['destination_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($id === false) throw new HttpError(422, 'Choose a destination.');
+    $q = $pdo->prepare('SELECT destination_id, location_metadata FROM destinations WHERE destination_id = ?');
+    $q->execute([$id]);
+    $row = $q->fetch();
+    if (!$row) throw new HttpError(404, 'This destination could not be found.');
+    $meta = $row['location_metadata'] ? json_decode($row['location_metadata'], true) : [];
+    $query = ['destination_id' => (int)$row['destination_id']];
+    if (is_numeric($meta['latitude'] ?? null) && is_numeric($meta['longitude'] ?? null)) $query += ['latitude' => (float)$meta['latitude'], 'longitude' => (float)$meta['longitude']];
+    return clean_airports(planning_service('/v1/airports/near', $query));
+}

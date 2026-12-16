@@ -25,7 +25,7 @@ try {
     require dirname(__DIR__) . '/src/ai_jobs.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
-        '/api/destinations/resolve' => 'POST', '/api/stays/resolve' => 'POST', '/api/weather' => 'GET', '/api/shared' => 'GET', '/api/trips/share' => 'POST', '/api/trips/unshare' => 'POST',
+        '/api/destinations/resolve' => 'POST', '/api/stays/resolve' => 'POST', '/api/weather' => 'GET', '/api/airports' => 'GET', '/api/airports/near' => 'GET', '/api/shared' => 'GET', '/api/trips/share' => 'POST', '/api/trips/unshare' => 'POST',
         '/api/planning/jobs' => 'POST', '/api/planning/job' => 'GET', '/api/planning/cancel' => 'POST',
         '/api/flights/status' => 'GET', '/api/flights/search' => 'POST',
         '/api/planning/edit-status' => 'GET', '/api/planning/edit' => 'POST',
@@ -79,6 +79,10 @@ try {
             respond(share_trip($pdo, (int)require_user($pdo)['user_id'], json_body()));
         case '/api/trips/unshare':
             respond(unshare_trip($pdo, (int)require_user($pdo)['user_id'], json_body()));
+        case '/api/airports':
+            respond(airport_search());
+        case '/api/airports/near':
+            respond(airports_near_destination($pdo));
         case '/api/weather':
             respond(trip_weather($pdo));
         case '/api/stays/resolve':
