@@ -191,6 +191,9 @@ test('the Hotels tab picks real hotels for the budget and can start the days the
     });
   });
   await page.goto('/example');
+  await expect(page.getByRole('region', { name: 'Before you go' })).toContainText(
+    'Mid-range pick: Albergo Centrale ★★★★',
+  );
   await page
     .getByRole('navigation', { name: 'Itinerary sections' })
     .getByRole('link', { name: 'Hotels', exact: true })

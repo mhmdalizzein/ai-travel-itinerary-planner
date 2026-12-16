@@ -253,3 +253,11 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 
 - Explicit feedback capture is implemented: "Good fit" / "Not for me" on each place of a saved trip, stored per account in `stop_ratings` with a server-side snapshot of the stop, plus a pseudonymised CSV export (`npm run export:ratings`). See docs/stop-ratings.md. Tests: `tests/frontend/ratings.spec.ts` (ownership, validation, persistence, clearing, guests).
 - F5 remains partial: no baseline, held-out evaluation or trained model yet, and the app makes no learning claim. The next step is to collect ratings, define the baseline and evaluation, then train only when the data supports it.
+
+## Current checkpoint - built-in city list, hotel street checks, docs, 16 December 2026
+
+- `ai_service/data/places-seed.json`: well-known places for about 30 popular cities, built from Wikidata with the app's own parser (the build script ran with a 90 s limit per city; Istanbul's live query exceeds the app's limits). Lookup order: memory -> 30-day disk cache -> built-in list (matched within 0.01°) -> live Wikidata -> Wikipedia. Python tests disable the list through `conftest.py`.
+- The removed-place filter now drops only descriptions that start with "former"/"destroyed" or say demolished/defunct, so "mosque and former church" (Hagia Sophia) is kept.
+- AI path: `stay_walks` checks each day's first walk from the hotel with one OSRM foot table request; a checked walk replaces the estimate, a long way keeps the transit estimate, and any routing problem falls back to the estimate without stopping the build.
+- The itinerary's "Place to stay" card names the top budget pick ("Mid-range pick: ..."); picks are fetched once per trip shape (`planner/hotel-picks.ts`) and shared with the Hotels tab. The Hotels tab's average time from the hotel uses walk-or-transit.
+- README user flow rewritten to match the product; `docs/demo-guide.md` is a ten-minute walkthrough with the honest limits.

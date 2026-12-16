@@ -34,6 +34,7 @@ ROWS = [
     row("Q5", "Edward VII Park", 15, "Q22698", "park"),
     row("Q6", "Far Away Fort", 20, "Q57821", lat=39.5),
     row("Q7", "Old Palace", 25, "Q16560", "former royal palace, destroyed in 1755"),
+    row("Q8", "Hagia Sophia", 60, "Q32815", "mosque and former church in Istanbul"),
 ]
 
 
@@ -54,8 +55,8 @@ def test_wikidata_rows_merge_types_and_drop_unlabelled_items():
         found = wikidata_places(38.72, -9.14, c)
         query = c.seen[0].url.params["query"]
     names = [p["name"] for p in found]
-    assert "Old Palace" not in names
-    assert names[0] == "Castle of Saint George" and "Q3" not in names
+    assert "Old Palace" not in names and names[0] == "Hagia Sophia"
+    assert "Q3" not in names
     azulejo = next(p for p in found if p["qid"] == "Q2")
     assert azulejo["kinds"] == ["Art", "Art"]
     assert "Point(-9.14000 38.72000)" in query
@@ -82,7 +83,7 @@ def test_a_city_is_looked_up_once():
     with client() as c:
         wikidata_places(38.72, -9.14, c)
         again = wikidata_places(38.721, -9.141, c)
-        assert len(c.seen) == 1 and again[0]["name"] == "Castle of Saint George"
+        assert len(c.seen) == 1 and again[0]["name"] == "Hagia Sophia"
 
 
 def test_a_found_city_is_kept_on_disk_for_the_next_restart():
@@ -91,7 +92,7 @@ def test_a_found_city_is_kept_on_disk_for_the_next_restart():
     discovery._KNOWN.clear()  # as after a restart
     with client(status=503) as down:
         again = wikidata_places(38.72, -9.14, down)
-        assert not down.seen and again[0]["name"] == "Castle of Saint George"
+        assert not down.seen and again[0]["name"] == "Hagia Sophia"
 
 
 def test_an_old_or_broken_cache_is_ignored(monkeypatch):
@@ -102,3 +103,37 @@ def test_an_old_or_broken_cache_is_ignored(monkeypatch):
     discovery._KNOWN.clear()
     with client(status=503) as down:
         assert wikidata_places(38.72, -9.14, down) == []
+
+
+def test_popular_cities_come_from_the_built_in_list(monkeypatch):
+    seed = {
+        "38.72,-9.14": {
+            "city": "Lisbon",
+            "places": [
+                {
+                    "qid": "Q1",
+                    "name": "Belem Tower",
+                    "description": "",
+                    "latitude": 38.69,
+                    "longitude": -9.21,
+                    "links": 50,
+                    "kinds": ["History"],
+                }
+            ],
+        }
+    }
+    monkeypatch.setattr(discovery, "_SEED", seed)
+    with client(status=503) as down:
+        found = wikidata_places(38.725, -9.149, down)  # a slightly different centre
+        assert not down.seen and found[0]["name"] == "Belem Tower"
+
+
+def test_the_shipped_city_list_is_well_formed():
+    import json
+
+    data = json.loads(discovery.SEED_FILE.read_text(encoding="utf-8"))
+    assert len(data) >= 20
+    for entry in data.values():
+        assert entry["places"] and all(
+            p["name"] and -90 <= p["latitude"] <= 90 and p["kinds"] for p in entry["places"]
+        )

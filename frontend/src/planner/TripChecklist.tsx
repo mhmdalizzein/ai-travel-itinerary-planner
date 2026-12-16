@@ -2,12 +2,15 @@ import { Link } from 'react-router-dom';
 import type { Plan } from './model';
 import { stayName } from './stay';
 import { nights } from './hotels';
+import { useHotelPicks } from './hotel-picks';
 
 /** The parts of a trip outside the daily plan: getting there and somewhere to sleep. */
 export function TripChecklist({ plan }: { plan: Plan }) {
   const stay = plan.planning?.preferences.stay;
   const count = nights(plan.details.start_date, plan.details.end_date);
   const city = plan.details.destination.city_name;
+  const { picks } = useHotelPicks(plan, !stay && count > 0);
+  const top = picks?.picks[0];
   return (
     <section className="trip-checklist" aria-label="Before you go">
       <Link className="checklist-item" to="/flights">
@@ -29,7 +32,9 @@ export function TripChecklist({ plan }: { plan: Plan }) {
             {stay
               ? 'Each day starts and ends here'
               : count
-                ? `${count} ${count === 1 ? 'night' : 'nights'} · best area and prices`
+                ? top
+                  ? `${picks!.tier_label} pick: ${top.name}${top.stars ? ` ${'★'.repeat(top.stars)}` : ''}`
+                  : `${count} ${count === 1 ? 'night' : 'nights'} · best area and prices`
                 : 'Day trip: no night to book'}
           </small>
         </span>

@@ -28,24 +28,28 @@ Use a **Free-tier Google AI Studio project with billing disabled**, then run `np
 
 ## User flow
 
-- **Home:** explore seven photographed destinations, understand the three-step process and try the editable Rome example. Start planning and destination cards lead to one planning page.
-- **Plan a trip:** write any city/country and your interests, day style and exclusions; answer five categories with Next/Back, check the review table, then Build. The schedule preview opens automatically. The result uses one schedule/map workspace and text-only change proposals.
-- **Current trip:** the first-day schedule table opens automatically after building. Switch preview days, see maps and directions, or ask for a reviewable change. Text edits support day-addressed removal, source-listed additions/replacements, less walking, times, names and the budget target. Review and apply each change; save privately when ready. Configured real AI interprets written preferences, builds a source-grounded checked-route itinerary, and proposes compound text changes. Activation and a real-account smoke test still require the private setup above.
-- **My trips:** view your private saved trips, filter upcoming/past/drafts, search, sort, reopen and delete.
-- **Account:** view your profile and sign out. Signing out clears this tab's unsaved working data. Saved trips remain in the database.
-- **Help:** searchable step-by-step guides for planning, reading results, editing, maps, costs and saving, with direct links to the relevant screen.
+- **Home:** a destination search ("Where are you going?") and idea chips lead straight into planning with the place filled in. Signed-in travellers see their open and next trips; the page explains what every plan includes and answers common questions (`/#questions`).
+- **Plan a trip:** five steps with Next/Back: where and when; budget and written interests; how the days should feel and where you are staying (optional); things to skip; review. Build opens the itinerary automatically.
+- **Itinerary:** two or three main stops a day (as the requirements set), lunch and free time at a realistic hour, walking legs and, from a hotel, bus/train/taxi estimates for long ways. Each day shows a map, Google Maps links and the weather (forecast, or the same date last year, labelled). Changes are made by writing them in the chat; each change is previewed before it is applied, and can be undone. Writing "I'm staying at ..." moves every day's start to that hotel.
+- **Before you go:** Flights (airports near the destination, compare current prices on Kayak and Skyscanner with dates and travellers filled in) and Hotels (the best area for the plan, three real OpenStreetMap hotels picked for the trip's budget, and Booking.com, Google Hotels and Airbnb searches). "Start my days here" sets a picked hotel as the starting point.
+- **Packing:** a list from the weather and the plans, with ticks kept per trip; with Gemini configured it adds a few suggestions.
+- **Saved trips (sign-in):** private saves with versions, My trips, read-only share links that hide private notes, calendar export, print/PDF, and "Good fit" / "Not for me" ratings on each stop (see [stop ratings](docs/stop-ratings.md)).
+- **Accounts:** email and password with password reset by emailed one-time link; Google sign-in when a client ID is configured.
 
-Visitors can explore the example and plan a trip without signing in. Visitor work stays in memory until refresh; signing in carries that work into the account so it can be saved. My trips is shown only after sign-in. There are no shared demo credentials. Create your own account to save trips. Passwords are hashed by PHP; authentication uses server sessions and HTTP-only cookies. Trip ownership and save versions are checked by the API. A working draft uses account-scoped session storage to survive refresh; the trip history comes from the database, and there is no browser-storage management screen.
+Visitors can plan without signing in; their work stays in this tab until refresh, and signing in carries it into the account. Passwords are hashed; sessions use HTTP-only cookies and CSRF checks; trip ownership and versions are checked by the API.
 
-Ordinary builds resolve a written city/country through Open-Meteo/GeoNames and retrieve nearby physical places through Wikipedia GeoSearch. The Python scheduler filters written interests/exclusions, groups nearby stops, limits main activities to two or three and includes downtime. There is no seven-city destination allowlist. Coverage, hours, admission and travel certainty remain limited; missing information is displayed. The explicitly labeled Rome example uses the bundled 61-place catalog. See [written worldwide planning](docs/written-world-planning.md) for the current data path, honest limitations and demo.
+### Where the data comes from
 
-Walking times begin as clearly labeled distance-based estimates. **Check walking routes** requests pedestrian-route estimates from the FOSSGIS OSRM service using OpenStreetMap data. Failed checks preserve the whole original plan. Editing a checked day's activities resets the route status. Route checking is optional. The embedded map loads when a daily workspace is opened on desktop, or when Show map is selected on mobile/tablet; it can be hidden. Home and the planning form make no map-tile or routing requests.
+- **Places:** well-known visitable places from Wikidata (castles, palaces, museums, temples, parks, markets...), ranked by how widely they are documented. Popular cities ship as a built-in list (`ai_service/data/places-seed.json`), other cities are looked up live and remembered for 30 days, and Wikipedia GeoSearch is the fallback. Opening hours and admission are not verified; the app says so.
+- **Cities and weather:** Open-Meteo geocoding, forecast and archive.
+- **Hotels and addresses:** OpenStreetMap (Nominatim), at most one request a second.
+- **Walking routes:** FOSSGIS OSRM foot routing. In-app times are estimates unless marked as checked; transit times are rough door-to-door estimates, not timetables.
+- **Airports:** OurAirports (bundled).
+- **AI:** Gemini Free only (see above). Without a key, builds and edits use the rule-based planner and text parser; nothing is presented as AI output.
 
-Live-provider adapters and structured-output validation are implemented and fixture-tested separately; they are not enabled in the public application. See [the live-provider checkpoint and activation checklist](docs/live-provider-boundary.md).
+Not connected: live fares or hotel prices in the app (the price links open the providers' own live searches), bookings or payments, live opening hours, and model training. The Rome example uses illustrative places and prices.
 
-The real LLM build/edit path is implemented behind explicit server configuration; the free Gemini account connection still requires the private setup above. Live opening hours, live admission prices, bookings and currency conversion remain unconnected. Paid admission and meal costs remain unknown without a confirmed source. The editable Rome example uses illustrative places and prices. The embedded OpenStreetMap preview shows numbered stop order rather than road directions. Google Maps links open individual places, walking legs and the ordered pinned-stop route; long days are split into mobile-compatible route parts. Missing locations are identified and excluded from directions. Google Maps opens only after a link is selected. See [the UI/UX checkpoint](docs/ui-ux-next-session.md) and [planning design and demo](docs/itinerary-planning.md) for the data pipeline, constraints and future model integration.
-
-See [text-only changes and flights](docs/text-edits-and-flights.md) for the current demo, eight supported operations, flight search and the pending real AI/live fare connections.
+See [written worldwide planning](docs/written-world-planning.md), [text-only changes and flights](docs/text-edits-and-flights.md), [free AI options](docs/free-ai-options.md) and [the demo guide](docs/demo-guide.md).
 
 ## Checks
 

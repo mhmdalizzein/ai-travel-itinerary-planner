@@ -175,6 +175,27 @@ def _read_cache(key):
         return None
 
 
+SEED_FILE = Path(__file__).resolve().parent / "data/places-seed.json"
+_SEED = None
+
+
+def _seeded(key):
+    """Built-in well-known places for popular cities (from Wikidata, see the data file)."""
+    global _SEED
+    if _SEED is None:
+        try:
+            _SEED = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _SEED = {}
+    # A city centre geocoded a little differently still finds its entry.
+    for dlat in (0, -0.01, 0.01):
+        for dlon in (0, -0.01, 0.01):
+            entry = _SEED.get(_cache_key((round(key[0] + dlat, 2), round(key[1] + dlon, 2))))
+            if isinstance(entry, dict) and isinstance(entry.get("places"), list):
+                return entry["places"]
+    return None
+
+
 def _write_cache(key, places):
     try:
         data = json.loads(CACHE_FILE.read_text(encoding="utf-8")) if CACHE_FILE.exists() else {}
@@ -192,7 +213,7 @@ def _write_cache(key, places):
         pass  # The cache only saves time; planning works without it.
 
 
-GONE = ("former", "demolished", "destroyed", "defunct", "historical ", "no longer")
+GONE = ("demolished", "defunct", "no longer exists", "no longer standing")
 
 
 def wikidata_places(lat, lon, client):
@@ -200,7 +221,7 @@ def wikidata_places(lat, lon, client):
     key = (round(lat, 2), round(lon, 2))
     if key in _KNOWN:
         return [dict(p, kinds=list(p["kinds"])) for p in _KNOWN[key]]
-    saved = _read_cache(key)
+    saved = _read_cache(key) or _seeded(key)
     if saved:
         _KNOWN[key] = saved
         return [dict(p, kinds=list(p["kinds"])) for p in saved]
@@ -251,6 +272,8 @@ def wikidata_places(lat, lon, client):
             or not -90 <= plat <= 90
             or not -180 <= plon <= 180
             or kind is None
+            # "Mosque and former church" is open today; "former palace" is not.
+            or desc.lower().startswith(("former ", "destroyed "))
             or any(w in desc.lower() for w in GONE)
         ):
             continue

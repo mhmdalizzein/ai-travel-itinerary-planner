@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth';
 import type { Plan } from '../planner/model';
+import { useHotelPicks, type Pick } from '../planner/hotel-picks';
 import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import { bestArea, hotelLinks, nights } from '../planner/hotels';
-import { stayName, walkMinutes } from '../planner/stay';
+import { stayLeg, stayName } from '../planner/stay';
 import { coordinates } from '../planner/model';
 import { dateLabel } from '../trips';
 
@@ -22,11 +22,12 @@ export function Hotels() {
     ? plan.days
         .flatMap((day) => day.activities.map((a) => a.place))
         .filter(coordinates)
-        .map((place) => walkMinutes(stay, place))
+        .map((place) => stayLeg(stay, place))
     : [];
   const averageWalk = walks.length
-    ? Math.round(walks.reduce((sum, m) => sum + m, 0) / walks.length)
+    ? Math.round(walks.reduce((sum, leg) => sum + leg.minutes, 0) / walks.length)
     : 0;
+  const anyTransit = walks.some((leg) => leg.transit);
   return (
     <PlanLayout section="hotels">
       <section className="flight-search hotel-search" aria-labelledby="hotels-title">
@@ -42,7 +43,10 @@ export function Hotels() {
             <strong>{stayName(stay)}</strong>
             <p>{stay.label}</p>
             {averageWalk ? (
-              <p>Your stops are about {averageWalk} min on foot from here on average (estimate).</p>
+              <p>
+                Your stops are about {averageWalk} min from here on average
+                {anyTransit ? ', on foot or by bus, train or taxi' : ' on foot'} (estimate).
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -135,25 +139,6 @@ export function Hotels() {
   );
 }
 
-type Pick = {
-  name: string;
-  kind: string;
-  stars: number | null;
-  latitude: number;
-  longitude: number;
-  website: string;
-  source: string;
-  walk_minutes: number | null;
-  matches: boolean;
-};
-type Picks = {
-  tier: 'budget' | 'mid' | 'comfort';
-  tier_label: string;
-  about: string;
-  daily_eur: number | null;
-  picks: Pick[];
-};
-
 function bookingFor(plan: Plan, pick: Pick, guests: number) {
   const q = new URLSearchParams({
     ss: `${pick.name}, ${plan.details.destination.city_name}`,
@@ -168,29 +153,8 @@ function bookingFor(plan: Plan, pick: Pick, guests: number) {
 
 /** Real hotels near the plan's stops, in the class the trip's budget points to. */
 function BudgetPicks({ plan, guests, hasStay }: { plan: Plan; guests: number; hasStay: boolean }) {
-  const { post } = useAuth();
-  const send = useRef(post);
-  send.current = post;
   const navigate = useNavigate();
-  const [picks, setPicks] = useState<Picks | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    const abort = new AbortController();
-    setPicks(null);
-    setError('');
-    send
-      .current<Picks>('/hotels/pick', { plan }, abort.signal)
-      .then((result) => {
-        if (abort.signal.aborted) return;
-        if (!Array.isArray(result?.picks)) throw new Error('Hotel suggestions could not be read.');
-        setPicks(result);
-      })
-      .catch((e: unknown) => {
-        if (abort.signal.aborted) return;
-        setError(e instanceof Error ? e.message : 'Hotel suggestions are unavailable right now.');
-      });
-    return () => abort.abort();
-  }, [plan]);
+  const { picks, error } = useHotelPicks(plan);
 
   return (
     <section
