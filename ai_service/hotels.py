@@ -93,11 +93,11 @@ def stops(plan):
     ]
 
 
-def search_hotels(lat, lon, client):
-    key = (round(lat, 3), round(lon, 3))
+def search_hotels(lat, lon, client, d=0.012):
+    """Named hotels in a box about d degrees each way (0.012 is about 1.3 km)."""
+    key = (round(lat, 3), round(lon, 3), d)
     if key in _PICKS:
         return _PICKS[key]
-    d = 0.012  # about 1.3 km each way
     with geography._nominatim_lock:
         pause = max(0, 1.05 - (time.monotonic() - geography._last_nominatim))
         if pause:
@@ -132,6 +132,11 @@ def search_hotels(lat, lon, client):
         names = item.get("namedetails") if isinstance(item.get("namedetails"), dict) else {}
         # Prefer the English name a traveller can search for; keep the local one otherwise.
         name = names.get("name:en") or item.get("name")
+        if isinstance(name, str):
+            # "Seven Hills Hotel вид с крыши": keep the Latin name, drop a note in another script.
+            mixed = re.match(r"^([A-Za-z0-9À-ɏ&'’.,\- ]{4,}?)\s+[^\x00-\u024f]", name)
+            if mixed:
+                name = mixed.group(1).strip(" -,")
         tags = item.get("extratags") if isinstance(item.get("extratags"), dict) else {}
         try:
             hlat, hlon = float(item["lat"]), float(item["lon"])
@@ -200,6 +205,11 @@ def hotel_picks(body: HotelRequest, client=None):
         client = httpx.Client(headers={"User-Agent": USER_AGENT})
     try:
         hotels = search_hotels(centre["latitude"], centre["longitude"], client)
+        if not any(fit(h, tier) == 0 for h in hotels):
+            # Nothing of the right class nearby: look a little further (about 3 km).
+            wider = search_hotels(centre["latitude"], centre["longitude"], client, d=0.028)
+            seen = {h["source"] for h in hotels}
+            hotels = hotels + [h for h in wider if h["source"] not in seen]
     finally:
         if owned:
             client.close()

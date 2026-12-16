@@ -33,7 +33,7 @@ export function TripChecklist({ plan }: { plan: Plan }) {
               ? 'Each day starts and ends here'
               : count
                 ? top
-                  ? `${picks!.tier_label} pick: ${top.name}${top.stars ? ` ${'★'.repeat(top.stars)}` : ''}`
+                  ? `${top.matches ? `${picks!.tier_label} pick` : 'Suggested'}: ${top.name}${top.stars ? ` ${'★'.repeat(top.stars)}` : ''}`
                   : `${count} ${count === 1 ? 'night' : 'nights'} · best area and prices`
                 : 'Day trip: no night to book'}
           </small>

@@ -39,6 +39,7 @@ RESULTS = [
     osm("Hotel", kind="hotel"),
     osm("Building Site", kind="construction"),
     osm("Evil", website="javascript:alert(1)", stars=4, lat=38.73),
+    osm("Seven Hills Hotel вид с крыши", stars=4, lat=38.7143),
 ]
 
 
@@ -98,14 +99,32 @@ def test_picks_match_the_class_and_skip_unusable_listings():
     names = [h["name"] for h in mid["picks"]]
     assert mid["tier_label"] == "Mid-range" and names[:2] == ["Central Four", "Corner Three"]
     assert not {"Airbnb - Jose", "Hotel", "Building Site"} & set(names)
+    assert "Seven Hills Hotel" in names
     assert comfort["picks"][0]["name"] == "Grand Palace Hotel"
     assert comfort["picks"][0]["website"] == "https://grand.example"
     assert budget["picks"][0]["name"] == "Backpackers Rossio"
     assert all(h["walk_minutes"] >= 5 for h in mid["picks"])
-    evil = next(h for h in comfort["picks"] + mid["picks"] if h["name"] == "Evil")
-    assert evil["website"] == ""
+    listed = next(iter(hotels._PICKS.values()))
+    evil = next(h for h in listed if h["name"] == "Evil")
+    assert evil["website"] == ""  # a script link is never kept
 
 
 def test_an_unavailable_map_service_is_a_clean_error():
     with client(status=503) as c, pytest.raises(hotels.ProviderError):
         hotel_picks(HotelRequest(plan=plan("600.00")), c)
+
+
+def test_a_class_missing_nearby_is_looked_for_a_little_further():
+    near = [osm("Corner Three", stars=3)]
+    far = [osm("Corner Three", stars=3), osm("Grand Further", stars=5, lat=38.73)]
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.params["viewbox"])
+        return httpx.Response(200, json=near if len(calls) == 1 else far)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        picks = hotel_picks(HotelRequest(plan=plan("2000.00")), c)["picks"]
+    assert len(calls) == 2 and calls[0] != calls[1]
+    assert picks[0]["name"] == "Grand Further" and picks[0]["matches"] is True
+    assert [p["name"] for p in picks].count("Corner Three") == 1

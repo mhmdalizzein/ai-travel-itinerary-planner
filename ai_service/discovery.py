@@ -187,12 +187,21 @@ def _seeded(key):
             _SEED = json.loads(SEED_FILE.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             _SEED = {}
-    # A city centre geocoded a little differently still finds its entry.
-    for dlat in (0, -0.01, 0.01):
-        for dlon in (0, -0.01, 0.01):
-            entry = _SEED.get(_cache_key((round(key[0] + dlat, 2), round(key[1] + dlon, 2))))
-            if isinstance(entry, dict) and isinstance(entry.get("places"), list):
-                return entry["places"]
+    # Geocoders place a city's centre a few kilometres apart; the nearest entry within 8 km
+    # is the same city.
+    best, best_km = None, 8.0
+    for coords, entry in _SEED.items():
+        try:
+            lat, lon = (float(v) for v in coords.split(","))
+        except ValueError:
+            continue
+        km = distance_km(
+            {"latitude": key[0], "longitude": key[1]}, {"latitude": lat, "longitude": lon}
+        )
+        if km <= best_km and isinstance(entry, dict) and isinstance(entry.get("places"), list):
+            best, best_km = entry["places"], km
+    if best:
+        return best
     return None
 
 

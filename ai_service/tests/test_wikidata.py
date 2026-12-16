@@ -126,6 +126,9 @@ def test_popular_cities_come_from_the_built_in_list(monkeypatch):
     with client(status=503) as down:
         found = wikidata_places(38.725, -9.149, down)  # a slightly different centre
         assert not down.seen and found[0]["name"] == "Belem Tower"
+        # Istanbul-style offsets (2.5 km) still match; another city 30 km away does not.
+        assert wikidata_places(38.74, -9.11, down)[0]["name"] == "Belem Tower"
+        assert wikidata_places(38.98, -9.14, down) == []
 
 
 def test_the_shipped_city_list_is_well_formed():
