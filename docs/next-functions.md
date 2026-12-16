@@ -337,6 +337,15 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 - **Smart features in context, not promoted:** replan, I'm tired, rain, lock, cheaper, near me, leave now, packing.
 - **Quality:** no dead buttons and no mock data; loading, empty and error states; optimised images; responsive. Visually checked, and builds and tests pass.
 
+## Next session: where to resume (17 December, late)
+
+Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98dc6d). Owner's queue, in order:
+1. Prices on every activity, and going over budget with a notice (see the chat-edits to-do).
+2. A proper sign-in and create-account page.
+3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
+4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
+5. Scrolling to the top when switching pages and tabs.
+
 ## Checkpoint, 17 December: chat changes search for real places
 
 - `ai_service/edit_search.py`: when a chat request names a cuisine or a kind of place (pizza, sushi, café, bar, museum and the other `local_places` categories), it searches OpenStreetMap near that day's stops before the editor decides. Matches within 1.5 km, minus exclusions and places already in the trip, are added to the candidates and marked `searched`. The AI is told to use them, to choose the stop itself when the request says "any", and never to ask the traveller to name a venue.
@@ -377,3 +386,7 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 - The owner suggested taking Wanderlog's guides directly. **Do not copy them.** That content belongs to Wanderlog and its users. Build our own guides instead: generate them with our own pipeline (real places from OpenStreetMap and Wikipedia, grouped days, checked walks), review them, and store them as published guides. Wanderlog is a reference for the idea and layout only.
 - Requirement: before showing price estimates, ask for the departure location, so flight cost can be estimated (as a search/compare range, never an invented fare; see the flights and hotels to-do). Opening a guide copies it into the traveller's own trip, where every edit, lock and chat change already works.
 - Needs: a guides list page (filter by city and length), a guide page (days, map, estimated costs), "Use this trip" (asks departure city and dates), and a small admin or script to generate and publish guides.
+
+## To do later (owner, 17 December): scrolling when switching pages and tabs
+
+- Moving between pages and between the top tabs (Itinerary, Costs, Flights, Hotels, Packing, and the nav links) does not always land at the top of the page. Fix every such case so each switch opens at the very top, unless a link targets a section on purpose (such as /#questions or "Ask for a change"). Check desktop and mobile, and add a browser test.
