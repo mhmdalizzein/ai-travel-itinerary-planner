@@ -222,7 +222,24 @@ def _write_cache(key, places):
         pass  # The cache only saves time; planning works without it.
 
 
-GONE = ("demolished", "defunct", "no longer exists", "no longer standing")
+GONE = (
+    "demolished",
+    "defunct",
+    "no longer exists",
+    "no longer standing",
+    "which stood",
+    "that stood",
+    "destroyed in",
+    "until it was destroyed",
+)
+
+
+def _gone(description):
+    """A place the description says is no longer there ("which stood", "destroyed in 1381")."""
+    text = description.lower()
+    if text.startswith(("former ", "destroyed ")):
+        return True
+    return any(w in text for w in GONE) and "rebuilt" not in text
 
 
 def wikidata_places(lat, lon, client):
@@ -282,8 +299,7 @@ def wikidata_places(lat, lon, client):
             or not -180 <= plon <= 180
             or kind is None
             # "Mosque and former church" is open today; "former palace" is not.
-            or desc.lower().startswith(("former ", "destroyed "))
-            or any(w in desc.lower() for w in GONE)
+            or _gone(desc)
         ):
             continue
         if qid in found:
@@ -502,7 +518,18 @@ def discover_places(destination, interests="", exclusion="", client=None):
             client.close()
 
 
-SKIP_UNLESS_ASKED = ("stadium", "sports venue", "arena", "shopping", "mall", "bullring", "archive")
+SKIP_UNLESS_ASKED = (
+    "stadium",
+    "sports venue",
+    "sports club",
+    "football club",
+    "arena",
+    "shopping",
+    "mall",
+    "bullring",
+    "archive",
+    "nightclub",
+)
 
 
 def _from_wikidata(known, lat, lon, interests, exclusion):
@@ -510,8 +537,22 @@ def _from_wikidata(known, lat, lon, interests, exclusion):
     terms = [w for w in re.findall(r"[\w]+", normalized(interests)) if len(w) > 3]
     excluded = [normalized(t) for t in written_exclusions(exclusion) if t]
     wanted, others = [], []
+    museums = [k for k in known if "museum" in k["description"].lower()]
     for item in known:
         text = normalized(f"{item['name']} {item['description']}")
+        if _gone(item["description"]):
+            continue
+        # A sculpture in a museum is seen inside that museum, not as a separate stop.
+        if (
+            any(w in text for w in ("statue", "sculpture"))
+            and not any(w in terms for w in ("statue", "statues", "sculpture", "sculptures"))
+            and (
+                "museum" in text
+                or "louvre" in text
+                or any(distance_km(item, m) < 0.3 for m in museums if m is not item)
+            )
+        ):
+            continue
         if any(t in text for t in excluded):
             continue
         if any(w in text for w in SKIP_UNLESS_ASKED) and not any(w in text for w in terms):

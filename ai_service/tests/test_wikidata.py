@@ -140,3 +140,57 @@ def test_the_shipped_city_list_is_well_formed():
         assert entry["places"] and all(
             p["name"] and -90 <= p["latitude"] <= 90 and p["kinds"] for p in entry["places"]
         )
+
+
+def test_museum_pieces_and_vanished_places_are_not_stops():
+    known = [
+        {
+            "qid": "Q1",
+            "name": "Louvre",
+            "description": "art museum in Paris",
+            "latitude": 48.8606,
+            "longitude": 2.3376,
+            "links": 200,
+            "kinds": ["Art"],
+        },
+        {
+            "qid": "Q2",
+            "name": "Venus de Milo",
+            "description": "ancient Greek marble statue",
+            "latitude": 48.8607,
+            "longitude": 2.3377,
+            "links": 120,
+            "kinds": ["History"],
+        },
+        {
+            "qid": "Q3",
+            "name": "Tuileries Palace",
+            "latitude": 48.862,
+            "longitude": 2.332,
+            "description": "royal palace in Paris which stood on the right bank",
+            "links": 90,
+            "kinds": ["History"],
+        },
+        {
+            "qid": "Q4",
+            "name": "Christ the Redeemer",
+            "description": "colossal statue of Jesus",
+            "latitude": 48.87,
+            "longitude": 2.30,
+            "links": 150,
+            "kinds": ["History"],
+        },
+        {
+            "qid": "Q5",
+            "name": "Old Church",
+            "description": "church destroyed in 1755 and rebuilt",
+            "latitude": 48.85,
+            "longitude": 2.34,
+            "links": 40,
+            "kinds": ["History"],
+        },
+    ]
+    names = [p["name"] for p in _from_wikidata(known, 48.8566, 2.3522, "", "")]
+    assert names == ["Louvre", "Christ the Redeemer", "Old Church"]
+    asked = [p["name"] for p in _from_wikidata(known, 48.8566, 2.3522, "ancient sculpture", "")]
+    assert "Venus de Milo" in asked
