@@ -1,7 +1,11 @@
 """Worldwide source-backed preview. Source-listed places are not confirmed bookings."""
 
+import json
+import os
 import re
+import time
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx
@@ -148,6 +152,46 @@ SPARQL = """SELECT ?item ?itemLabel ?itemDescription ?lat ?lon ?links ?type WHER
 
 
 _KNOWN = {}
+# Well-known places change slowly; a city found once is kept on disk for 30 days.
+CACHE_FILE = Path(
+    os.environ.get("PLACE_CACHE_FILE")
+    or Path(__file__).resolve().parents[1] / "backend/storage/places-cache.json"
+)
+CACHE_DAYS = 30
+
+
+def _cache_key(key):
+    return f"{key[0]:.2f},{key[1]:.2f}"
+
+
+def _read_cache(key):
+    try:
+        entry = json.loads(CACHE_FILE.read_text(encoding="utf-8")).get(_cache_key(key))
+        if not isinstance(entry, dict) or time.time() - entry.get("saved", 0) > CACHE_DAYS * 86400:
+            return None
+        places = entry.get("places")
+        return places if isinstance(places, list) and places else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _write_cache(key, places):
+    try:
+        data = json.loads(CACHE_FILE.read_text(encoding="utf-8")) if CACHE_FILE.exists() else {}
+        if not isinstance(data, dict):
+            data = {}
+        data[_cache_key(key)] = {"saved": time.time(), "places": places}
+        if len(data) > 500:
+            for old in sorted(data, key=lambda k: data[k].get("saved", 0))[: len(data) - 500]:
+                data.pop(old)
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        temp = CACHE_FILE.with_suffix(".tmp")
+        temp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        temp.replace(CACHE_FILE)
+    except (OSError, ValueError, TypeError):
+        pass  # The cache only saves time; planning works without it.
+
+
 GONE = ("former", "demolished", "destroyed", "defunct", "historical ", "no longer")
 
 
@@ -156,6 +200,10 @@ def wikidata_places(lat, lon, client):
     key = (round(lat, 2), round(lon, 2))
     if key in _KNOWN:
         return [dict(p, kinds=list(p["kinds"])) for p in _KNOWN[key]]
+    saved = _read_cache(key)
+    if saved:
+        _KNOWN[key] = saved
+        return [dict(p, kinds=list(p["kinds"])) for p in saved]
     rows = None
     # A busy centre (Istanbul, Rome) can be slow over 7 km; a tighter circle answers fast.
     for radius, links, wait in ((7, 10, 12), (4, 15, 12)):
@@ -221,6 +269,7 @@ def wikidata_places(lat, lon, client):
     places = sorted(found.values(), key=lambda p: -p["links"])
     if places:
         _KNOWN[key] = places
+        _write_cache(key, places)
         if len(_KNOWN) > 200:
             _KNOWN.pop(next(iter(_KNOWN)))
     return [dict(p, kinds=list(p["kinds"])) for p in places]

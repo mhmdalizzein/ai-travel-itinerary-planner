@@ -30,6 +30,10 @@ const env = {
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',
+        // Each test run starts without remembered places.
+        PLACE_CACHE_FILE: fileURLToPath(
+          new URL(`../backend/storage/places-cache-test-${process.pid}.json`, import.meta.url),
+        ),
         STAY_SEARCH_FIXTURES: fileURLToPath(
           new URL('../tests/frontend/data/nominatim.json', import.meta.url),
         ),

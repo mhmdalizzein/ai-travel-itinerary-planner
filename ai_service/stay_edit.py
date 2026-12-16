@@ -9,7 +9,7 @@ from pydantic import Field, ValidationError
 from .edits import EditRequest, clock, minute
 from .geography import resolve_stay
 from .models import StrictModel
-from .planner import destination_center, walk_minutes
+from .planner import LONG_WALK, destination_center, stay_leg, walk_minutes
 
 
 class StayChange(StrictModel):
@@ -72,7 +72,8 @@ def change_stay(body: StayChange, client=None):
         if place is None:
             continue
         old = first.get("travel_minutes_before")
-        new = walk_minutes(stay, place)
+        new = stay_leg(stay, place)
+        how = "min walk" if walk_minutes(stay, place) <= LONG_WALK else "min by bus, train or taxi"
         if before and old:
             # Switching hotels keeps the time the traveller leaves; stops move by the walk change.
             leave = minute(first["start_time"]) - old
@@ -92,7 +93,7 @@ def change_stay(body: StayChange, client=None):
             {
                 "label": f"Day {number}: {first['title']}",
                 "before": f"{old} min walk" if old else "Walk not estimated",
-                "after": f"{new} min walk (estimate), leave by "
+                "after": f"{new} {how} (estimate), leave by "
                 f"{clock(minute(first['start_time']) - new)}, starts {first['start_time']}",
             }
         )
@@ -106,6 +107,6 @@ def change_stay(body: StayChange, client=None):
         "kind": "proposal",
         "plan": changed,
         "changes": changes,
-        "message": "Here's your trip from the new place to stay. Each day starts and ends there; walking times are estimates.",
+        "message": "Here's your trip from the new place to stay. Each day starts and ends there; travel times are estimates.",
         "mode": "guided",
     }

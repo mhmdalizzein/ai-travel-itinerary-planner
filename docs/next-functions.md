@@ -242,3 +242,9 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 - Hotels tab: "Picked for your budget" (`POST /api/hotels/pick` -> `/v1/hotels/pick`, `ai_service/hotels.py`). The trip budget per day (rough euro conversion, used only to choose a class) selects budget / mid-range / comfort; real OpenStreetMap hotels with star ratings near the median of the plan's stops are ranked by class fit and distance. No prices are shown or invented: each pick links to a Booking.com search for that hotel and dates, its own website when listed, and "Start my days here", which opens the itinerary chat with "I'm staying at ..." drafted for the existing stay-change flow.
 - Tests: `test_wikidata.py`, `test_hotels.py`, two browser tests in `trip-tools.spec.ts`; the browser fixture stubs `/api/hotels/pick` with a 503 by default.
 - Next: send the stay pick through the AI build when Gemini is configured; live in-app hotel prices still need a provider.
+
+## Current checkpoint - realistic days and hotel legs, 16 December 2026
+
+- Lunch is no longer scheduled mid-morning: when the first stop ends early, the "Lunch, coffee & free time" break runs until at least 13:00 (planner.py and the browser copy in curated.ts). Main stops stay at two or three per day as the requirements set.
+- A hotel leg longer than a 35-minute walk is planned as bus, train or taxi (`stay_leg` in planner.py, `stayLeg` in stay.ts): roughly 12 minutes of walking and waiting plus 18 km/h door to door, rounded to 5 minutes and labelled as an estimate, not a timetable. The build, the AI path, the stay change by chat and the itinerary labels all use it.
+- Hotel picks prefer the English OpenStreetMap name (`name:en`) when one exists.

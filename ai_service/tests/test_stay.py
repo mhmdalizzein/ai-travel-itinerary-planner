@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from ai_service.geography import AmbiguousPlace, resolve_stay
 from ai_service.models import PlanningRequest
-from ai_service.planner import build_catalog_preview, distance_km, walk_minutes
+from ai_service.planner import build_catalog_preview, distance_km, stay_leg, walk_minutes
 from ai_service.tests.test_planning import minutes, payload  # noqa: F401
 
 ROME = {"city_name": "Rome", "country_code": "IT", "latitude": 41.8919, "longitude": 12.5113}
@@ -85,7 +85,7 @@ def test_each_day_starts_with_a_walk_from_the_stay(payload):  # noqa: F811
     for day, plain in zip(plan["days"], without["days"]):
         places = [a for a in day["activities"] if a["place"]]
         first = places[0]
-        assert first["travel_minutes_before"] == walk_minutes(stay, first["place"])
+        assert first["travel_minutes_before"] == stay_leg(stay, first["place"])
         # The day still leaves at 09:30; the first visit begins after the walk.
         arrive = minutes("09:30") + first["travel_minutes_before"]
         assert minutes(first["start_time"]) == -(-arrive // 5) * 5
@@ -125,3 +125,13 @@ def test_the_stay_endpoint_centres_catalog_cities_and_returns_choices(monkeypatc
     assert response.status_code == 422
     assert response.json()["error"]["choices"] == ["A, B", "C, D"]
     assert 41.8 < seen["latitude"] < 42.0 and 12.4 < seen["longitude"] < 12.6
+
+
+def test_a_long_way_from_the_hotel_is_planned_by_transit_not_on_foot():
+    hotel = {"latitude": 35.0285, "longitude": 135.7806}  # northern Kyoto
+    near = {"latitude": 35.0270, "longitude": 135.7790}
+    fushimi = {"latitude": 34.9671, "longitude": 135.7727}
+    assert stay_leg(hotel, near) == walk_minutes(hotel, near)
+    by_transit = stay_leg(hotel, fushimi)
+    assert walk_minutes(hotel, fushimi) > 100
+    assert 35 <= by_transit < 60 and by_transit % 5 == 0

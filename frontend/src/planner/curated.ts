@@ -219,13 +219,15 @@ export function buildCuratedPlan(
       });
       cursor = finish;
       if (index === Math.min(selected.length - 1, prefs.pace === 2 ? 0 : 1)) {
+        // An early morning finish becomes coffee and wandering until lunch is over.
+        const restEnds = index < selected.length - 1 ? Math.max(cursor + 75, 13 * 60) : cursor + 75;
         activities.push({
           activity_id: `break-${dayIndex}-${crypto.randomUUID()}`,
           place_id: null,
           sequence_no: activities.length + 1,
           title: 'Lunch, coffee & free time',
           start_time: clock(cursor + 15),
-          end_time: clock(cursor + 75),
+          end_time: clock(restEnds),
           travel_minutes_before: 0,
           origin: 'user',
           place: null,
@@ -238,7 +240,7 @@ export function buildCuratedPlan(
             },
           ],
         });
-        cursor += 75;
+        cursor = restEnds;
       }
     });
     return { ...day, day_title: area.name, activities };

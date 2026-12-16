@@ -70,6 +70,21 @@ def walk_minutes(a, b):
     return max(5, math.ceil(distance_km(a, b) * 1.35 / 4.2 * 60))
 
 
+LONG_WALK = 35
+
+
+def stay_leg(a, b):
+    """Minutes from the hotel to a stop: walking, or for a long way bus, train or taxi.
+
+    Transit is a rough door-to-door estimate (12 min of walking and waiting plus 18 km/h),
+    not a timetable.
+    """
+    walk = walk_minutes(a, b)
+    if walk <= LONG_WALK:
+        return walk
+    return max(LONG_WALK, -(-(12 + distance_km(a, b) * 1.3 / 18 * 60) // 5) * 5)
+
+
 def stay_note(minutes):
     return f"About {minutes} min walk from where you are staying (estimate)."
 
@@ -151,7 +166,7 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
                 travel = (
                     walk_minutes(previous, place)
                     if previous
-                    else (walk_minutes(stay, place) if stay else 0)
+                    else (stay_leg(stay, place) if stay else 0)
                 )
                 # With a stay, the day's start time is when the traveller leaves it.
                 begins = at + (travel + 15 if previous else travel)
@@ -196,6 +211,9 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
                 if not break_added and (
                     len(activities) == (1 if prefs.pace == 2 else 2) or place is selected[-1]
                 ):
+                    # A morning that ends early becomes coffee and wandering until lunch is over,
+                    # so lunch is never scheduled mid-morning.
+                    rest_ends = max(at + 75, 13 * 60) if place is not selected[-1] else at + 75
                     activities.append(
                         {
                             "activity_id": f"break-{index}-{uuid4().hex[:12]}",
@@ -203,7 +221,7 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
                             "sequence_no": len(activities) + 1,
                             "title": "Lunch, coffee & free time",
                             "start_time": clock(at + 15),
-                            "end_time": clock(at + 75),
+                            "end_time": clock(rest_ends),
                             "travel_minutes_before": 0,
                             "origin": "user",
                             "place": None,
@@ -217,7 +235,7 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
                             ],
                         }
                     )
-                    at += 75
+                    at = rest_ends
                     break_added = True
             if activities and not break_added:
                 activities.append(

@@ -6,7 +6,8 @@ from ai_service.discovery import _from_wikidata, wikidata_places
 
 
 @pytest.fixture(autouse=True)
-def fresh_cache():
+def fresh_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(discovery, "CACHE_FILE", tmp_path / "places.json")
     discovery._KNOWN.clear()
     yield
     discovery._KNOWN.clear()
@@ -82,3 +83,22 @@ def test_a_city_is_looked_up_once():
         wikidata_places(38.72, -9.14, c)
         again = wikidata_places(38.721, -9.141, c)
         assert len(c.seen) == 1 and again[0]["name"] == "Castle of Saint George"
+
+
+def test_a_found_city_is_kept_on_disk_for_the_next_restart():
+    with client() as c:
+        wikidata_places(38.72, -9.14, c)
+    discovery._KNOWN.clear()  # as after a restart
+    with client(status=503) as down:
+        again = wikidata_places(38.72, -9.14, down)
+        assert not down.seen and again[0]["name"] == "Castle of Saint George"
+
+
+def test_an_old_or_broken_cache_is_ignored(monkeypatch):
+    discovery.CACHE_FILE.write_text("not json", encoding="utf-8")
+    with client() as c:
+        assert wikidata_places(38.72, -9.14, c)
+    monkeypatch.setattr(discovery, "CACHE_DAYS", -1)
+    discovery._KNOWN.clear()
+    with client(status=503) as down:
+        assert wikidata_places(38.72, -9.14, down) == []

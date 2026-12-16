@@ -112,6 +112,7 @@ def search_hotels(lat, lon, client):
                     "viewbox": f"{lon - d},{lat + d},{lon + d},{lat - d}",
                     "bounded": 1,
                     "extratags": 1,
+                    "namedetails": 1,
                     "limit": 40,
                 },
                 timeout=10,
@@ -128,7 +129,9 @@ def search_hotels(lat, lon, client):
     for item in raw[:40]:
         if not isinstance(item, dict) or item.get("type") not in KINDS:
             continue
-        name = item.get("name")
+        names = item.get("namedetails") if isinstance(item.get("namedetails"), dict) else {}
+        # Prefer the English name a traveller can search for; keep the local one otherwise.
+        name = names.get("name:en") or item.get("name")
         tags = item.get("extratags") if isinstance(item.get("extratags"), dict) else {}
         try:
             hlat, hlon = float(item["lat"]), float(item["lon"])

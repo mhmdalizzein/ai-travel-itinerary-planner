@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ai_service.models import PlanningRequest
-from ai_service.planner import build_catalog_preview, walk_minutes
+from ai_service.planner import build_catalog_preview, stay_leg
 from ai_service.stay_edit import StayChange, change_stay
 from ai_service.tests.test_planning import minutes, payload  # noqa: F401
 from ai_service.tests.test_stay import ARTEMIDE, client
@@ -38,7 +38,7 @@ def test_a_new_stay_reestimates_each_first_walk_and_keeps_the_departure(payload)
     }
     for before, after in zip(plan["days"], changed["days"]):
         first, was = after["activities"][0], before["activities"][0]
-        assert first["travel_minutes_before"] == walk_minutes(stay, first["place"])
+        assert first["travel_minutes_before"] == stay_leg(stay, first["place"])
         # A first hotel keeps the planned times.
         assert first["start_time"] == was["start_time"]
         # Stops keep their order, lengths and gaps.

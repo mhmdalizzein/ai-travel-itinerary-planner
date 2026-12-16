@@ -21,7 +21,14 @@ from .live_contract import (
     validate_schedule,
 )
 from .models import AvoidName, StrictModel
-from .planner import PlanningError, clock, cluster_candidates, distance_km, excluded, walk_minutes
+from .planner import (
+    PlanningError,
+    clock,
+    cluster_candidates,
+    distance_km,
+    excluded,
+    stay_leg,
+)
 from .providers import ProviderError, response_json
 
 
@@ -291,7 +298,7 @@ def to_plan(request, evidence, proposal):
             stay = request.preferences.stay
             if stay and place and previous is None:
                 # First stop of the day: estimated walk from where the traveller sleeps.
-                travel = walk_minutes(stay.model_dump(), place.model_dump())
+                travel = stay_leg(stay.model_dump(), place.model_dump())
             source = (
                 f"Source: {place.source_url}\nSource retrieved {place.retrieved_at.isoformat()}."
                 if place

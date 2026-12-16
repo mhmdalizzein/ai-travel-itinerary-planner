@@ -6,7 +6,7 @@ import { TripChat } from './TripChat';
 import { coordinates, durationLabel, estimate, money, minutes, type Plan } from './model';
 import { sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
-import { stayName, walkMinutes } from './stay';
+import { stayName, stayLeg } from './stay';
 import { useTripWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
 
@@ -60,7 +60,12 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
   const dayWeather = weather?.days.find((w) => w.date === day.day_date);
   const stay = plan.planning?.preferences.stay;
   const lastPlace = [...day.activities].reverse().find((a) => coordinates(a.place))?.place;
-  const walkBack = stay && lastPlace && coordinates(lastPlace) ? walkMinutes(lastPlace, stay) : 0;
+  const back = stay && lastPlace && coordinates(lastPlace) ? stayLeg(lastPlace, stay) : null;
+  const walkBack = back?.minutes ?? 0;
+  const firstPlace = day.activities.find((a) => coordinates(a.place))?.place;
+  const outByTransit = Boolean(
+    stay && firstPlace && coordinates(firstPlace) && stayLeg(stay, firstPlace).transit,
+  );
   const walking =
     day.activities.reduce(
       (sum, activity, n) => sum + (n > 0 || stay ? (activity.travel_minutes_before ?? 0) : 0),
@@ -162,9 +167,11 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                         activity.travel_minutes_before > 0 &&
                         (n > 0 || stay) ? (
                           <p className="preview-transfer">
-                            {activity.travel_minutes_before} min walk
                             {stay && !day.activities.slice(0, n).some((a) => a.place)
-                              ? ` from ${stayName(stay)} · estimate`
+                              ? `${activity.travel_minutes_before} min ${outByTransit ? 'by bus, train or taxi' : 'walk'} from ${stayName(stay)} · estimate`
+                              : `${activity.travel_minutes_before} min walk`}
+                            {stay && !day.activities.slice(0, n).some((a) => a.place)
+                              ? ''
                               : plan.planning?.routes === 'checked'
                                 ? ' · route checked'
                                 : ' · estimate'}
@@ -220,7 +227,8 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
           )}
           {day.activities.length && walkBack ? (
             <p className="preview-transfer stay-return">
-              {walkBack} min walk back to {stayName(stay!)} · estimate
+              {walkBack} min {back?.transit ? 'by bus, train or taxi' : 'walk'} back to{' '}
+              {stayName(stay!)} · estimate
             </p>
           ) : null}
         </div>
