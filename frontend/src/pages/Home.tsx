@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
 import { Arrow } from '../components/Arrow';
 import { romeDetails } from '../demo/rome';
 import rawDays from '../demo/rome.json';
-import { cents, estimate, money, type PlanDay } from '../planner/model';
+import { cents, estimate, money, type Plan, type PlanDay } from '../planner/model';
 import { dateLabel } from '../trips';
-import { destinationPhoto } from '../data/destinations';
 
 const days = rawDays as PlanDay[];
 const details = romeDetails();
@@ -63,14 +62,76 @@ function ExampleCard() {
   );
 }
 
+const ideas = ['Lisbon', 'Kyoto', 'Marrakech', 'New York', 'Istanbul'];
+
+const questions: [string, string][] = [
+  [
+    'Where can I plan a trip?',
+    'Any city or town in the world. Type it the way you’d say it; if the name matches several places, you choose the right one.',
+  ],
+  [
+    'Do I need an account?',
+    'No. You can plan and change a trip without one. Sign in when you want to save trips, share a link or come back on another device.',
+  ],
+  [
+    'How do I change my plan?',
+    'Under your schedule, write what you want, for example “On day 2 start after 10 and skip the museum”. You see the change before it’s applied, and you can undo it.',
+  ],
+  [
+    'Are times, prices and opening hours guaranteed?',
+    'No. Walking times and costs are estimates, and places change their hours. Check with each place before you go.',
+  ],
+  [
+    'How does the weather work?',
+    'Trips in the next two weeks show the forecast. Later trips show what the weather was on the same dates last year, clearly labelled.',
+  ],
+  [
+    'Can I book flights here?',
+    'You can compare current flights for your trip dates on the Flights tab. Booking and payment happen with the airline or booking site you choose.',
+  ],
+  [
+    'Who can see my trips?',
+    'Only you. A trip is visible to others only if you create a share link, and you can turn that link off at any time. Shared trips hide your notes and where you stay.',
+  ],
+];
+
+function daysUntil(date: string) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(`${date}T00:00:00`).getTime() - today.getTime()) / 86400000);
+}
+
+function countdown(date: string) {
+  const days = daysUntil(date);
+  if (days <= 0) return 'Happening now';
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
+}
+
+/** The saved trip that is happening now or starts soonest. */
+function upcomingTrip(trips: Plan[]) {
+  return trips
+    .filter((trip) => daysUntil(trip.details.end_date) >= 0)
+    .sort((a, b) => a.details.start_date.localeCompare(b.details.start_date))[0];
+}
+
 export function Home() {
   const { user } = useAuth();
   const { plan, saved } = usePlanner();
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const [place, setPlace] = useState('');
   useEffect(() => {
     if (hash === '#trip-search') navigate('/plan', { replace: true });
+    if (hash === '#questions')
+      requestAnimationFrame(() => document.getElementById('questions')?.scrollIntoView());
   }, [hash, navigate]);
+  function startPlanning(event: FormEvent) {
+    event.preventDefault();
+    const typed = place.trim();
+    navigate(typed ? `/plan?place=${encodeURIComponent(typed)}` : '/plan');
+  }
+  const next = upcomingTrip(saved);
 
   return (
     <>
@@ -92,29 +153,78 @@ export function Home() {
             Tell us where you’re going and what you love. Get a realistic schedule with real places,
             a map and walking routes.
           </p>
-          <div className="action-row">
-            <Link to="/plan" className="button hero-plan-link">
-              Start planning <Arrow />
-            </Link>
+          <form className="hero-search" role="search" onSubmit={startPlanning}>
+            <label htmlFor="home-place" className="visually-hidden">
+              Where are you going?
+            </label>
+            <input
+              id="home-place"
+              value={place}
+              maxLength={150}
+              autoComplete="off"
+              placeholder="Where are you going?"
+              onChange={(e) => setPlace(e.target.value)}
+            />
+            <button className="button hero-plan-link" type="submit">
+              Plan this trip <Arrow />
+            </button>
+          </form>
+          <div className="hero-ideas" aria-label="Ideas">
+            <span>Try</span>
+            {ideas.map((idea) => (
+              <Link key={idea} className="chip" to={`/plan?place=${encodeURIComponent(idea)}`}>
+                {idea}
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      {user || plan ? (
-        <div className="home-continue">
-          <div>
-            <strong>Welcome back.</strong>
-            <p>{plan ? plan.title : 'Your saved trips are waiting.'}</p>
-          </div>
-          <Link className="button secondary" to={plan ? '/itinerary' : '/my-trips'}>
-            {plan
-              ? 'Return to your open itinerary'
-              : saved.length
-                ? `Your saved trips (${saved.length})`
-                : 'Go to My trips'}{' '}
-            <Arrow />
-          </Link>
-        </div>
+      {plan || next || user ? (
+        <section className="home-continue" aria-label="Your trips">
+          {plan ? (
+            <div className="continue-item">
+              <span className="continue-label">Open now</span>
+              <strong>{plan.title}</strong>
+              <p>
+                {plan.details.destination.city_name} · {dateLabel(plan.details.start_date)}
+              </p>
+              <Link className="button secondary small" to="/itinerary">
+                Continue <Arrow />
+              </Link>
+            </div>
+          ) : null}
+          {next && next.id !== plan?.id ? (
+            <div className="continue-item">
+              <span className="continue-label">{countdown(next.details.start_date)}</span>
+              <strong>{next.title}</strong>
+              <p>
+                {next.details.destination.city_name} · {dateLabel(next.details.start_date)}
+              </p>
+              <Link className="button secondary small" to="/my-trips">
+                Your trips ({saved.length}) <Arrow />
+              </Link>
+            </div>
+          ) : null}
+          {!plan && !next && user ? (
+            <div className="continue-item">
+              <span className="continue-label">Welcome back</span>
+              <strong>
+                {saved.length
+                  ? `${saved.length} saved ${saved.length === 1 ? 'trip' : 'trips'}`
+                  : 'No trips yet'}
+              </strong>
+              <p>
+                {saved.length
+                  ? 'Pick up where you left off.'
+                  : 'Your first plan takes a few minutes.'}
+              </p>
+              <Link className="button secondary small" to={saved.length ? '/my-trips' : '/plan'}>
+                {saved.length ? 'Open My trips' : 'Start planning'} <Arrow />
+              </Link>
+            </div>
+          ) : null}
+        </section>
       ) : null}
 
       <section className="home-section" aria-labelledby="features-title">
@@ -172,33 +282,30 @@ export function Home() {
             <p>Write what you want different. You see a preview before anything changes.</p>
           </li>
           <li className="feature">
+            <div className="feature-visual mini-weather" aria-hidden="true">
+              <span>
+                <b>Day 1</b> Sunny · 24° / 15°
+              </span>
+              <span>
+                <b>Day 2</b> Showers · 19° / 13°
+              </span>
+            </div>
+            <h3>Weather for every day</h3>
+            <p>
+              A forecast when your trip is close, and last year’s weather when it’s further away.
+            </p>
+          </li>
+          <li className="feature">
             <div className="feature-visual mini-actions" aria-hidden="true">
               <span>Add to calendar</span>
               <span>Print or PDF</span>
-              <span>Share</span>
+              <span>Copy share link</span>
             </div>
             <h3>Take it with you</h3>
-            <p>Add every stop to your calendar, print it, or send it to whoever’s coming.</p>
-          </li>
-          <li className="feature">
-            <div className="feature-visual" aria-hidden="true">
-              <div className="mini-trip">
-                <img src={destinationPhoto(5)} alt="" loading="lazy" />
-                <span>
-                  <strong>Weekend in Paris</strong>
-                  <small>In 24 days</small>
-                </span>
-              </div>
-              <div className="mini-trip">
-                <img src={destinationPhoto(7)} alt="" loading="lazy" />
-                <span>
-                  <strong>Tokyo, first time</strong>
-                  <small>Draft</small>
-                </span>
-              </div>
-            </div>
-            <h3>Keep every trip</h3>
-            <p>Save trips to your account and pick up where you left off.</p>
+            <p>
+              Add every stop to your calendar, print it, or send a view-only link to whoever’s
+              coming.
+            </p>
           </li>
         </ul>
       </section>
@@ -234,27 +341,21 @@ export function Home() {
 
       <section
         className="home-section"
-        id="how-it-works"
+        id="questions"
         tabIndex={-1}
-        aria-labelledby="approach-title"
+        aria-labelledby="questions-title"
       >
         <div className="section-head">
-          <h2 id="approach-title">How it works</h2>
+          <h2 id="questions-title">Questions</h2>
         </div>
-        <ol className="home-steps">
-          <li>
-            <h3>Describe your trip</h3>
-            <p>Destination, dates, budget and what you enjoy — in your own words.</p>
-          </li>
-          <li>
-            <h3>Get a realistic plan</h3>
-            <p>Two or three main stops a day, grouped by area, with breaks and walking times.</p>
-          </li>
-          <li>
-            <h3>Fine-tune it</h3>
-            <p>Ask for changes in plain language until the plan feels right.</p>
-          </li>
-        </ol>
+        <div className="faq">
+          {questions.map(([question, answer]) => (
+            <details key={question}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
       </section>
     </>
   );

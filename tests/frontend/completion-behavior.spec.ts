@@ -26,8 +26,6 @@ async function route(page: Page, path: string) {
     await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   } else if (path === '/account') {
     await mainNav(page).getByRole('link', { name: 'Account', exact: true }).click();
-  } else if (path === '/help') {
-    await mainNav(page).getByRole('link', { name: 'Help', exact: true }).click();
   } else await page.goto(path);
 }
 async function rename(page: Page, title: string) {

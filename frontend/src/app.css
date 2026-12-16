@@ -668,18 +668,120 @@ input[type='checkbox'] {
   }
 }
 .home-continue {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: 1rem;
   margin-top: 1.25rem;
+}
+.continue-item {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
   padding: 1rem 1.25rem;
   border: 1px solid var(--brand-line);
   border-radius: var(--radius);
   background: var(--brand-soft);
 }
-.home-continue p {
+.continue-item p {
+  color: var(--ink-soft);
+  margin-bottom: 0.5rem;
+}
+.continue-label {
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hero-search {
+  display: flex;
+  gap: 0.5rem;
+  width: min(100%, 34rem);
+  margin-top: 1.5rem;
+  padding: 0.4rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+}
+.hero-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+.hero-search input:focus-visible {
+  outline: none;
+}
+.hero-search:focus-within {
+  outline: 3px solid var(--focus, #9cd3b4);
+  outline-offset: 2px;
+}
+.hero-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+.hero-ideas > span {
+  color: rgb(255 255 255 / 0.85);
+  margin-right: 0.25rem;
+}
+.hero-ideas .chip {
+  border-color: rgb(255 255 255 / 0.5);
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  text-decoration: none;
+  backdrop-filter: blur(4px);
+}
+.hero-ideas .chip:hover {
+  background: rgb(255 255 255 / 0.28);
+}
+@media (max-width: 520px) {
+  .hero-search {
+    flex-direction: column;
+    border-radius: var(--radius);
+  }
+  .hero-search input {
+    padding: 0.7rem;
+  }
+}
+.mini-weather {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+}
+.mini-weather span {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.mini-weather b {
+  margin-right: 0.4rem;
+  color: var(--brand);
+}
+.faq {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 48rem;
+}
+.faq details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.faq summary {
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.faq p {
+  padding: 0 1.25rem 1rem;
   color: var(--ink-soft);
 }
 .home-section {
@@ -2210,7 +2312,7 @@ progress::-moz-progress-bar {
 }
 
 /* ==========================================================================
-   My trips, account, auth, help
+   My trips, account, auth
    ========================================================================== */
 .page-heading-row {
   display: flex;
@@ -2362,8 +2464,7 @@ progress::-moz-progress-bar {
   color: var(--danger) !important;
 }
 .saved-empty,
-.empty-search,
-.help-empty {
+.empty-search {
   display: grid;
   gap: 0.75rem;
   justify-items: center;
@@ -2374,8 +2475,7 @@ progress::-moz-progress-bar {
   border-radius: var(--radius-lg);
 }
 .saved-empty p,
-.empty-search p,
-.help-empty p {
+.empty-search p {
   color: var(--muted);
 }
 .panel-loading {
@@ -2490,81 +2590,6 @@ progress::-moz-progress-bar {
 .switch-form a {
   color: var(--brand);
   font-weight: 600;
-}
-
-.help-page {
-  max-width: 50rem;
-  margin: 0 auto;
-}
-.help-heading p {
-  color: var(--muted);
-  margin-top: 0.35rem;
-}
-.help-search {
-  max-width: 30rem;
-}
-.help-count {
-  color: var(--muted);
-}
-.help-guides {
-  display: grid;
-  gap: 0.75rem;
-}
-.help-guide {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  scroll-margin-top: 5rem;
-}
-.help-guide summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
-  cursor: pointer;
-  list-style: none;
-}
-.help-guide summary::-webkit-details-marker {
-  display: none;
-}
-.help-guide summary h2 {
-  font-size: 1.1rem;
-}
-.help-guide summary::after {
-  content: '+';
-  color: var(--muted);
-  font-size: 1.4rem;
-  line-height: 1;
-}
-.help-guide[open] summary::after {
-  content: '−';
-}
-.help-guide-body {
-  display: grid;
-  gap: 1rem;
-  justify-items: start;
-  padding: 0 1.25rem 1.25rem;
-}
-.help-guide ol {
-  display: grid;
-  gap: 0.5rem;
-  padding-left: 1.2rem;
-  color: var(--ink-soft);
-}
-.help-note {
-  color: var(--muted);
-}
-.help-contact {
-  padding: 1.25rem;
-  border-radius: var(--radius);
-  background: var(--brand-soft);
-  display: grid;
-  gap: 0.5rem;
-  justify-items: start;
-}
-.help-contact p {
-  color: var(--ink-soft);
 }
 
 .credits-page {
@@ -2713,14 +2738,9 @@ progress::-moz-progress-bar {
 .google-route-actions {
   padding-top: 0.6rem;
 }
-.trip-heading p,
-.help-heading p {
+.trip-heading p {
   color: var(--muted);
   margin-top: 0.35rem;
-}
-.help-page section {
-  display: grid;
-  gap: 0.25rem;
 }
 .preview-heading .button.small {
   min-height: 2.4rem;
@@ -2848,4 +2868,21 @@ progress::-moz-progress-bar {
 }
 .shared-trip .trip-tools-wrap {
   margin-bottom: 1.5rem;
+}
+.flight-compare {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.flight-compare p {
+  color: var(--ink-soft);
+}
+.compare-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

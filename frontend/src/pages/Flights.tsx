@@ -20,6 +20,25 @@ type Results = {
   checked_at: string;
   live: boolean;
 };
+/** Search pages on comparison sites, prefilled; only built from validated airport codes. */
+export function compareLinks(trip: {
+  from: string;
+  to: string;
+  start: string;
+  end: string;
+  adults: number;
+  direct: boolean;
+}) {
+  if (!/^[A-Z]{3}$/.test(trip.from) || !/^[A-Z]{3}$/.test(trip.to)) return null;
+  const short = (date: string) => date.slice(2).replaceAll('-', '');
+  const kayakDates = trip.end ? `${trip.start}/${trip.end}` : trip.start;
+  const skyDates = trip.end ? `${short(trip.start)}/${short(trip.end)}` : short(trip.start);
+  return {
+    kayak: `https://www.kayak.com/flights/${trip.from}-${trip.to}/${kayakDates}/${trip.adults}adults${trip.direct ? '?fs=stops=0' : ''}`,
+    skyscanner: `https://www.skyscanner.net/transport/flights/${trip.from.toLowerCase()}/${trip.to.toLowerCase()}/${skyDates}/?adultsv2=${trip.adults}${trip.direct ? '&preferdirects=true' : ''}`,
+  };
+}
+
 export function Flights() {
   const { plan } = usePlanner();
   const { post } = useAuth();
@@ -64,8 +83,19 @@ export function Flights() {
   }, [results]);
   if (!plan) return <EmptyPlan />;
   const currentPlan = plan;
-  const validOrigin = /^[A-Z]{3}$/.test(origin);
-  const flightQuery = `Flights from ${origin} to ${plan.details.destination.city_name}, ${plan.details.destination.country_name ?? plan.details.destination.country_code} on ${plan.details.start_date}${roundTrip ? ` returning ${plan.details.end_date}` : ' one way'} for ${adults} ${adults === 1 ? 'adult' : 'adults'}${direct ? ' nonstop' : ''}`;
+  const originText = origin.trim();
+  const validOrigin = /^[A-Z]{3}$/.test(originText);
+  const canCompare = originText.length >= 2;
+  const destinationCode = /^[A-Z]{3}$/.test(arrival) ? arrival : '';
+  const links = compareLinks({
+    from: originText,
+    to: destinationCode,
+    start: plan.details.start_date,
+    end: roundTrip ? plan.details.end_date : '',
+    adults,
+    direct,
+  });
+  const flightQuery = `Flights from ${originText} to ${plan.details.destination.city_name}, ${plan.details.destination.country_name ?? plan.details.destination.country_code} on ${plan.details.start_date}${roundTrip ? ` returning ${plan.details.end_date}` : ' one way'} for ${adults} ${adults === 1 ? 'adult' : 'adults'}${direct ? ' nonstop' : ''}`;
   const external = `https://www.google.com/travel/flights?q=${encodeURIComponent(flightQuery)}`;
   async function search() {
     if (busy || !available || !validOrigin) return;
@@ -145,30 +175,34 @@ export function Flights() {
           }}
         >
           <div className="flight-fields">
-            {available ? (
-              <div className="field">
-                <label htmlFor="flight-arrival">Arrival airport code</label>
-                <input
-                  id="flight-arrival"
-                  maxLength={3}
-                  value={arrival}
-                  placeholder="Airport code, e.g. LHR"
-                  onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-                />
-              </div>
-            ) : null}
-            <div className="field wide">
+            <div className="field">
               <label htmlFor="flight-origin">Flying from</label>
               <input
                 id="flight-origin"
                 value={origin}
-                maxLength={3}
-                placeholder="Airport code, e.g. BEY"
-                autoCapitalize="characters"
-                onChange={(e) => setOrigin(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                maxLength={60}
+                placeholder="City or airport code, e.g. Beirut or BEY"
+                autoComplete="off"
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[<>]/g, '');
+                  setOrigin(/^[a-z]{3}$/i.test(value) ? value.toUpperCase() : value);
+                }}
                 aria-describedby="flight-airport-hint"
               />
-              <small id="flight-airport-hint">Three-letter code, such as BEY, LHR or PAR.</small>
+              <small id="flight-airport-hint">
+                A city works. Add airport codes to compare on more sites.
+              </small>
+            </div>
+            <div className="field">
+              <label htmlFor="flight-arrival">Arriving at</label>
+              <input
+                id="flight-arrival"
+                maxLength={3}
+                value={arrival}
+                placeholder="Airport code, optional"
+                autoCapitalize="characters"
+                onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+              />
             </div>
             <div className="field">
               <label htmlFor="flight-type">Journey</label>
@@ -200,31 +234,58 @@ export function Flights() {
             <input type="checkbox" checked={direct} onChange={(e) => setDirect(e.target.checked)} />{' '}
             Nonstop only
           </label>
-          <div className="action-row">
-            {available ? (
+          {available ? (
+            <div className="action-row">
               <button className="button" disabled={!validOrigin || busy}>
                 {busy ? 'Checking current fares…' : 'Find flights'}
               </button>
-            ) : null}
-            {validOrigin ? (
-              <a
-                className={available ? 'text-link' : 'button'}
-                href={external}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Search current flights ↗
-              </a>
-            ) : (
-              <p className="flight-note">Enter your departure airport to search.</p>
-            )}
-          </div>
+            </div>
+          ) : null}
         </form>
-        {!available ? (
-          <p className="flight-note">
-            We’ll open Google Flights with your route and dates already filled in.
-          </p>
-        ) : null}
+        <section className="flight-compare" aria-labelledby="compare-title">
+          <h3 id="compare-title">Compare current prices</h3>
+          {canCompare ? (
+            <>
+              <p>
+                Opens each site with your route, dates and travellers filled in. Prices there are
+                live; booking and payment happen on the site you choose.
+              </p>
+              <div className="compare-links">
+                <a className="button" href={external} target="_blank" rel="noopener noreferrer">
+                  Google Flights ↗
+                </a>
+                {links ? (
+                  <>
+                    <a
+                      className="button secondary"
+                      href={links.kayak}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Kayak ↗
+                    </a>
+                    <a
+                      className="button secondary"
+                      href={links.skyscanner}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Skyscanner ↗
+                    </a>
+                  </>
+                ) : null}
+              </div>
+              {!links ? (
+                <p className="flight-note">
+                  Enter both airport codes (for example BEY and FCO) to compare on Kayak and
+                  Skyscanner too.
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="flight-note">Enter where you’re flying from to compare prices.</p>
+          )}
+        </section>
         {error ? (
           <p role="alert" className="form-error">
             {error}

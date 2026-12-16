@@ -11,7 +11,7 @@ async function example(page: Page) {
 }
 test('visitors can plan while trip history requires account sign-in', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan this trip', exact: false }).click();
   await expect(page.getByLabel('Destination city')).toBeVisible();
   await expect(nav(page).getByRole('link', { name: 'My trips', exact: true })).toHaveCount(0);
   await page.goto('/my-trips');

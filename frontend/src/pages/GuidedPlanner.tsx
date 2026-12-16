@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useTripDraft } from '../trip-draft';
 import { usePlanner } from '../planner/context';
@@ -48,6 +48,25 @@ export function GuidedPlanner() {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const destinationChoice = query.get('destination');
+  const placeQuery = query.get('place');
+  const focusDates = useRef(false);
+  useEffect(() => {
+    // Home's "Where are you going?" box hands over what the traveller typed.
+    const typed = placeQuery?.trim().slice(0, 150);
+    if (!typed) return;
+    update({
+      destination_text: typed,
+      destination_id: '',
+      destination: undefined,
+      example_mode: false,
+    });
+    if (preferences.stay) setPreferences({ ...preferences, stay: undefined });
+    setStayText('');
+    setStep(0);
+    focusDates.current = true;
+    navigate('/plan', { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeQuery]);
   useEffect(() => {
     if (!destinationChoice) return;
     if (catalog.destinations.some((c) => String(c.destination_id) === destinationChoice))
@@ -101,6 +120,12 @@ export function GuidedPlanner() {
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
+      if (focusDates.current) {
+        // Arriving from Home with a destination: the next thing to answer is the dates.
+        focusDates.current = false;
+        document.getElementById('start_date')?.focus();
+        return;
+      }
       title.current?.focus({ preventScroll: true });
       title.current?.closest('.question-card')?.scrollIntoView({ block: 'start' });
     });
@@ -753,9 +778,7 @@ export function GuidedPlanner() {
                     Back
                   </button>
                 ) : (
-                  <Link className="text-link" to="/">
-                    Back to destinations
-                  </Link>
+                  <span />
                 )}
                 <button className="button" type="submit">
                   {resolving

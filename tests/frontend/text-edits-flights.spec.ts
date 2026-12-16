@@ -150,16 +150,32 @@ test('flights provide a real external search with trip dates and no invented far
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find flights', exact: true })).toHaveCount(0);
-  await page.getByLabel('Flying from').fill('bey');
-  const link = page.getByRole('link', { name: 'Search current flights', exact: false });
+  await page.getByLabel('Flying from').fill('Beirut');
+  const link = page.getByRole('link', { name: 'Google Flights', exact: false });
   await expect(link).toBeVisible();
   const url = new URL((await link.getAttribute('href'))!);
   expect(url.hostname).toBe('www.google.com');
-  expect(url.searchParams.get('q')).toContain('BEY to Rome');
+  expect(url.searchParams.get('q')).toContain('Beirut to Rome');
+  // Kayak and Skyscanner need airport codes on both ends.
+  await expect(page.getByRole('link', { name: 'Kayak', exact: false })).toHaveCount(0);
+  await page.getByLabel('Flying from').fill('bey');
+  await page.getByLabel('Arriving at').fill('fco');
   await page.getByLabel('Adults', { exact: true }).selectOption('2');
   await page.getByLabel('Nonstop only').check();
-  await expect(link).toHaveAttribute('href', /2%20adults/);
-  await expect(link).toHaveAttribute('href', /nonstop/);
+  await expect(link).toHaveAttribute('href', /BEY%20to%20Rome.*2%20adults.*nonstop/);
+  await expect(page.getByRole('link', { name: 'Kayak', exact: false })).toHaveAttribute(
+    'href',
+    'https://www.kayak.com/flights/BEY-FCO/2027-04-12/2027-04-14/2adults?fs=stops=0',
+  );
+  await expect(page.getByRole('link', { name: 'Skyscanner', exact: false })).toHaveAttribute(
+    'href',
+    'https://www.skyscanner.net/transport/flights/bey/fco/270412/270414/?adultsv2=2&preferdirects=true',
+  );
+  await page.getByLabel('Journey').selectOption('oneway');
+  await expect(page.getByRole('link', { name: 'Kayak', exact: false })).toHaveAttribute(
+    'href',
+    /BEY-FCO\/2027-04-12\/2adults/,
+  );
   await expect(page.locator('.flight-offer')).toHaveCount(0);
 });
 
@@ -292,7 +308,7 @@ for (const width of [375, 1440])
       .getByRole('link', { name: 'Itinerary', exact: true })
       .click();
     await save(page);
-    for (const path of ['/', '/my-trips', '/account', '/help', '/plan', '/does-not-exist']) {
+    for (const path of ['/', '/my-trips', '/account', '/plan', '/does-not-exist']) {
       await page.goto(path);
       await check(path.replaceAll('/', '') || 'home');
     }

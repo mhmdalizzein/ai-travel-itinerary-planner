@@ -44,7 +44,6 @@ export function RouteFocus() {
       '/flights': 'Flights',
       '/my-trips': 'My trips',
       '/account': 'Account',
-      '/help': 'Help',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
     document.getElementById('main-content')?.focus();
@@ -89,9 +88,6 @@ export function Header() {
             Current trip
           </NavLink>
         ) : null}
-        <NavLink className="nav-link" to="/help">
-          Help
-        </NavLink>
         {user ? (
           <NavLink className="button secondary header-account-link" to="/account">
             Account

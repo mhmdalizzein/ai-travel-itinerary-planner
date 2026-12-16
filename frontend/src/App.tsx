@@ -17,7 +17,6 @@ import { LegacyDayRedirect } from './pages/LegacyDayRedirect';
 
 import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
-import { Help } from './pages/Help';
 import { PhotoCredits } from './pages/PhotoCredits';
 import { SharedTrip } from './pages/SharedTrip';
 
@@ -48,7 +47,7 @@ export default function App() {
       <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/help" element={<Help />} />
+          <Route path="/help" element={<Navigate to="/#questions" replace />} />
           <Route path="/photo-credits" element={<PhotoCredits />} />
           <Route path="/shared/:token" element={<SharedTrip />} />
           <Route
@@ -201,7 +200,7 @@ export default function App() {
         </Link>
         <nav aria-label="Footer">
           <Link to="/">Home</Link>
-          <Link to="/help">Help</Link>
+          <Link to="/#questions">Questions</Link>
           <Link to="/photo-credits">Photo credits</Link>
           <Link {...(user ? { to: '/account' } : accountLink(location, '/login', keepPlanner))}>
             {user ? 'Account' : 'Sign in'}

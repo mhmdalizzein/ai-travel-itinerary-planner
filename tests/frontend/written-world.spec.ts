@@ -298,7 +298,7 @@ test('a worldwide trip sends the written arrival airport to flight search', asyn
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.getByRole('table', { name: 'Day 1 schedule' })).toBeVisible();
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
-  await page.getByLabel('Arrival airport code').fill('grx');
+  await page.getByLabel('Arriving at').fill('grx');
   await page.getByLabel('Flying from').fill('bey');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No offers found' })).toBeVisible();

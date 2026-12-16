@@ -10,12 +10,12 @@ test('Home leads to one planning form and destination links keep earlier inputs'
 }) => {
   await page.goto('/');
   await expect(page.getByLabel('Destination city')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Start planning', exact: true })).toHaveAttribute(
-    'href',
-    '/plan',
-  );
-  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
-  await page.getByLabel('Destination city').fill('Paris, France');
+  // What the traveller types on Home arrives in the planner, ready for dates.
+  await page.getByLabel('Where are you going?').fill('Paris, France');
+  await page.getByRole('button', { name: 'Plan this trip', exact: false }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
+  await expect(page.getByText('Back to destinations')).toHaveCount(0);
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -86,20 +86,20 @@ test('Google Maps routes retain every pinned leg and split long days for mobile 
   expect(search.searchParams.get('query')).toBe('Cafe & bakery / ? #, Rome');
 });
 
-test('Help has searchable task steps, useful destinations and an empty-state recovery', async ({
+test('Home answers common questions, idea chips start a plan, and old Help links land there', async ({
   page,
 }) => {
   await page.goto('/help');
-  await page.getByLabel('Search help').fill('walking route');
-  await expect(page.locator('.help-guide')).toHaveCount(1);
-  await expect(page.locator('.help-guide ol li')).toHaveCount(3);
-  await expect(page.locator('.help-guide a.button')).toHaveAttribute('href', '/example');
-  await page.getByLabel('Search help').fill('no such guide 938192');
-  await expect(page.getByRole('heading', { name: 'No matching guide' })).toBeVisible();
-  await page.getByRole('button', { name: 'Show all guides' }).click();
-  await expect(page.locator('.help-guide')).toHaveCount(6);
-  await page.getByRole('link', { name: 'Go to the planning form', exact: false }).click();
-  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page).toHaveURL(/\/#questions$/);
+  const questions = page.locator('#questions details');
+  await expect(questions).toHaveCount(7);
+  await questions.filter({ hasText: 'Can I book flights here?' }).locator('summary').click();
+  await expect(questions.filter({ hasText: 'Can I book flights here?' })).toContainText(
+    'Flights tab',
+  );
+  await page.getByRole('link', { name: 'Kyoto', exact: true }).click();
+  await expect(page.getByLabel('Destination city')).toHaveValue('Kyoto');
+  await expect(page.getByLabel('Start date', { exact: true })).toBeFocused();
 });
 
 for (const width of [375, 1440])
@@ -109,7 +109,7 @@ for (const width of [375, 1440])
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 950 });
     await page.route('https://tile.openstreetmap.org/**', (r) => r.abort());
-    for (const path of ['/plan', '/help', '/example']) {
+    for (const path of ['/plan', '/', '/example']) {
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
@@ -163,7 +163,7 @@ test('an early destination click waits for session restoration before applying t
 
 test('itinerary and help stay usable with enlarged text', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 1000 });
-  for (const path of ['/example', '/help']) {
+  for (const path of ['/example', '/']) {
     await page.goto(path);
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '34px';

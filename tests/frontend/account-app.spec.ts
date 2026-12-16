@@ -151,7 +151,7 @@ test('the layout fits small phones, tablets and intermediate desktop widths', as
   await save(page.request, createEmptyPlan(romeDetails()), account.csrf_token);
   for (const width of [320, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const url of ['/', '/my-trips', '/trips/new', '/account', '/help']) {
+    for (const url of ['/', '/my-trips', '/trips/new', '/account', '/plan']) {
       await page.goto(url, { waitUntil: 'networkidle' });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
