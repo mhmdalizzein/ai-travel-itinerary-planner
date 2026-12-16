@@ -9,6 +9,8 @@ import { googlePlaceUrl } from './google-maps';
 import { stayName, stayLeg } from './stay';
 import { useTripWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
+import { useAuth } from '../auth';
+import { StopRating, useStopRatings } from './ratings';
 
 /** The day-by-day itinerary. With `shared`, it shows someone else's trip read-only. */
 export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
@@ -48,6 +50,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
     plan?.details.start_date ?? '',
     plan?.details.end_date ?? '',
   );
+  const { user } = useAuth();
+  // Ratings belong to a saved trip in the traveller's own account.
+  const canRate = Boolean(!shared && user && own?.saved_at);
+  const ratings = useStopRatings(own?.id ?? '', canRate);
   if (!plan) return null;
   const day = plan.days[Math.min(index, plan.days.length - 1)];
   const dayIndex = plan.days.indexOf(day);
@@ -205,6 +211,13 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                             ) : null}
                           </p>
                         ) : null}
+                        {canRate && activity.place ? (
+                          <StopRating
+                            title={activity.title}
+                            value={ratings.ratings[activity.activity_id]?.rating}
+                            onRate={(r) => void ratings.rate(activity.activity_id, r)}
+                          />
+                        ) : null}
                       </td>
                       <td
                         className={`preview-price${cost.unknown && !cost.known ? ' unknown' : ''}`}
@@ -225,6 +238,11 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
               <p>Ask below to add a place to this day.</p>
             </div>
           )}
+          {ratings.error ? (
+            <p className="form-error" role="alert">
+              {ratings.error}
+            </p>
+          ) : null}
           {day.activities.length && walkBack ? (
             <p className="preview-transfer stay-return">
               {walkBack} min {back?.transit ? 'by bus, train or taxi' : 'walk'} back to{' '}

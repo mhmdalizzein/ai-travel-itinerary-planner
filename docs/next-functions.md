@@ -248,3 +248,8 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
 - Lunch is no longer scheduled mid-morning: when the first stop ends early, the "Lunch, coffee & free time" break runs until at least 13:00 (planner.py and the browser copy in curated.ts). Main stops stay at two or three per day as the requirements set.
 - A hotel leg longer than a 35-minute walk is planned as bus, train or taxi (`stay_leg` in planner.py, `stayLeg` in stay.ts): roughly 12 minutes of walking and waiting plus 18 km/h door to door, rounded to 5 minutes and labelled as an estimate, not a timetable. The build, the AI path, the stay change by chat and the itinerary labels all use it.
 - Hotel picks prefer the English OpenStreetMap name (`name:en`) when one exists.
+
+## Current checkpoint - stop ratings for F5, 16 December 2026
+
+- Explicit feedback capture is implemented: "Good fit" / "Not for me" on each place of a saved trip, stored per account in `stop_ratings` with a server-side snapshot of the stop, plus a pseudonymised CSV export (`npm run export:ratings`). See docs/stop-ratings.md. Tests: `tests/frontend/ratings.spec.ts` (ownership, validation, persistence, clearing, guests).
+- F5 remains partial: no baseline, held-out evaluation or trained model yet, and the app makes no learning claim. The next step is to collect ratings, define the baseline and evaluation, then train only when the data supports it.

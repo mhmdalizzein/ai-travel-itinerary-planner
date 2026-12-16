@@ -133,6 +133,30 @@ CREATE TABLE activity_costs (
     CONSTRAINT ck_cost_amount CHECK (estimated_amount IS NULL OR estimated_amount >= 0)
 ) ENGINE=InnoDB;
 
+-- Explicit traveller ratings of planned stops (feedback dataset; no model is trained from it yet).
+CREATE TABLE stop_ratings (
+    rating_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED NOT NULL,
+    trip_id INT UNSIGNED NOT NULL,
+    activity_key VARCHAR(150) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    place_name VARCHAR(150) NOT NULL,
+    latitude DECIMAL(9,6) NULL,
+    longitude DECIMAL(9,6) NULL,
+    source_url VARCHAR(300) NULL,
+    city_name VARCHAR(120) NOT NULL,
+    day_number SMALLINT UNSIGNED NOT NULL,
+    stop_number SMALLINT UNSIGNED NOT NULL,
+    duration_minutes SMALLINT UNSIGNED NOT NULL,
+    rating TINYINT NOT NULL,
+    reason VARCHAR(200) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uq_rating_stop UNIQUE (trip_id, activity_key),
+    CONSTRAINT fk_rating_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_rating_trip FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE,
+    CONSTRAINT ck_rating_value CHECK (rating IN (-1, 1))
+) ENGINE=InnoDB;
+
 -- A cost row represents an applicable component of an activity's saved estimate.
 -- 0.00 means known free; NULL means unknown. A local_travel row covers travel
 -- BEFORE its activity. A custom final activity can represent a return journey.

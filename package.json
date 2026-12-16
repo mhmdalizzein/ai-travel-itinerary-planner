@@ -21,7 +21,8 @@
     "test:config": "node --test tests/runtime/*.test.mjs",
     "verify:openai": "node scripts/verify-openai.mjs",
     "setup:gemini": "node scripts/setup-gemini.mjs",
-    "verify:gemini": "node scripts/verify-gemini.mjs"
+    "verify:gemini": "node scripts/verify-gemini.mjs",
+    "export:ratings": "php backend/bin/export-ratings.php"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
