@@ -22,6 +22,7 @@ test('Home leads to one planning form and destination links keep earlier inputs'
   await page.getByLabel('Total trip budget').fill('400');
   await page.getByLabel('Your interests', { exact: true }).fill('History');
   await page.getByRole('link', { name: 'Itinerary home', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your trip, planned day by day.' })).toBeVisible();
   // Follow a destination link inside the app without reloading the page.
   await page.evaluate(() => {
     history.pushState({}, '', '/plan?destination=6');
