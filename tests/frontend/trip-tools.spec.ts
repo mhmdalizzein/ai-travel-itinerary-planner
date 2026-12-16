@@ -73,3 +73,47 @@ test('calendar lines fold within 75 bytes without splitting accented characters'
     `SUMMARY:${'Visite guidée — Église Saint-Étienne et ses fresques '.repeat(4)}`,
   );
 });
+
+test('each day shows its forecast, or a labelled past year, with the source', async ({ page }) => {
+  let query: URLSearchParams | null = null;
+  await page.route('**/api/weather?*', (route) => {
+    query = new URL(route.request().url()).searchParams;
+    return route.fulfill({
+      json: {
+        kind: 'past',
+        observed_year: 2026,
+        source: 'Open-Meteo',
+        days: [
+          { date: '2027-04-12', condition: 'Cloudy', high_c: 26, low_c: 11, rain_mm: 0 },
+          { date: '2027-04-13', condition: 'Rain', high_c: 22, low_c: 15, rain_mm: 6.7 },
+        ],
+      },
+    });
+  });
+  await page.goto('/example');
+  const line = page.locator('.day-weather');
+  await expect(line).toContainText('On this date in 2026: Cloudy · 26° / 11° · no rain');
+  expect(query!.get('start_date')).toBe('2027-04-12');
+  expect(query!.get('destination_id')).toBe('6');
+  await page.getByRole('button', { name: /^Day 2/ }).click();
+  await expect(line).toContainText('Rain · 22° / 15° · 6.7 mm rain');
+  await page.getByRole('button', { name: /^Day 3/ }).click();
+  await expect(line).toHaveCount(0);
+});
+
+test('the weather route validates dates and destinations on the server', async ({ page }) => {
+  for (const query of [
+    'destination_id=6&start_date=2027-04-14&end_date=2027-04-12',
+    'destination_id=6&start_date=2027-02-30&end_date=2027-03-02',
+    'destination_id=abc&start_date=2027-04-12&end_date=2027-04-14',
+    'destination_id=6&start_date=2027-01-01&end_date=2027-03-01',
+  ])
+    expect((await page.request.get(`/api/weather?${query}`)).status(), query).toBe(422);
+  expect(
+    (
+      await page.request.get(
+        '/api/weather?destination_id=999999&start_date=2027-04-12&end_date=2027-04-14',
+      )
+    ).status(),
+  ).toBe(404);
+});

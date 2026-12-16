@@ -143,3 +143,14 @@ The owner wants the product to feel AI-first and complete, using free models onl
 ## Current checkpoint - Continue with Google, 16 December 2026
 
 Implemented `/api/auth/google`, which verifies ID tokens locally against Google's keys, then links or creates the account (`users.google_sub`, with a migration). The sign-in and registration pages show the button when `GOOGLE_CLIENT_ID` is set. Four end-to-end tests use a key generated at run time. The owner must create a client ID (see docs/google-sign-in.md) before a real sign-in can be tried. Next: email verification and password reset, which need an email sender; changing the stay by chat; checking the walk from the stay on real streets in the AI path.
+
+## Current checkpoint - trip weather, 16 December 2026
+
+Each itinerary day shows its weather from Open-Meteo (free, no key), with the source linked.
+- **Trips that start within 15 days:** the daily forecast (condition, high/low, chance of rain).
+- **Later trips:** what was recorded on the same calendar dates in the most recent year already in the archive, labelled "On this date in <year>". It is never presented as a forecast. 29 February uses 28 February.
+- **Code:**
+  - `ai_service/weather.py` (`/v1/weather`): drops missing or impossible values instead of guessing them.
+  - PHP `GET /api/weather?destination_id&start_date&end_date` (`destinations.php` `trip_weather`): validates dates (up to 30 days), loads coordinates server-side, and allow-lists the returned fields.
+  - Frontend: `planner/weather.ts`, which shows nothing when weather is unavailable.
+- **Tests:** browser tests stub `/api/weather` by default (`fixtures.ts`). Coverage is `ai_service/tests/test_weather.py` (6 tests) and two browser tests in `trip-tools.spec.ts` (display and server validation).

@@ -7,6 +7,7 @@ import { coordinates, durationLabel, estimate, money, minutes } from './model';
 import { sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, walkMinutes } from './stay';
+import { useTripWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
 
 export function ItineraryPreview() {
@@ -37,6 +38,11 @@ export function ItineraryPreview() {
     });
     return () => cancelAnimationFrame(frame);
   }, [hash]);
+  const weather = useTripWeather(
+    plan?.details.destination.destination_id ?? 0,
+    plan?.details.start_date ?? '',
+    plan?.details.end_date ?? '',
+  );
   if (!plan) return null;
   const day = plan.days[Math.min(index, plan.days.length - 1)];
   const dayIndex = plan.days.indexOf(day);
@@ -46,6 +52,7 @@ export function ItineraryPreview() {
     total.unknown && !total.known
       ? 'Prices to confirm'
       : `${money(total.known, currency)}${total.unknown ? ' + prices to confirm' : ' estimated'}`;
+  const dayWeather = weather?.days.find((w) => w.date === day.day_date);
   const stay = plan.planning?.preferences.stay;
   const lastPlace = [...day.activities].reverse().find((a) => coordinates(a.place))?.place;
   const walkBack = stay && lastPlace && coordinates(lastPlace) ? walkMinutes(lastPlace, stay) : 0;
@@ -89,6 +96,14 @@ export function ItineraryPreview() {
                 {day.activities.length} {day.activities.length === 1 ? 'stop' : 'stops'}
                 {walking ? ` · ${durationLabel(walking)} travel` : ''} · {costLabel}
               </p>
+              {weather && dayWeather ? (
+                <p className="day-weather">
+                  {weatherLine(weather, dayWeather)}{' '}
+                  <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+                    Open-Meteo
+                  </a>
+                </p>
+              ) : null}
             </div>
             <button
               className="button secondary small map-toggle"

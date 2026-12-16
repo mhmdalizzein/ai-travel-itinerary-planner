@@ -62,3 +62,41 @@ function resolve_stay_place(PDO $pdo, array $body): array
     try { return ['stay'=>valid_stay($response['stay'] ?? null)]; }
     catch (HttpError) { throw new HttpError(503, 'The address could not be verified. Try again.'); }
 }
+
+/** Daily weather for a trip: a forecast when near, otherwise a past year's record. */
+function trip_weather(PDO $pdo): array
+{
+    rate_limit('weather:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 60, 600);
+    $id = filter_var($_GET['destination_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $dates = [];
+    foreach (['start_date', 'end_date'] as $key) {
+        $value = $_GET[$key] ?? '';
+        $parsed = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+        if (!$parsed || $parsed->format('Y-m-d') !== $value) throw new HttpError(422, 'Choose valid trip dates.');
+        $dates[$key] = $parsed;
+    }
+    $days = (int)$dates['start_date']->diff($dates['end_date'])->format('%r%a');
+    if ($id === false || $days < 0 || $days > 29) throw new HttpError(422, 'Choose a destination and up to 30 days.');
+    $q = $pdo->prepare('SELECT destination_id, timezone_name, location_metadata FROM destinations WHERE destination_id = ?');
+    $q->execute([$id]);
+    $row = $q->fetch();
+    if (!$row) throw new HttpError(404, 'This destination could not be found.');
+    $meta = $row['location_metadata'] ? json_decode($row['location_metadata'], true) : [];
+    $query = ['destination_id' => (int)$row['destination_id'], 'timezone_name' => $row['timezone_name'], 'start_date' => $dates['start_date']->format('Y-m-d'), 'end_date' => $dates['end_date']->format('Y-m-d')];
+    if (is_numeric($meta['latitude'] ?? null) && is_numeric($meta['longitude'] ?? null)) $query += ['latitude' => (float)$meta['latitude'], 'longitude' => (float)$meta['longitude']];
+    $weather = planning_service('/v1/weather', $query);
+    $bad = fn() => new HttpError(503, 'Weather is unavailable right now.');
+    if (!in_array($weather['kind'] ?? '', ['forecast', 'past'], true) || !is_array($weather['days'] ?? null) || count($weather['days']) > 30) throw $bad();
+    $clean = [];
+    foreach ($weather['days'] as $day) {
+        if (!is_array($day) || !is_string($day['date'] ?? null) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $day['date'])
+            || !in_array($day['condition'] ?? '', ['Clear', 'Partly cloudy', 'Cloudy', 'Fog', 'Drizzle', 'Rain', 'Snow', 'Thunderstorms', 'Mixed'], true)
+            || !is_int($day['high_c'] ?? null) || !is_int($day['low_c'] ?? null)) throw $bad();
+        $entry = ['date' => $day['date'], 'condition' => $day['condition'], 'high_c' => $day['high_c'], 'low_c' => $day['low_c']];
+        if (isset($day['rain_chance']) && is_int($day['rain_chance']) && $day['rain_chance'] >= 0 && $day['rain_chance'] <= 100) $entry['rain_chance'] = $day['rain_chance'];
+        if (isset($day['rain_mm']) && is_numeric($day['rain_mm']) && $day['rain_mm'] >= 0) $entry['rain_mm'] = round((float)$day['rain_mm'], 1);
+        $clean[] = $entry;
+    }
+    $year = $weather['observed_year'] ?? null;
+    return ['kind' => $weather['kind'], 'days' => $clean, 'source' => 'Open-Meteo', 'source_url' => 'https://open-meteo.com/', ...($weather['kind'] === 'past' && is_int($year) ? ['observed_year' => $year] : [])];
+}

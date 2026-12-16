@@ -2797,3 +2797,12 @@ progress::-moz-progress-bar {
   flex: 1;
   border-top: 1px solid var(--line);
 }
+
+.day-weather {
+  margin-top: 0.3rem;
+  color: var(--ink);
+}
+.day-weather a {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

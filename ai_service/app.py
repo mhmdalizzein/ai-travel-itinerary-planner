@@ -17,6 +17,7 @@ from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
+from .weather import WeatherQuery, trip_weather
 
 
 def create_app(service_token: str):
@@ -80,6 +81,26 @@ def create_app(service_token: str):
         except AmbiguousPlace as error:
             return JSONResponse(
                 {"error": {"message": str(error), "choices": error.choices}}, status_code=422
+            )
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/weather", dependencies=[Depends(authorize)])
+    def weather(body: WeatherQuery):
+        from .planner import destination_center
+
+        center = destination_center(body.model_dump())
+        try:
+            if center is None:
+                raise ValueError("Choose your destination first.")
+            return trip_weather(
+                center["latitude"],
+                center["longitude"],
+                body.timezone_name,
+                body.start_date,
+                body.end_date,
             )
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
