@@ -30,6 +30,11 @@ const env = {
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',
+        // Browser tests sign their own Google-style tokens with a key written here.
+        GOOGLE_CLIENT_ID: 'itinerary-test.apps.googleusercontent.com',
+        GOOGLE_CERTS_URL: fileURLToPath(
+          new URL('../backend/storage/google-test-certs.json', import.meta.url),
+        ),
       }
     : {}),
   APP_ORIGIN: `http://127.0.0.1:${webPort}`,

@@ -15,7 +15,8 @@ type AuthState = {
   ready: boolean;
   error: string;
   refresh: () => Promise<void>;
-  submit: (mode: 'login' | 'register', body: Record<string, string>) => Promise<void>;
+  submit: (mode: 'login' | 'register' | 'google', body: Record<string, string>) => Promise<void>;
+  googleClientId: string | null;
   signOut: () => Promise<void>;
   post: <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>;
 };
@@ -52,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('focus', onFocus);
   }, [refresh]);
 
-  async function submit(mode: 'login' | 'register', body: Record<string, string>) {
+  async function submit(mode: 'login' | 'register' | 'google', body: Record<string, string>) {
     const current = session ?? (await request<Session>('/session'));
     try {
       const next = await request<Session>(`/auth/${mode}`, { body, token: current.csrf_token });
@@ -101,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         submit,
         signOut,
         post,
+        googleClientId: session?.google_client_id ?? null,
       }}
     >
       {children}

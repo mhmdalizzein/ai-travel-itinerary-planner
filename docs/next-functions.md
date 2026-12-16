@@ -124,7 +124,7 @@ Local verification passed 216 Python cases, five configuration cases and twelve 
 The owner wants the product to feel AI-first and complete, using free models only. Suggested order, one finished block per session:
 
 1. **Starting point:** done; see the checkpoint below.
-2. **Official sign-in:** add "Continue with Google" (OAuth through Google Identity Services) alongside email and password, plus email verification and password reset by email. This needs the owner to create a Google OAuth client ID and a mail sender; never commit secrets.
+2. **Official sign-in:** Continue with Google is done (see docs/google-sign-in.md; the owner must add a client ID). Still to do: add "Continue with Google" (OAuth through Google Identity Services) alongside email and password, plus email verification and password reset by email. This needs the owner to create a Google OAuth client ID and a mail sender; never commit secrets.
 3. **AI everywhere, free only:** Gemini Free stays the default (Flash and Flash-Lite are free in AI Studio; the data terms require non-sensitive inputs). Groq's free tier (about 30 requests/min and 1,000/day on gpt-oss-120b, per late-2026 roundups) is a good free fallback for edits and suggestions. OpenRouter `:free` models allow only 50 requests a day without credits, so they're unsuitable as the primary provider. Use AI for: destination interpretation of free text when the geocoder fails, trip titles and day summaries, "why this stop" notes, and edit requests. Keep source-backed places and server validation in charge.
 4. **Tickets and flights:** Amadeus Self-Service closed on 17 July 2026, so there's no free self-serve flight search from it. Keep the current search/compare boundary (Duffel test mode is already wired). Never fabricate fares or issue tickets. Attraction tickets could link out to official venue pages first.
 5. **More:** a packing list or notes per trip, weather for the trip dates (Open-Meteo is free), opening-hours warnings when sources provide them, and sharing a read-only trip link.
@@ -138,3 +138,8 @@ The owner wants the product to feel AI-first and complete, using free models onl
 - **Also fixed:** chips had no base style anywhere (they rendered as grey buttons); `.chip` is now a shared pill style.
 - **Tests:** `ai_service/tests/test_stay.py` (9 tests), `tests/frontend/stay.spec.ts` (2 end-to-end tests through PHP and Python, including saving and server refusals). Live checks: Hotel Artemide and Via Nazionale 22 in Rome resolve; Termini and Park Hyatt Tokyo resolve or offer choices; Eiffel Tower is refused for Rome.
 - **Next:** check the walk from the stay with OSRM in the AI path; let the chat change the stay ("I moved to a hotel near Termini"); then Google sign-in.
+
+
+## Current checkpoint - Continue with Google, 16 December 2026
+
+Implemented `/api/auth/google`, which verifies ID tokens locally against Google's keys, then links or creates the account (`users.google_sub`, with a migration). The sign-in and registration pages show the button when `GOOGLE_CLIENT_ID` is set. Four end-to-end tests use a key generated at run time. The owner must create a client ID (see docs/google-sign-in.md) before a real sign-in can be tried. Next: email verification and password reset, which need an email sender; changing the stay by chat; checking the walk from the stay on real streets in the AI path.

@@ -1,0 +1,130 @@
+import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixtures';
+
+// The test server trusts the keys in this file instead of Google's published keys,
+// so these tests exercise the real signature, issuer, audience and expiry checks.
+const CERTS = resolve('backend/storage/google-test-certs.json');
+const CLIENT = 'itinerary-test.apps.googleusercontent.com';
+const trusted = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const stranger = generateKeyPairSync('rsa', { modulusLength: 2048 });
+
+test.beforeAll(() => {
+  mkdirSync(dirname(CERTS), { recursive: true });
+  const jwk = trusted.publicKey.export({ format: 'jwk' });
+  writeFileSync(CERTS, JSON.stringify({ keys: [{ ...jwk, kid: 'test-key', alg: 'RS256' }] }));
+});
+
+const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+function token(claims: Record<string, unknown> = {}, key: KeyObject = trusted.privateKey) {
+  const now = Math.floor(Date.now() / 1000);
+  const body = encode({
+    iss: 'https://accounts.google.com',
+    aud: CLIENT,
+    sub: `${Date.now()}${Math.floor(Math.random() * 1e6)}`,
+    email: `google-${crypto.randomUUID()}@example.test`,
+    email_verified: true,
+    name: 'Layla Haddad',
+    iat: now,
+    exp: now + 3600,
+    ...claims,
+  });
+  const data = `${encode({ alg: 'RS256', kid: 'test-key', typ: 'JWT' })}.${body}`;
+  return `${data}.${sign('RSA-SHA256', Buffer.from(data), key).toString('base64url')}`;
+}
+
+/** Stands in for Google's script: its button hands the page a prepared credential. */
+async function fakeGoogle(page: Page, credential: string) {
+  await page.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google = { accounts: { id: {
+        initialize(o) { window.__google = o; },
+        renderButton(el) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = 'Continue with Google';
+          b.onclick = () => window.__google.callback({ credential: ${JSON.stringify(credential)} });
+          el.append(b);
+        } } } };`,
+    }),
+  );
+}
+
+async function google(page: Page, credential: string) {
+  const session = await (await page.request.get('/api/session')).json();
+  return page.request.post('/api/auth/google', {
+    headers: { 'X-CSRF-Token': session.csrf_token },
+    data: { credential },
+  });
+}
+
+test('Continue with Google creates an account and signs the traveller in', async ({ page }) => {
+  const email = `google-${crypto.randomUUID()}@example.test`;
+  await fakeGoogle(page, token({ email }));
+  await page.goto('/login');
+  await expect(page.getByText('or use your email')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const session = await (await page.request.get('/api/session')).json();
+  expect(session.user).toMatchObject({ email, full_name: 'Layla Haddad' });
+  expect(session.google_client_id).toBe(CLIENT);
+});
+
+test('Google links to an existing email account instead of creating a second one', async ({
+  page,
+}) => {
+  const email = `linked-${crypto.randomUUID()}@example.test`;
+  const csrf = (await (await page.request.get('/api/session')).json()).csrf_token;
+  const created = await page.request.post('/api/auth/register', {
+    headers: { 'X-CSRF-Token': csrf },
+    data: { full_name: 'Email first', email, password: 'Linked-account-check-2026' },
+  });
+  const original = (await created.json()).user.user_id;
+  const csrf2 = (await (await page.request.get('/api/session')).json()).csrf_token;
+  await page.request.post('/api/auth/logout', { headers: { 'X-CSRF-Token': csrf2 }, data: {} });
+  const sub = `sub-${Date.now()}`;
+  const first = await google(page, token({ email: email.toUpperCase(), sub }));
+  expect(first.status(), await first.text()).toBe(200);
+  expect((await first.json()).user).toMatchObject({ user_id: original, full_name: 'Email first' });
+  const csrf3 = (await (await page.request.get('/api/session')).json()).csrf_token;
+  await page.request.post('/api/auth/logout', { headers: { 'X-CSRF-Token': csrf3 }, data: {} });
+  // The same Google account signs in again; a different Google account cannot take the email.
+  expect((await (await google(page, token({ email, sub }))).json()).user.user_id).toBe(original);
+  const csrf4 = (await (await page.request.get('/api/session')).json()).csrf_token;
+  await page.request.post('/api/auth/logout', { headers: { 'X-CSRF-Token': csrf4 }, data: {} });
+  expect((await google(page, token({ email, sub: `other-${sub}` }))).status()).toBe(409);
+});
+
+test('forged, expired, foreign and unverified Google tokens are refused', async ({ page }) => {
+  const now = Math.floor(Date.now() / 1000);
+  const refused: [string, number][] = [
+    [token({}, stranger.privateKey), 401],
+    [token({ aud: 'someone-else.apps.googleusercontent.com' }), 401],
+    [token({ iss: 'https://evil.example' }), 401],
+    [token({ exp: now - 600 }), 401],
+    [token({ email_verified: false }), 403],
+    [
+      token().replace(/\.[^.]+\./, `.${encode({ aud: CLIENT, sub: 'x', email: 'a@b.test' })}.`),
+      401,
+    ],
+    ['not-a-token-at-all-but-long-enough', 401],
+  ];
+  for (const [credential, status] of refused) {
+    const response = await google(page, credential);
+    expect(response.status(), `${status} for ${credential.slice(0, 20)}`).toBe(status);
+  }
+  expect((await (await page.request.get('/api/session')).json()).user).toBeNull();
+  const noCsrf = await page.request.post('/api/auth/google', { data: { credential: token() } });
+  expect(noCsrf.status()).toBe(403);
+});
+
+test('a failed Google sign-in keeps the email form usable', async ({ page }) => {
+  await fakeGoogle(page, token({ exp: 1 }));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page.getByRole('alert')).toContainText('could not be verified');
+  await expect(page.getByLabel('Email address')).toBeEnabled();
+});

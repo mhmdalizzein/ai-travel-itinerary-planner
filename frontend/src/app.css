@@ -2769,3 +2769,31 @@ progress::-moz-progress-bar {
   padding: 0.85rem 1.25rem 1.1rem;
   border-top: 1px solid var(--line);
 }
+
+.google-sign-in {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.google-sign-in[aria-disabled='true'] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.google-button-slot {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}

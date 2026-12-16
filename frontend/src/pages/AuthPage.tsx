@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -7,7 +8,7 @@ import { accountEntry } from '../account-entry';
 import { tripSearchFromState } from '../trip-search';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  const { user, submit } = useAuth();
+  const { user, submit, googleClientId } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const entry = accountEntry(params);
@@ -65,6 +66,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  async function signInWithGoogle(credential: string) {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    setErrors({});
+    try {
+      await submit('google', { credential });
+      navigate(entry.destination, { replace: true, state: entryState });
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Google sign-in failed. Please try again.');
+      requestAnimationFrame(() => feedback.current?.focus());
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="auth-layout">
       <aside className="auth-aside">
@@ -84,6 +101,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       </aside>
       <div className="auth-card">
         <h2>{register ? 'Create an account' : 'Sign in'}</h2>
+        {googleClientId ? (
+          <GoogleSignIn
+            clientId={googleClientId}
+            register={register}
+            disabled={busy}
+            onCredential={(credential) => void signInWithGoogle(credential)}
+          />
+        ) : null}
         <form noValidate onSubmit={handleSubmit} aria-busy={busy}>
           {message ? (
             <div ref={feedback} tabIndex={-1} className="form-error" role="alert">

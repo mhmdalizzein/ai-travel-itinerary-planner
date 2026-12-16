@@ -8,12 +8,18 @@ try {
         $pdo->exec('ALTER TABLE destinations ADD COLUMN location_metadata JSON NULL');
         echo "Added source-backed destination locations. Existing trips were preserved.\n";
     }
+    $changed = false;
     if (!$pdo->query("SHOW COLUMNS FROM trips LIKE 'planning_preferences'")->fetch()) {
         $pdo->exec('ALTER TABLE trips ADD COLUMN planning_preferences JSON NULL');
         echo "Added planning preferences. Existing trips were preserved.\n";
-    } else {
-        echo "Database schema is current.\n";
+        $changed = true;
     }
+    if (!$pdo->query("SHOW COLUMNS FROM users LIKE 'google_sub'")->fetch()) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN google_sub VARCHAR(64) NULL AFTER password_hash, ADD CONSTRAINT uq_users_google UNIQUE (google_sub)');
+        echo "Added Google sign-in links. Existing accounts were preserved.\n";
+        $changed = true;
+    }
+    if (!$changed) echo "Database schema is current.\n";
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\nRun this migration with an account that can ALTER the trips table.\n");
     exit(1);
