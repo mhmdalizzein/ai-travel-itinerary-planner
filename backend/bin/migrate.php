@@ -24,6 +24,11 @@ try {
         echo "Added read-only trip links. Existing trips were preserved.\n";
         $changed = true;
     }
+    if (!$pdo->query("SHOW COLUMNS FROM users LIKE 'reset_token_hash'")->fetch()) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN reset_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER google_sub, ADD COLUMN reset_expires_at DATETIME NULL AFTER reset_token_hash, ADD CONSTRAINT uq_users_reset UNIQUE (reset_token_hash)');
+        echo "Added password reset links. Existing accounts were preserved.\n";
+        $changed = true;
+    }
     if (!$changed) echo "Database schema is current.\n";
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\nRun this migration with an account that can ALTER the trips table.\n");

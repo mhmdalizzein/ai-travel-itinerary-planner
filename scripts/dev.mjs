@@ -40,6 +40,8 @@ const env = {
         ),
       }
     : {}),
+  // Without a real sender, local servers write emails to backend/storage/.../outbox.
+  MAIL_TRANSPORT: process.env.MAIL_TRANSPORT || 'log',
   APP_ORIGIN: `http://127.0.0.1:${webPort}`,
   VITE_API_TARGET: `http://127.0.0.1:${apiPort}`,
 };

@@ -2971,3 +2971,21 @@ progress::-moz-progress-bar {
   background: var(--brand);
   color: #fff;
 }
+
+.forgot-link {
+  justify-self: end;
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+.auth-page.single {
+  display: grid;
+  justify-items: center;
+}
+.auth-page.single .auth-card {
+  width: min(100%, 28rem);
+}
+.auth-page.single .auth-card > p,
+.auth-page.single form > p {
+  margin-bottom: 1rem;
+  color: var(--ink-soft);
+}

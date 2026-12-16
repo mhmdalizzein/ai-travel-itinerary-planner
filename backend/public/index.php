@@ -22,6 +22,8 @@ try {
     require dirname(__DIR__) . '/src/destinations.php';
     require dirname(__DIR__) . '/src/google_auth.php';
     require dirname(__DIR__) . '/src/sharing.php';
+    require dirname(__DIR__) . '/src/mail.php';
+    require dirname(__DIR__) . '/src/password_reset.php';
     require dirname(__DIR__) . '/src/ai_jobs.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
@@ -32,7 +34,7 @@ try {
         '/api/planning/discover' => 'POST', '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST', '/api/auth/google' => 'POST',
-        '/api/auth/logout' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
+        '/api/auth/logout' => 'POST', '/api/auth/forgot' => 'POST', '/api/auth/reset' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
         '/api/catalog' => 'GET', '/api/trip-details/validate' => 'POST',
         '/api/trips' => 'GET', '/api/trips/save' => 'POST', '/api/trips/remove' => 'POST',
     ];
@@ -54,7 +56,7 @@ try {
     }
     // Guests can obtain a CSRF token even while MySQL is temporarily unavailable.
     if ($path === '/api/session' && !isset($_SESSION['user_id'])) {
-        respond(['user' => null, 'csrf_token' => $_SESSION['csrf_token'], 'google_client_id' => google_client_id()]);
+        respond(['user' => null, 'csrf_token' => $_SESSION['csrf_token'], 'google_client_id' => google_client_id(), 'password_reset' => mail_available()]);
     }
     if ($path === '/api/auth/logout') {
         logout();
@@ -102,7 +104,12 @@ try {
         case '/api/planning/preview':
             respond(preview_itinerary($pdo, json_body(32768)));
         case '/api/session':
-            respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token'], 'google_client_id' => google_client_id()]);
+            respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token'], 'google_client_id' => google_client_id(), 'password_reset' => mail_available()]);
+        case '/api/auth/forgot':
+            respond(request_password_reset($pdo, json_body()));
+        case '/api/auth/reset':
+            if (current_user($pdo)) throw new HttpError(409, 'You are already signed in. Sign out before resetting a password.');
+            respond(complete_password_reset($pdo, json_body()));
         case '/api/auth/google':
             if (current_user($pdo)) throw new HttpError(409, 'You are already signed in. Sign out before switching accounts.');
             respond(['user' => google_sign_in($pdo, json_body()), 'csrf_token' => $_SESSION['csrf_token']]);

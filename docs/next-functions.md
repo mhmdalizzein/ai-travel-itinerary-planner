@@ -213,3 +213,14 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
   - several matches become a question.
 - **PHP check (`propose_stay_change`):** only the stay, a uniform time shift per day and the first walk may change. Everything else is refused.
 - **Tests:** the test server answers address lookups from `tests/frontend/data/nominatim.json` (env `STAY_SEARCH_FIXTURES`). Coverage is `ai_service/tests/test_stay_edit.py` and the chat test in `tests/frontend/stay.spec.ts`.
+
+## Current checkpoint - password reset, 16 December 2026
+
+- **Flow:** "Forgot password?" on sign-in leads to `/forgot-password`, then an emailed one-time 30-minute link to `/reset-password#token=`. See `docs/email-and-password-reset.md`.
+- **Code:**
+  - `backend/src/password_reset.php`;
+  - `backend/src/mail.php` (`log` or free Resend sender);
+  - `users.reset_token_hash` and `reset_expires_at`, added by migration;
+  - `frontend/src/pages/PasswordReset.tsx`.
+- **Tests:** `tests/frontend/password-reset.spec.ts` reads the test server's outbox.
+- **Owner step:** to send real email, set `MAIL_TRANSPORT=resend`, `RESEND_API_KEY` and `MAIL_FROM` privately.

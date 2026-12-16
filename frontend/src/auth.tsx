@@ -17,6 +17,7 @@ type AuthState = {
   refresh: () => Promise<void>;
   submit: (mode: 'login' | 'register' | 'google', body: Record<string, string>) => Promise<void>;
   googleClientId: string | null;
+  passwordReset: boolean;
   signOut: () => Promise<void>;
   post: <T>(path: string, body: unknown, signal?: AbortSignal) => Promise<T>;
 };
@@ -103,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         post,
         googleClientId: session?.google_client_id ?? null,
+        passwordReset: session?.password_reset === true,
       }}
     >
       {children}

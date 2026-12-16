@@ -1,5 +1,10 @@
 export type User = { user_id: number; full_name: string; email: string };
-export type Session = { user: User | null; csrf_token: string; google_client_id?: string | null };
+export type Session = {
+  user: User | null;
+  csrf_token: string;
+  google_client_id?: string | null;
+  password_reset?: boolean;
+};
 
 export class ApiError extends Error {
   constructor(

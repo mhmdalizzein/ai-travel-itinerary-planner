@@ -8,7 +8,7 @@ import { accountEntry } from '../account-entry';
 import { tripSearchFromState } from '../trip-search';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
-  const { user, submit, googleClientId } = useAuth();
+  const { user, submit, googleClientId, passwordReset } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const entry = accountEntry(params);
@@ -192,6 +192,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 <p id="password-hint" className="field-hint">
                   At least 12 characters. A short phrase works well.
                 </p>
+              ) : passwordReset ? (
+                <Link className="forgot-link" to="/forgot-password">
+                  Forgot password?
+                </Link>
               ) : null}
               {errors.password ? (
                 <p id="password-error" className="field-error">
