@@ -2,8 +2,11 @@
     python scripts/build_places_seed.py . ai_service/data/places-seed.json <scratch cache file>
 Existing cities are kept; delete the file to rebuild everything."""
 
-import json, sys, time
+import json
+import sys
+import time
 from pathlib import Path
+
 import httpx
 
 sys.path.insert(0, sys.argv[1])
