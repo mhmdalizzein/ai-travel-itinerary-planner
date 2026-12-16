@@ -1,4 +1,5 @@
 import { usePlanner } from '../planner/context';
+import { useAuth } from '../auth';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import { PlanningSummary } from '../planner/PlanningSummary';
@@ -7,11 +8,12 @@ import { TripTools } from '../planner/TripTools';
 import { PrintItinerary } from '../planner/PrintItinerary';
 
 export function Itinerary() {
-  const { plan } = usePlanner();
+  const { plan, saved } = usePlanner();
+  const { user } = useAuth();
   if (!plan) return <EmptyPlan />;
   return (
     <PlanLayout section="overview">
-      <TripTools plan={plan} />
+      <TripTools plan={plan} linkable={!!user && saved.some((trip) => trip.id === plan.id)} />
       <ItineraryPreview />
       <PrintItinerary plan={plan} />
       {plan.planning ? (

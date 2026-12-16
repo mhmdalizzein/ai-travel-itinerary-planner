@@ -3,15 +3,17 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePlanner } from './context';
 import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
-import { coordinates, durationLabel, estimate, money, minutes } from './model';
+import { coordinates, durationLabel, estimate, money, minutes, type Plan } from './model';
 import { sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, walkMinutes } from './stay';
 import { useTripWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
 
-export function ItineraryPreview() {
-  const { plan } = usePlanner();
+/** The day-by-day itinerary. With `shared`, it shows someone else's trip read-only. */
+export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
+  const { plan: own } = usePlanner();
+  const plan = shared ?? own;
   const [query] = useSearchParams();
   const requestedDay = Number(query.get('day') ?? 1);
   const [index, setIndex] = useState(0);
@@ -65,11 +67,13 @@ export function ItineraryPreview() {
     <section className="itinerary-preview" id="trip-preview" aria-labelledby="preview-title">
       <div className="preview-heading">
         <h2 id="preview-title" ref={title} tabIndex={-1}>
-          Your itinerary
+          {shared ? 'Itinerary' : 'Your itinerary'}
         </h2>
-        <a className="button secondary small" href="#trip-chat">
-          Ask for a change ↓
-        </a>
+        {shared ? null : (
+          <a className="button secondary small" href="#trip-chat">
+            Ask for a change ↓
+          </a>
+        )}
       </div>
       <div className="day-pills preview-day-tabs" role="group" aria-label="Preview a day">
         {plan.days.map((d, n) => (
@@ -233,17 +237,19 @@ export function ItineraryPreview() {
           ) : null}
         </aside>
       </div>
-      <TripChat
-        key={plan.id}
-        dayNumber={dayIndex + 1}
-        onApplied={(targetDay) => {
-          if (targetDay) setIndex(targetDay - 1);
-          requestAnimationFrame(() => {
-            title.current?.focus({ preventScroll: true });
-            document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });
-          });
-        }}
-      />
+      {shared ? null : (
+        <TripChat
+          key={plan.id}
+          dayNumber={dayIndex + 1}
+          onApplied={(targetDay) => {
+            if (targetDay) setIndex(targetDay - 1);
+            requestAnimationFrame(() => {
+              title.current?.focus({ preventScroll: true });
+              document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });
+            });
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -19,6 +19,11 @@ try {
         echo "Added Google sign-in links. Existing accounts were preserved.\n";
         $changed = true;
     }
+    if (!$pdo->query("SHOW COLUMNS FROM trips LIKE 'share_token_hash'")->fetch()) {
+        $pdo->exec('ALTER TABLE trips ADD COLUMN share_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER client_key, ADD UNIQUE KEY uq_trip_share (share_token_hash)');
+        echo "Added read-only trip links. Existing trips were preserved.\n";
+        $changed = true;
+    }
     if (!$changed) echo "Database schema is current.\n";
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\nRun this migration with an account that can ALTER the trips table.\n");

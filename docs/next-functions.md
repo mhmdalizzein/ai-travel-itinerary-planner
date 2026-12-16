@@ -154,3 +154,10 @@ Each itinerary day shows its weather from Open-Meteo (free, no key), with the so
   - PHP `GET /api/weather?destination_id&start_date&end_date` (`destinations.php` `trip_weather`): validates dates (up to 30 days), loads coordinates server-side, and allow-lists the returned fields.
   - Frontend: `planner/weather.ts`, which shows nothing when weather is unavailable.
 - **Tests:** browser tests stub `/api/weather` by default (`fixtures.ts`). Coverage is `ai_service/tests/test_weather.py` (6 tests) and two browser tests in `trip-tools.spec.ts` (display and server validation).
+
+## Current checkpoint - read-only share links, 16 December 2026
+
+- **Owner side:** owners of a saved trip get a "Copy share link" tool. It calls `POST /api/trips/share`, which stores the SHA-256 of a random 256-bit token in `trips.share_token_hash` (added by migration) and returns `/shared/<token>`. Sharing again replaces the old link, and "Turn off link" (`/api/trips/unshare`) removes it.
+- **Visitor side:** `GET /api/shared?token=` is public and rate-limited. It returns the itinerary without the owner's written notes, exclusions or place to stay, and without the version or save time.
+- **Shared page:** `/shared/:token` (`pages/SharedTrip.tsx`) shows the trip read-only with calendar, print, share and download, and no chat or editing. Revoked or invalid links show a clear "This trip isn’t available" page.
+- **Tests:** `tests/frontend/sharing.spec.ts` (owner flow with a signed-out visitor, privacy of the response, revocation, link rotation, token format, strangers refused).

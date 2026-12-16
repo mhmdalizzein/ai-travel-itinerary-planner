@@ -46,6 +46,8 @@ CREATE TABLE trips (
     planning_preferences JSON NULL,
     client_key VARCHAR(150) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     UNIQUE KEY uq_trip_client (user_id, client_key),
+    share_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    UNIQUE KEY uq_trip_share (share_token_hash),
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     budget_amount DECIMAL(10,2) NOT NULL,

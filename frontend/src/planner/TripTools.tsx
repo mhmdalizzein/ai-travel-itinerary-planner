@@ -3,6 +3,7 @@ import type { Plan } from './model';
 import { planText } from './model';
 import { planCalendar } from './calendar';
 import { downloadFile } from './download';
+import { useAuth } from '../auth';
 
 const icons = {
   calendar:
@@ -11,6 +12,7 @@ const icons = {
     'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
   share: 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
 
 function ToolIcon({ name }: { name: keyof typeof icons }) {
@@ -40,8 +42,36 @@ function fileName(plan: Plan, extension: string) {
 }
 
 /** Ways to take the itinerary elsewhere: calendar, paper/PDF, another app, or a text file. */
-export function TripTools({ plan }: { plan: Plan }) {
+export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: boolean }) {
+  const { post } = useAuth();
   const [status, setStatus] = useState('');
+  const [linked, setLinked] = useState(false);
+  async function shareLink() {
+    try {
+      const { path } = await post<{ path: string }>('/trips/share', { trip_id: plan.id });
+      const url = `${location.origin}${path}`;
+      setLinked(true);
+      try {
+        await navigator.clipboard.writeText(url);
+        setStatus(`Link copied: anyone with it can view this trip, but not change it.`);
+      } catch {
+        setStatus(`Share this link: ${url}`);
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof Error ? error.message : 'The link could not be created. Try again.',
+      );
+    }
+  }
+  async function stopSharing() {
+    try {
+      const { message } = await post<{ message: string }>('/trips/unshare', { trip_id: plan.id });
+      setLinked(false);
+      setStatus(message);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'The link could not be turned off.');
+    }
+  }
   const stops = plan.days.reduce((sum, day) => sum + day.activities.length, 0);
   async function share() {
     const text = planText(plan);
@@ -85,10 +115,23 @@ export function TripTools({ plan }: { plan: Plan }) {
         >
           <ToolIcon name="download" /> Download
         </button>
+        {linkable ? (
+          <button type="button" className="tool-button" onClick={() => void shareLink()}>
+            <ToolIcon name="link" /> Copy share link
+          </button>
+        ) : null}
       </div>
       {status ? (
         <p className="tool-status" role="status">
           {status}
+          {linked ? (
+            <>
+              {' '}
+              <button type="button" className="text-button" onClick={() => void stopSharing()}>
+                Turn off link
+              </button>
+            </>
+          ) : null}
         </p>
       ) : null}
     </div>
