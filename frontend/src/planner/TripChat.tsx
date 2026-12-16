@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { request } from '../api';
 import { usePlanner } from './context';
@@ -42,7 +43,11 @@ export function TripChat({
   const { post } = useAuth();
   const [provider, setProvider] = useState('');
   const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
-  const [message, setMessage] = useState('');
+  const location = useLocation();
+  const draft = (location.state as { chatDraft?: unknown } | null)?.chatDraft;
+  const [message, setMessage] = useState(() =>
+    typeof draft === 'string' ? draft.slice(0, 500) : '',
+  );
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [conversation, setConversation] = useState<{ role: 'you' | 'editor'; text: string }[]>([]);
@@ -59,6 +64,14 @@ export function TripChat({
   const submittedText = useRef('');
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    // Arriving with a drafted request (e.g. a hotel picked on the Hotels tab): bring it into view.
+    if (typeof draft !== 'string') return;
+    input.current?.scrollIntoView({ block: 'center' });
+    input.current?.focus({ preventScroll: true });
+    // Only on arrival; later typing must not re-trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const proposalTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!pending) return;

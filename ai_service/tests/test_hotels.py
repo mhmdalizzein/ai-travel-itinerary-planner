@@ -1,0 +1,111 @@
+import httpx
+import pytest
+
+from ai_service import hotels
+from ai_service.hotels import HotelRequest, budget_tier, hotel_picks
+
+
+@pytest.fixture(autouse=True)
+def fresh(monkeypatch):
+    hotels._PICKS.clear()
+    monkeypatch.setattr(hotels.time, "sleep", lambda s: None)
+    yield
+    hotels._PICKS.clear()
+
+
+def osm(name, kind="hotel", stars=None, lat=38.714, lon=-9.139, website=""):
+    tags = {}
+    if stars:
+        tags["stars"] = str(stars)
+    if website:
+        tags["website"] = website
+    return {
+        "name": name,
+        "type": kind,
+        "lat": str(lat),
+        "lon": str(lon),
+        "osm_type": "node",
+        "osm_id": abs(hash(name)) % 10**8,
+        "extratags": tags,
+    }
+
+
+RESULTS = [
+    osm("Grand Palace Hotel", stars=5, lat=38.716, website="https://grand.example"),
+    osm("Central Four", stars=4, lat=38.7141),
+    osm("Corner Three", stars=3, lat=38.7142),
+    osm("Backpackers Rossio", kind="hostel"),
+    osm("Airbnb - Jose", kind="hotel"),
+    osm("Hotel", kind="hotel"),
+    osm("Building Site", kind="construction"),
+    osm("Evil", website="javascript:alert(1)", stars=4, lat=38.73),
+]
+
+
+def plan(amount, days=4, currency="EUR"):
+    return {
+        "details": {
+            "budget_amount": amount,
+            "currency_code": currency,
+            "day_count": days,
+            "destination": {"latitude": 38.7223, "longitude": -9.1393},
+        },
+        "days": [
+            {
+                "activities": [
+                    {"place": {"name": "A", "latitude": 38.7139, "longitude": -9.1335}},
+                    {"place": {"name": "B", "latitude": 38.7139, "longitude": -9.1394}},
+                    {"place": None},
+                ]
+            }
+        ],
+    }
+
+
+def client(status=200, body=RESULTS):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(status, json=body)
+
+    c = httpx.Client(transport=httpx.MockTransport(handler))
+    c.seen = seen
+    return c
+
+
+@pytest.mark.parametrize(
+    ("amount", "currency", "tier"),
+    [
+        ("120.00", "EUR", "budget"),
+        ("600.00", "EUR", "mid"),
+        ("2000.00", "EUR", "comfort"),
+        ("0.00", "EUR", "mid"),
+        ("90000", "JPY", "mid"),
+        ("500.00", "XYZ", "mid"),
+    ],
+)
+def test_the_budget_per_day_chooses_a_hotel_class(amount, currency, tier):
+    assert budget_tier(plan(amount, currency=currency)["details"])[0] == tier
+
+
+def test_picks_match_the_class_and_skip_unusable_listings():
+    with client() as c:
+        mid = hotel_picks(HotelRequest(plan=plan("600.00")), c)
+        comfort = hotel_picks(HotelRequest(plan=plan("2000.00")), c)
+        budget = hotel_picks(HotelRequest(plan=plan("120.00")), c)
+        assert len(c.seen) == 1  # the area's hotels are looked up once
+    names = [h["name"] for h in mid["picks"]]
+    assert mid["tier_label"] == "Mid-range" and names[:2] == ["Central Four", "Corner Three"]
+    assert not {"Airbnb - Jose", "Hotel", "Building Site"} & set(names)
+    assert comfort["picks"][0]["name"] == "Grand Palace Hotel"
+    assert comfort["picks"][0]["website"] == "https://grand.example"
+    assert budget["picks"][0]["name"] == "Backpackers Rossio"
+    assert all(h["walk_minutes"] >= 5 for h in mid["picks"])
+    evil = next(h for h in comfort["picks"] + mid["picks"] if h["name"] == "Evil")
+    assert evil["website"] == ""
+
+
+def test_an_unavailable_map_service_is_a_clean_error():
+    with client(status=503) as c, pytest.raises(hotels.ProviderError):
+        hotel_picks(HotelRequest(plan=plan("600.00")), c)

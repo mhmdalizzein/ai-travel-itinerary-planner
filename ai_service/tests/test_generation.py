@@ -103,6 +103,8 @@ class Provider:
         self.change = None
 
     def __call__(self, req):
+        if req.url.host == "query.wikidata.org":
+            return httpx.Response(503)  # these tests cover the Wikipedia backup source
         if req.url.host == "en.wikipedia.org":
             self.events.append("source")
             if self.variant == "source_down":

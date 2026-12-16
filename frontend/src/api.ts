@@ -1,4 +1,11 @@
 export type User = { user_id: number; full_name: string; email: string };
+/** Source lookups and edits can take a while; everything else should answer quickly. */
+function timeoutFor(path: string) {
+  if (path === '/planning/discover') return 50000;
+  if (path === '/planning/edit' || path === '/hotels/pick') return 30000;
+  return 15000;
+}
+
 export type Session = {
   user: User | null;
   csrf_token: string;
@@ -27,15 +34,8 @@ export async function request<T>(
       credentials: 'same-origin',
       cache: 'no-store',
       signal: options.signal
-        ? AbortSignal.any([
-            options.signal,
-            AbortSignal.timeout(
-              ['/planning/discover', '/planning/edit'].includes(path) ? 30000 : 15000,
-            ),
-          ])
-        : AbortSignal.timeout(
-            ['/planning/discover', '/planning/edit'].includes(path) ? 30000 : 15000,
-          ),
+        ? AbortSignal.any([options.signal, AbortSignal.timeout(timeoutFor(path))])
+        : AbortSignal.timeout(timeoutFor(path)),
       headers: {
         Accept: 'application/json',
         ...(options.body !== undefined

@@ -150,6 +150,88 @@ test('a trip links to flights and a place to stay, with the best area and prefil
   await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
 });
 
+test('the Hotels tab picks real hotels for the budget and can start the days there', async ({
+  page,
+}) => {
+  let sent: { plan?: { details?: { budget_amount?: string } } } = {};
+  await page.unroute('**/api/hotels/pick');
+  await page.route('**/api/hotels/pick', (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({
+      json: {
+        tier: 'mid',
+        tier_label: 'Mid-range',
+        about: '3–4★ hotels',
+        daily_eur: 98,
+        picks: [
+          {
+            name: 'Albergo Centrale',
+            kind: 'Hotel',
+            stars: 4,
+            latitude: 41.899,
+            longitude: 12.477,
+            website: 'https://centrale.example',
+            source: 'https://www.openstreetmap.org/node/1',
+            walk_minutes: 6,
+            matches: true,
+          },
+          {
+            name: 'Casa Piccola',
+            kind: 'Guest house',
+            stars: null,
+            latitude: 41.9,
+            longitude: 12.48,
+            website: '',
+            source: 'https://www.openstreetmap.org/node/2',
+            walk_minutes: 9,
+            matches: false,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto('/example');
+  await page
+    .getByRole('navigation', { name: 'Itinerary sections' })
+    .getByRole('link', { name: 'Hotels', exact: true })
+    .click();
+  const picks = page.getByRole('region', { name: 'Picked for your budget' });
+  await expect(picks).toContainText('about €98 a day, so these are mid-range picks: 3–4★ hotels');
+  expect(sent.plan?.details?.budget_amount).toBeTruthy();
+  const items = picks.getByRole('listitem');
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText('★★★★ Hotel · about 6 min walk');
+  await expect(items.nth(1)).toContainText('Guest house');
+  await expect(items.nth(1).getByRole('link', { name: /Hotel website/ })).toHaveCount(0);
+  const prices = new URL(
+    (await items
+      .first()
+      .getByRole('link', { name: /Check prices/ })
+      .getAttribute('href'))!,
+  );
+  expect(prices.hostname).toBe('www.booking.com');
+  expect(prices.searchParams.get('ss')).toBe('Albergo Centrale, Rome');
+  expect(prices.searchParams.get('checkin')).toBe('2027-04-12');
+  await items.first().getByRole('button', { name: 'Start my days here' }).click();
+  await expect(page).toHaveURL(/\/itinerary/);
+  await expect(page.getByLabel('What would you like to change?')).toHaveValue(
+    'I’m staying at Albergo Centrale',
+  );
+  await expect(page.getByLabel('What would you like to change?')).toBeFocused();
+});
+
+test('hotel picks that are unavailable leave the price searches working', async ({ page }) => {
+  await page.goto('/example');
+  await page
+    .getByRole('navigation', { name: 'Itinerary sections' })
+    .getByRole('link', { name: 'Hotels', exact: true })
+    .click();
+  await expect(page.getByRole('region', { name: 'Picked for your budget' })).toContainText(
+    'Hotel suggestions are unavailable right now.',
+  );
+  await expect(page.getByRole('link', { name: /Booking\.com/ })).toBeVisible();
+});
+
 test('each trip has a packing list from its weather and plans, with ticks kept per trip', async ({
   page,
 }) => {

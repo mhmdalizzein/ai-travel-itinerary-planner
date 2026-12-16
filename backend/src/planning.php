@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>in_array($path,['/v1/discover','/v1/edit'],true) ? 25 : 10, 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -169,5 +169,42 @@ function trip_packing_list(PDO $pdo, array $body): array
         'weather' => is_array($weather) && in_array($weather['kind'] ?? '', ['forecast', 'past'], true)
             ? ['kind' => $weather['kind'], ...(is_int($weather['observed_year'] ?? null) ? ['observed_year' => $weather['observed_year']] : [])]
             : null,
+    ];
+}
+
+function trip_hotel_picks(PDO $pdo, array $body): array
+{
+    rate_limit('hotels:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $result = planning_service('/v1/hotels/pick', ['plan' => $plan]);
+    $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $tier = in_array($result['tier'] ?? '', ['budget', 'mid', 'comfort'], true) ? $result['tier'] : null;
+    if ($tier === null) throw new HttpError(503, 'Hotel suggestions are unavailable right now.');
+    $picks = [];
+    foreach (array_slice(is_array($result['picks'] ?? null) ? $result['picks'] : [], 0, 3) as $h) {
+        $name = $clean($h['name'] ?? null, 120);
+        $lat = $h['latitude'] ?? null;
+        $lon = $h['longitude'] ?? null;
+        if (!is_array($h) || $name === '' || !is_numeric($lat) || !is_numeric($lon) || abs($lat) > 90 || abs($lon) > 180) continue;
+        $site = is_string($h['website'] ?? null) && preg_match('#^https?://[^\s<>"]{3,200}$#', $h['website']) ? $h['website'] : '';
+        $source = is_string($h['source'] ?? null) && preg_match('#^https://www\.openstreetmap\.org/(node|way|relation)/\d+$#', $h['source']) ? $h['source'] : '';
+        $picks[] = [
+            'name' => $name,
+            'kind' => in_array($h['kind'] ?? '', ['Hotel', 'Hostel', 'Guest house', 'Motel'], true) ? $h['kind'] : 'Hotel',
+            'stars' => is_int($h['stars'] ?? null) && $h['stars'] >= 1 && $h['stars'] <= 5 ? $h['stars'] : null,
+            'latitude' => (float)$lat,
+            'longitude' => (float)$lon,
+            'website' => $site,
+            'source' => $source,
+            'walk_minutes' => is_int($h['walk_minutes'] ?? null) && $h['walk_minutes'] > 0 && $h['walk_minutes'] < 600 ? $h['walk_minutes'] : null,
+            'matches' => ($h['matches'] ?? false) === true,
+        ];
+    }
+    return [
+        'tier' => $tier,
+        'tier_label' => ['budget' => 'Budget', 'mid' => 'Mid-range', 'comfort' => 'Comfort'][$tier],
+        'about' => $clean($result['about'] ?? '', 80),
+        'daily_eur' => is_int($result['daily_eur'] ?? null) && $result['daily_eur'] >= 0 ? $result['daily_eur'] : null,
+        'picks' => $picks,
     ];
 }

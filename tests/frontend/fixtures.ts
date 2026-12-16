@@ -10,6 +10,13 @@ export const test = base.extend({
     await page.route('**/api/weather?*', (route) =>
       route.fulfill({ status: 503, json: { error: { message: 'Weather is unavailable.' } } }),
     );
+    // Hotel picks come from OpenStreetMap; tests that need them fulfil their own.
+    await page.route('**/api/hotels/pick', (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { message: 'Hotel suggestions are unavailable right now.' } },
+      }),
+    );
     await page.route('**/api/destinations/resolve', async (route) => {
       const query = String(route.request().postDataJSON().query ?? '').toLowerCase();
       const city = catalog.destinations.find((c) =>

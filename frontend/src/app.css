@@ -2953,6 +2953,45 @@ progress::-moz-progress-bar {
   max-width: 10rem;
 }
 
+.hotel-picks {
+  margin-top: 1.25rem;
+}
+.hotel-picks > p {
+  color: var(--ink-soft);
+}
+.hotel-pick-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.hotel-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.hotel-pick > div:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+.hotel-pick-meta {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.hotel-pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
 .airport-choices {
   display: flex;
   flex-wrap: wrap;

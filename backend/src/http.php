@@ -37,10 +37,19 @@ function field(array $body, string $key): string
 {
     return is_string($body[$key] ?? null) ? $body[$key] : '';
 }
+/** The site's own origin. On this computer, localhost and 127.0.0.1 are the same site. */
+function allowed_origins(): array
+{
+    $origin = config('APP_ORIGIN', 'http://127.0.0.1:5173');
+    $same = preg_match('#^http://(127\.0\.0\.1|localhost)(:\d+)?$#', $origin, $m)
+        ? 'http://' . ($m[1] === 'localhost' ? '127.0.0.1' : 'localhost') . ($m[2] ?? '')
+        : null;
+    return array_values(array_filter([$origin, $same]));
+}
 function check_csrf(): void
 {
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-    if ($origin !== '' && $origin !== config('APP_ORIGIN', 'http://127.0.0.1:5173')) {
+    if ($origin !== '' && !in_array($origin, allowed_origins(), true)) {
         throw new HttpError(403, 'This request came from a different site.');
     }
     if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {

@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth';
+import type { Plan } from '../planner/model';
 import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
@@ -44,6 +46,8 @@ export function Hotels() {
             ) : null}
           </div>
         ) : null}
+
+        {count ? <BudgetPicks plan={plan} guests={guests} hasStay={Boolean(stay)} /> : null}
 
         {area ? (
           <div className="stay-area">
@@ -128,5 +132,137 @@ export function Hotels() {
         ) : null}
       </section>
     </PlanLayout>
+  );
+}
+
+type Pick = {
+  name: string;
+  kind: string;
+  stars: number | null;
+  latitude: number;
+  longitude: number;
+  website: string;
+  source: string;
+  walk_minutes: number | null;
+  matches: boolean;
+};
+type Picks = {
+  tier: 'budget' | 'mid' | 'comfort';
+  tier_label: string;
+  about: string;
+  daily_eur: number | null;
+  picks: Pick[];
+};
+
+function bookingFor(plan: Plan, pick: Pick, guests: number) {
+  const q = new URLSearchParams({
+    ss: `${pick.name}, ${plan.details.destination.city_name}`,
+    checkin: plan.details.start_date,
+    checkout: plan.details.end_date,
+    group_adults: String(guests),
+    no_rooms: '1',
+    group_children: '0',
+  });
+  return `https://www.booking.com/searchresults.html?${q}`;
+}
+
+/** Real hotels near the plan's stops, in the class the trip's budget points to. */
+function BudgetPicks({ plan, guests, hasStay }: { plan: Plan; guests: number; hasStay: boolean }) {
+  const { post } = useAuth();
+  const send = useRef(post);
+  send.current = post;
+  const navigate = useNavigate();
+  const [picks, setPicks] = useState<Picks | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    setPicks(null);
+    setError('');
+    send
+      .current<Picks>('/hotels/pick', { plan }, abort.signal)
+      .then((result) => {
+        if (abort.signal.aborted) return;
+        if (!Array.isArray(result?.picks)) throw new Error('Hotel suggestions could not be read.');
+        setPicks(result);
+      })
+      .catch((e: unknown) => {
+        if (abort.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Hotel suggestions are unavailable right now.');
+      });
+    return () => abort.abort();
+  }, [plan]);
+
+  return (
+    <section
+      className="hotel-picks"
+      aria-labelledby="hotel-picks-title"
+      aria-busy={!picks && !error}
+    >
+      <h3 id="hotel-picks-title">Picked for your budget</h3>
+      {error ? <p className="flight-note">{error}</p> : null}
+      {!picks && !error ? <p className="flight-note">Finding hotels near your stops…</p> : null}
+      {picks ? (
+        <>
+          <p>
+            {picks.daily_eur !== null
+              ? `Your trip budget works out at about €${picks.daily_eur} a day, so these are ${picks.tier_label.toLowerCase()} picks: ${picks.about}.`
+              : `These are ${picks.tier_label.toLowerCase()} picks: ${picks.about}.`}{' '}
+            All are near the middle of your plan.
+          </p>
+          {picks.picks.length ? (
+            <ol className="hotel-pick-list">
+              {picks.picks.map((pick) => (
+                <li key={pick.source || pick.name} className="hotel-pick">
+                  <div>
+                    <strong>{pick.name}</strong>
+                    <span className="hotel-pick-meta">
+                      {pick.stars ? `${'★'.repeat(pick.stars)} ${pick.kind}` : pick.kind}
+                      {pick.walk_minutes
+                        ? ` · about ${pick.walk_minutes} min walk to the middle of your plan (estimate)`
+                        : ''}
+                    </span>
+                  </div>
+                  <div className="hotel-pick-actions">
+                    <a
+                      className="button secondary"
+                      href={bookingFor(plan, pick, guests)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Check prices ↗
+                    </a>
+                    {pick.website ? (
+                      <a href={pick.website} target="_blank" rel="noopener noreferrer nofollow">
+                        Hotel website ↗
+                      </a>
+                    ) : null}
+                    {!hasStay ? (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() =>
+                          navigate('/itinerary', {
+                            state: { chatDraft: `I’m staying at ${pick.name}` },
+                          })
+                        }
+                      >
+                        Start my days here
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="flight-note">
+              No listed hotels close to your stops. Try the sites below.
+            </p>
+          )}
+          <p className="flight-note">
+            Hotel details from OpenStreetMap. Prices and availability are on the booking site.
+          </p>
+        </>
+      ) : null}
+    </section>
   );
 }

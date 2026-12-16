@@ -1,0 +1,84 @@
+import httpx
+import pytest
+
+from ai_service import discovery
+from ai_service.discovery import _from_wikidata, wikidata_places
+
+
+@pytest.fixture(autouse=True)
+def fresh_cache():
+    discovery._KNOWN.clear()
+    yield
+    discovery._KNOWN.clear()
+
+
+def row(qid, name, links, kind, desc="", lat=38.71, lon=-9.13):
+    return {
+        "item": {"value": f"http://www.wikidata.org/entity/{qid}"},
+        "itemLabel": {"value": name},
+        "itemDescription": {"value": desc},
+        "lat": {"value": str(lat)},
+        "lon": {"value": str(lon)},
+        "links": {"value": str(links)},
+        "type": {"value": f"http://www.wikidata.org/entity/{kind}"},
+    }
+
+
+ROWS = [
+    row("Q1", "Castle of Saint George", 31, "Q23413", "castle in Lisbon"),
+    row("Q2", "National Azulejo Museum", 17, "Q33506", "tile museum"),
+    row("Q2", "National Azulejo Museum", 17, "Q207694", "tile museum"),
+    row("Q3", "Q3", 40, "Q16560"),  # unlabelled
+    row("Q4", "Big Stadium", 30, "Q570116", "sports venue in Lisbon"),
+    row("Q5", "Edward VII Park", 15, "Q22698", "park"),
+    row("Q6", "Far Away Fort", 20, "Q57821", lat=39.5),
+    row("Q7", "Old Palace", 25, "Q16560", "former royal palace, destroyed in 1755"),
+]
+
+
+def client(status=200, rows=ROWS):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(status, json={"results": {"bindings": rows}})
+
+    c = httpx.Client(transport=httpx.MockTransport(handler))
+    c.seen = seen
+    return c
+
+
+def test_wikidata_rows_merge_types_and_drop_unlabelled_items():
+    with client() as c:
+        found = wikidata_places(38.72, -9.14, c)
+        query = c.seen[0].url.params["query"]
+    names = [p["name"] for p in found]
+    assert "Old Palace" not in names
+    assert names[0] == "Castle of Saint George" and "Q3" not in names
+    azulejo = next(p for p in found if p["qid"] == "Q2")
+    assert azulejo["kinds"] == ["Art", "Art"]
+    assert "Point(-9.14000 38.72000)" in query
+
+
+def test_interests_come_first_and_sports_or_far_places_need_asking():
+    with client() as c:
+        known = wikidata_places(38.72, -9.14, c)
+    places = _from_wikidata(known, 38.72, -9.14, "parks and gardens", "")
+    names = [p["name"] for p in places]
+    assert names[0] == "Edward VII Park"
+    assert "Big Stadium" not in names and "Far Away Fort" not in names
+    assert places[0]["source"] == "https://www.wikidata.org/wiki/Q5"
+    skipped = _from_wikidata(known, 38.72, -9.14, "", "castle")
+    assert "Castle of Saint George" not in [p["name"] for p in skipped]
+
+
+def test_an_unavailable_wikidata_returns_nothing_so_wikipedia_takes_over():
+    with client(status=503) as c:
+        assert wikidata_places(38.72, -9.14, c) == []
+
+
+def test_a_city_is_looked_up_once():
+    with client() as c:
+        wikidata_places(38.72, -9.14, c)
+        again = wikidata_places(38.721, -9.141, c)
+        assert len(c.seen) == 1 and again[0]["name"] == "Castle of Saint George"

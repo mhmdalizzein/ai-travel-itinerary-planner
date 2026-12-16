@@ -93,6 +93,138 @@ SYNONYMS = {
     ),
 }
 
+# Wikidata classes for places travellers visit, with the interest each belongs to.
+WIKIDATA_TYPES = {
+    "Q23413": "History",  # castle
+    "Q57821": "History",  # fortification
+    "Q16560": "History",  # palace
+    "Q44613": "History",  # monastery
+    "Q16970": "History",  # church building
+    "Q2977": "History",  # cathedral
+    "Q32815": "History",  # mosque
+    "Q34627": "History",  # synagogue
+    "Q44539": "History",  # temple
+    "Q5393308": "History",  # Buddhist temple
+    "Q845945": "History",  # Shinto shrine
+    "Q842402": "History",  # Hindu temple
+    "Q1081138": "History",  # historic site
+    "Q179700": "History",  # statue
+    "Q839954": "History",  # archaeological site
+    "Q4989906": "History",  # monument
+    "Q5003624": "History",  # memorial
+    "Q33506": "Art",  # museum
+    "Q207694": "Art",  # art museum
+    "Q1007870": "Art",  # art gallery
+    "Q24354": "Art",  # theatre building
+    "Q153562": "Art",  # opera house
+    "Q22698": "Nature",  # park
+    "Q1107656": "Nature",  # garden
+    "Q167346": "Nature",  # botanical garden
+    "Q40080": "Nature",  # beach
+    "Q6017969": "Nature",  # scenic viewpoint
+    "Q43501": "Nature",  # zoo
+    "Q2281788": "Nature",  # public aquarium
+    "Q330284": "Food",  # marketplace
+    "Q1192284": "Food",  # food market
+    "Q174782": "Walking",  # square
+    "Q12518": "Architecture",  # tower
+    "Q12280": "Architecture",  # bridge
+    "Q1440300": "Architecture",  # observation tower
+    "Q570116": "Architecture",  # tourist attraction
+}
+SPARQL = """SELECT ?item ?itemLabel ?itemDescription ?lat ?lon ?links ?type WHERE {
+  SERVICE wikibase:around {
+    ?item wdt:P625 ?loc .
+    bd:serviceParam wikibase:center "Point(%(lon)s %(lat)s)"^^geo:wktLiteral .
+    bd:serviceParam wikibase:radius "%(radius)s" .
+  }
+  ?item wikibase:sitelinks ?links .
+  FILTER(?links >= %(links)s)
+  ?item wdt:P31 ?type .
+  VALUES ?type { %(types)s }
+  BIND(geof:latitude(?loc) AS ?lat) BIND(geof:longitude(?loc) AS ?lon)
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+} ORDER BY DESC(?links) LIMIT 120"""
+
+
+_KNOWN = {}
+GONE = ("former", "demolished", "destroyed", "defunct", "historical ", "no longer")
+
+
+def wikidata_places(lat, lon, client):
+    """Well-known visitable places near the centre, most-documented first. [] when unavailable."""
+    key = (round(lat, 2), round(lon, 2))
+    if key in _KNOWN:
+        return [dict(p, kinds=list(p["kinds"])) for p in _KNOWN[key]]
+    rows = None
+    # A busy centre (Istanbul, Rome) can be slow over 7 km; a tighter circle answers fast.
+    for radius, links, wait in ((7, 10, 12), (4, 15, 12)):
+        query = SPARQL % {
+            "lat": f"{lat:.5f}",
+            "lon": f"{lon:.5f}",
+            "radius": radius,
+            "links": links,
+            "types": " ".join(f"wd:{q}" for q in WIKIDATA_TYPES),
+        }
+        try:
+            raw = response_json(
+                client.get(
+                    "https://query.wikidata.org/sparql",
+                    params={"query": query},
+                    headers={"Accept": "application/sparql-results+json"},
+                    timeout=wait,
+                    follow_redirects=False,
+                )
+            )
+            rows = raw["results"]["bindings"]
+            break
+        except httpx.TimeoutException:
+            continue
+        except (httpx.HTTPError, ProviderError, KeyError, TypeError, ValueError):
+            return []
+    if not isinstance(rows, list):
+        return []
+    found = {}
+    for row in rows[:120]:
+        try:
+            qid = row["item"]["value"].rsplit("/", 1)[-1]
+            name = row["itemLabel"]["value"]
+            desc = row.get("itemDescription", {}).get("value", "")
+            plat, plon = float(row["lat"]["value"]), float(row["lon"]["value"])
+            links = int(row["links"]["value"])
+            kind = WIKIDATA_TYPES.get(row["type"]["value"].rsplit("/", 1)[-1])
+        except (KeyError, TypeError, ValueError):
+            continue
+        # An unlabelled item comes back as its bare ID; it is no use to a traveller.
+        if (
+            not re.fullmatch(r"Q\d+", qid)
+            or re.fullmatch(r"Q\d+", name)
+            or not 1 <= len(name) <= 150
+            or not -90 <= plat <= 90
+            or not -180 <= plon <= 180
+            or kind is None
+            or any(w in desc.lower() for w in GONE)
+        ):
+            continue
+        if qid in found:
+            found[qid]["kinds"].append(kind)
+            continue
+        found[qid] = {
+            "qid": qid,
+            "name": name,
+            "description": desc[:500],
+            "latitude": plat,
+            "longitude": plon,
+            "links": links,
+            "kinds": [kind],
+        }
+    places = sorted(found.values(), key=lambda p: -p["links"])
+    if places:
+        _KNOWN[key] = places
+        if len(_KNOWN) > 200:
+            _KNOWN.pop(next(iter(_KNOWN)))
+    return [dict(p, kinds=list(p["kinds"])) for p in places]
+
 
 def requested_tags(text):
     terms = set(re.findall(r"[\w]+", normalized(text)))
@@ -126,6 +258,9 @@ def discover_places(destination, interests="", exclusion="", client=None):
             lat, lon = city["latitude"], city["longitude"]
         else:
             lat, lon = destination.latitude, destination.longitude
+        known = wikidata_places(lat, lon, client)
+        if len(known) >= 6:
+            return _from_wikidata(known, lat, lon, interests, exclusion)
         raw = response_json(
             client.get(
                 "https://en.wikipedia.org/w/api.php",
@@ -286,6 +421,63 @@ def discover_places(destination, interests="", exclusion="", client=None):
             client.close()
 
 
+SKIP_UNLESS_ASKED = ("stadium", "sports venue", "arena", "shopping", "mall", "bullring", "archive")
+
+
+def _from_wikidata(known, lat, lon, interests, exclusion):
+    tags = requested_tags(interests)
+    terms = [w for w in re.findall(r"[\w]+", normalized(interests)) if len(w) > 3]
+    excluded = [normalized(t) for t in written_exclusions(exclusion) if t]
+    wanted, others = [], []
+    for item in known:
+        text = normalized(f"{item['name']} {item['description']}")
+        if any(t in text for t in excluded):
+            continue
+        if any(w in text for w in SKIP_UNLESS_ASKED) and not any(w in text for w in terms):
+            continue
+        if distance_km({"latitude": lat, "longitude": lon}, item) > 8:
+            continue
+        kinds = item["kinds"]
+        if "History" in kinds and any(
+            w in text for w in ("palace", "castle", "cathedral", "church", "monastery")
+        ):
+            kinds = [*kinds, "Architecture"]
+        tag = next((k for k in kinds if k in tags), kinds[0])
+        avoidance = []
+        if "museum" in text or "Art" in kinds:
+            avoidance.append("Museums")
+        if any(w in text for w in ("hill", "castle", "viewpoint", "miradouro")):
+            avoidance.append("Hills and stairs")
+        place = {
+            "id": f"wikidata-{item['qid']}",
+            "name": item["name"],
+            "description": item["description"],
+            "latitude": item["latitude"],
+            "longitude": item["longitude"],
+            "tag": tag,
+            "duration": 90
+            if any(w in text for w in ("museum", "palace", "castle", "monastery", "fortress"))
+            else 60,
+            "free": False,
+            "source": f"https://www.wikidata.org/wiki/{item['qid']}",
+            "checked": datetime.now(timezone.utc).date().isoformat(),
+            "openingHours": None,
+            "avoidTags": avoidance,
+        }
+        matches = not interests or tag in tags or any(w in text for w in terms)
+        # A plain square is a place to pass through, not the reason for a day out.
+        if kinds == ["Walking"] and not any(w in text for w in terms):
+            matches = False
+        (wanted if matches else others).append(place)
+    # What the traveller asked for comes first; well-known sights fill the remaining days.
+    places = (wanted + others)[:40]
+    if not places:
+        raise PlanningError(
+            "The source search did not return suitable places for these interests and exclusions. Try a nearby city or describe a broader mix of interests; your answers are preserved."
+        )
+    return places
+
+
 def build_discovery_preview(request):
     if any(
         w in request.preferences.exclude.lower()
@@ -297,7 +489,9 @@ def build_discovery_preview(request):
     places = discover_places(
         request.details.destination, request.preferences.interests_text, request.preferences.exclude
     )
-    groups = geographic_groups(places, request.details.day_count)
+    groups = geographic_groups(
+        places, request.details.day_count, by_rank=places[0]["id"].startswith("wikidata-")
+    )
     city = {"destinationId": request.details.destination.destination_id, "neighborhoods": groups}
     plan = build_catalog_preview(request, city=city, method="discovery")
     plan["title"] = f"Your {request.details.destination.city_name} trip"
@@ -316,9 +510,10 @@ def build_discovery_preview(request):
     return plan
 
 
-def geographic_groups(places, day_count):
+def geographic_groups(places, day_count, by_rank=False):
     # Farthest-first geographic seeds, followed by coordinate clustering. Nearby
     # sub-sites stay in one zone instead of spilling into repeated visits on later days.
+    rank = {p["id"]: i for i, p in enumerate(places)}
     desired = min(day_count, len(places))
     centers = [places[0]]
     while len(centers) < desired:
@@ -348,6 +543,10 @@ def geographic_groups(places, day_count):
     for n, zone in enumerate(zones):
         if not zone:
             continue
-        zone.sort(key=lambda p: distance_km(p, centers[n]))
+        if by_rank:
+            # Places arrive most-wanted first; each day leads with its best-known sight.
+            zone.sort(key=lambda p: rank[p["id"]])
+        else:
+            zone.sort(key=lambda p: distance_km(p, centers[n]))
         groups.append({"name": f"Around {zone[0]['name']}"[:120], "places": zone})
     return groups
