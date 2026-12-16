@@ -14,6 +14,7 @@ from .flights import FlightSearch
 from .flights import ready as flights_ready
 from .flights import search as search_flights
 from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resolve_stay
+from .getting_there import GettingThere, getting_there
 from .hotels import HotelRequest, add_hotel, hotel_picks
 from .jobs import JobError, JobManager, JobStart
 from .models import PlanningRequest
@@ -136,6 +137,19 @@ def create_app(service_token: str):
                 status_code=422,
             )
         return packing_list(body)
+
+    @app.post("/v1/getting-there", dependencies=[Depends(authorize)])
+    def getting_there_route(body: GettingThere):
+        try:
+            return getting_there(body)
+        except AmbiguousPlace as error:
+            return JSONResponse(
+                {"error": {"message": str(error), "choices": error.choices[:5]}}, status_code=422
+            )
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
 
     @app.post("/v1/hotels/pick", dependencies=[Depends(authorize)])
     def hotels_pick(body: HotelRequest):

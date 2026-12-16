@@ -1,0 +1,96 @@
+import pytest
+
+from ai_service import getting_there as gt
+from ai_service.getting_there import GettingThere, getting_there
+
+CITIES = {
+    "Beirut": {
+        "city_name": "Beirut",
+        "country_code": "LB",
+        "country_name": "Lebanon",
+        "latitude": 33.8933,
+        "longitude": 35.5016,
+    },
+    "Tripoli": {
+        "city_name": "Tripoli",
+        "country_code": "LB",
+        "country_name": "Lebanon",
+        "latitude": 34.4367,
+        "longitude": 35.8497,
+    },
+    "Milan": {
+        "city_name": "Milan",
+        "country_code": "IT",
+        "country_name": "Italy",
+        "latitude": 45.4643,
+        "longitude": 9.1895,
+    },
+    "London": {
+        "city_name": "London",
+        "country_code": "GB",
+        "country_name": "United Kingdom",
+        "latitude": 51.5072,
+        "longitude": -0.1276,
+    },
+}
+
+
+def trip(city, cc, lat, lon, currency="EUR"):
+    return {
+        "details": {
+            "destination": {
+                "city_name": city,
+                "country_code": cc,
+                "latitude": lat,
+                "longitude": lon,
+            },
+            "start_date": "2027-04-12",
+            "end_date": "2027-04-14",
+            "currency_code": currency,
+        }
+    }
+
+
+@pytest.fixture(autouse=True)
+def known_cities(monkeypatch):
+    monkeypatch.setattr(gt, "resolve_city", lambda query, client=None: CITIES[query])
+
+
+def options(origin, plan):
+    return getting_there(GettingThere(origin=origin, plan=plan))
+
+
+def test_a_short_trip_in_the_same_country_gets_a_taxi_range_and_buses_not_flights():
+    result = options("Tripoli", trip("Dekwaneh", "LB", 33.8833, 35.5333, "USD"))
+    modes = [o["mode"] for o in result["options"]]
+    assert modes == ["taxi", "bus_train"] and result["same_country"]
+    price = result["options"][0]["price"]
+    assert price["currency"] == "USD" and 0 < price["low"] < price["high"]
+    assert "Estimate" in price["basis"] and "taxi app" in price["basis"]
+    assert result["options"][1]["link"].startswith("https://www.rome2rio.com/map/")
+
+
+def test_another_country_far_away_puts_flights_first_with_live_fare_links_and_no_price():
+    result = options("Beirut", trip("Rome", "IT", 41.8933, 12.4829))
+    flight = result["options"][0]
+    assert [o["mode"] for o in result["options"]] == ["flight"]
+    assert flight["price"] is None  # fares are never invented
+    assert flight["title"] == "Fly Beirut → Rome"
+    assert flight["airports"].startswith("BEY") and "DAM" not in flight["airports"]
+    assert flight["link"].startswith("https://www.google.com/travel/flights?")
+    assert "/bey/" in flight["second_link"] and "/270412/270414/" in flight["second_link"]
+
+
+def test_no_taxi_across_the_channel():
+    result = options("London", trip("Paris", "FR", 48.8566, 2.3522))
+    assert "taxi" not in [o["mode"] for o in result["options"]]
+
+
+def test_a_medium_domestic_trip_offers_trains_and_a_flight():
+    modes = [o["mode"] for o in options("Milan", trip("Rome", "IT", 41.8933, 12.4829))["options"]]
+    assert modes == ["bus_train", "flight"]
+
+
+def test_starting_in_the_destination_needs_no_journey():
+    result = options("Beirut", trip("Beirut", "LB", 33.8938, 35.5018))
+    assert result["options"] == [] and "already there" in result["message"]

@@ -14,6 +14,7 @@ async function search(page: Page, destination = '5') {
     '7': 'Tokyo, Japan',
   };
   await page.getByLabel('Destination city').fill(labels[destination] ?? destination);
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
 }
@@ -76,6 +77,7 @@ test('the unified form validates dates and destination links choose a supported 
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByRole('alert')).toContainText('Check the travel dates');
   await expect(page.getByRole('alert')).toBeFocused();
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-05-12');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();

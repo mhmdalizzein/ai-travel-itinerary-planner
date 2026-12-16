@@ -14,6 +14,8 @@ export type PlanningPreferences = {
   day_style?: string;
   resolved_exclusions?: string[];
   stay?: Stay;
+  /** Where the traveller sets off from, as written ("Beirut, Lebanon"). */
+  origin?: string;
 };
 export type PlanningInfo = {
   preferences: PlanningPreferences;

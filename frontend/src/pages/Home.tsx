@@ -121,6 +121,7 @@ export function Home() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const [place, setPlace] = useState('');
+  const [from, setFrom] = useState('');
   useEffect(() => {
     if (hash === '#trip-search') navigate('/plan', { replace: true });
     if (hash === '#questions')
@@ -129,7 +130,11 @@ export function Home() {
   function startPlanning(event: FormEvent) {
     event.preventDefault();
     const typed = place.trim();
-    navigate(typed ? `/plan?place=${encodeURIComponent(typed)}` : '/plan');
+    const origin = from.trim();
+    const params = new URLSearchParams();
+    if (typed) params.set('place', typed);
+    if (typed && origin) params.set('from', origin);
+    navigate(params.size ? `/plan?${params}` : '/plan');
   }
   const next = upcomingTrip(saved);
 
@@ -154,6 +159,18 @@ export function Home() {
             a map and walking routes.
           </p>
           <form className="hero-search" role="search" onSubmit={startPlanning}>
+            <label htmlFor="home-from" className="visually-hidden">
+              Where are you travelling from?
+            </label>
+            <input
+              id="home-from"
+              className="hero-from"
+              value={from}
+              maxLength={150}
+              autoComplete="address-level2"
+              placeholder="From"
+              onChange={(e) => setFrom(e.target.value)}
+            />
             <label htmlFor="home-place" className="visually-hidden">
               Where are you going?
             </label>

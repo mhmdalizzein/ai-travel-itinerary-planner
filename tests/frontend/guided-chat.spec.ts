@@ -22,6 +22,7 @@ test('guided questions validate each category, preserve Back answers and open th
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await expect(page.getByRole('alert')).toBeFocused();
   await page.getByLabel('Destination city').fill('Rome, Italy');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();

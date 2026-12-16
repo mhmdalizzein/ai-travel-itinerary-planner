@@ -48,6 +48,7 @@ export function GuidedPlanner() {
   const [query] = useSearchParams();
   const destinationChoice = query.get('destination');
   const placeQuery = query.get('place');
+  const fromQuery = query.get('from');
   const focusDates = useRef(false);
   useEffect(() => {
     // Home's "Where are you going?" box hands over what the traveller typed.
@@ -59,7 +60,9 @@ export function GuidedPlanner() {
       destination: undefined,
       example_mode: false,
     });
-    if (preferences.stay) setPreferences({ ...preferences, stay: undefined });
+    const from = fromQuery?.trim().slice(0, 150);
+    if (preferences.stay || from)
+      setPreferences({ ...preferences, stay: undefined, ...(from ? { origin: from } : {}) });
     setStep(0);
     focusDates.current = true;
     navigate('/plan', { replace: true });
@@ -242,6 +245,8 @@ export function GuidedPlanner() {
       }
     }
     const invalid = validateTrip(current, catalog);
+    if (step === 0 && !input.example_mode && !preferences.origin?.trim())
+      invalid.origin = 'Tell us where you’re travelling from.';
     if (step === 1 && !(input.interests_text ?? interests.map((i) => i.name).join(', ')).trim())
       invalid.interest_ids = 'Tell us what you would like to experience.';
     if (step === 2 && !/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(preferences.start)) {
@@ -250,7 +255,7 @@ export function GuidedPlanner() {
     }
     const fields =
       step === 0
-        ? ['destination_id', 'start_date', 'end_date']
+        ? ['origin', 'destination_id', 'start_date', 'end_date']
         : step === 1
           ? ['budget_amount', 'currency_code', 'interest_ids']
           : [];
@@ -289,8 +294,12 @@ export function GuidedPlanner() {
   async function build() {
     if (inFlight.current) return;
     const invalid = validateTrip(input, catalog);
+    if (!input.example_mode && !preferences.origin?.trim())
+      invalid.origin = 'Tell us where you’re travelling from.';
     if (Object.keys(invalid).length) {
-      go(invalid.destination_id || invalid.start_date || invalid.end_date ? 0 : 1);
+      go(
+        invalid.origin || invalid.destination_id || invalid.start_date || invalid.end_date ? 0 : 1,
+      );
       setErrors(invalid);
       setMessage('Check your answers before building.');
       return;
@@ -381,6 +390,7 @@ export function GuidedPlanner() {
       </p>
     ) : null;
   const rows = [
+    ['Travelling from', preferences.origin?.trim() || 'Add where you’re travelling from', 0],
     ['Destination', city ? cityLabel(city) : 'Choose a city', 0],
     [
       'Dates',
@@ -486,6 +496,27 @@ export function GuidedPlanner() {
             <fieldset disabled={busy || resolving}>
               {step === 0 ? (
                 <div className="wizard-fields">
+                  <div className="field">
+                    <label htmlFor="origin">Travelling from</label>
+                    <p className="field-hint" id="origin-hint">
+                      Your city. We’ll show the flight, train, bus or taxi to get there.
+                    </p>
+                    <input
+                      id="origin"
+                      value={preferences.origin ?? ''}
+                      maxLength={150}
+                      placeholder="e.g. Beirut, Lebanon"
+                      autoComplete="address-level2"
+                      required
+                      aria-invalid={!!errors.origin}
+                      aria-describedby={errors.origin ? 'origin-hint origin-error' : 'origin-hint'}
+                      onChange={(e) => {
+                        setPreferences({ ...preferences, origin: e.target.value });
+                        setErrors({});
+                      }}
+                    />
+                    {fieldError('origin')}
+                  </div>
                   <div className="field">
                     <label htmlFor="destination_id">Destination city</label>
                     <input

@@ -6,6 +6,7 @@ import { PlanningSummary } from '../planner/PlanningSummary';
 import { ItineraryPreview } from '../planner/ItineraryPreview';
 import { TripTools } from '../planner/TripTools';
 import { TripChecklist } from '../planner/TripChecklist';
+import { GettingThere } from '../planner/GettingThere';
 import { PrintItinerary } from '../planner/PrintItinerary';
 
 export function Itinerary() {
@@ -16,6 +17,7 @@ export function Itinerary() {
     <PlanLayout section="overview">
       <TripTools plan={plan} linkable={!!user && saved.some((trip) => trip.id === plan.id)} />
       <TripChecklist plan={plan} />
+      <GettingThere plan={plan} />
       <ItineraryPreview />
       <PrintItinerary plan={plan} />
       {plan.planning ? (

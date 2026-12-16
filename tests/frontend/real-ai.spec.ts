@@ -10,6 +10,7 @@ const interests = 'History and quiet local streets, not a packed checklist';
 async function fill(page: Page, navigate = true) {
   if (navigate) await page.goto('/plan');
   await page.getByLabel('Destination city').fill('Rome, Italy');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests' }).click();

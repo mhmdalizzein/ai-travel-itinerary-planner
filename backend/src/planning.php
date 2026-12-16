@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -206,5 +206,47 @@ function trip_hotel_picks(PDO $pdo, array $body): array
         'about' => $clean($result['about'] ?? '', 80),
         'daily_eur' => is_int($result['daily_eur'] ?? null) && $result['daily_eur'] >= 0 ? $result['daily_eur'] : null,
         'picks' => $picks,
+    ];
+}
+
+
+/** Taxi, bus/train and flight options from where the traveller starts to the trip. */
+function trip_getting_there(PDO $pdo, array $body): array
+{
+    rate_limit('getting-there:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
+    $origin = is_string($body['origin'] ?? null) ? trim($body['origin']) : '';
+    if (mb_strlen($origin) < 2 || mb_strlen($origin) > 150 || preg_match('/[\x00-\x1F<>]/u', $origin)) throw new HttpError(422, 'Type the city you are travelling from.', ['origin' => 'Type the city you are travelling from.']);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $result = planning_service('/v1/getting-there', ['origin' => $origin, 'plan' => $plan]);
+    $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $link = fn($v, $host) => is_string($v) && preg_match('#^https://' . $host . '/[^\s<>"]{0,400}$#', $v) ? $v : '';
+    $options = [];
+    foreach (array_slice(is_array($result['options'] ?? null) ? $result['options'] : [], 0, 4) as $o) {
+        if (!is_array($o) || !in_array($o['mode'] ?? '', ['taxi', 'bus_train', 'flight'], true)) continue;
+        $price = null;
+        if (is_array($o['price'] ?? null)) {
+            $p = $o['price'];
+            if (is_int($p['low'] ?? null) && is_int($p['high'] ?? null) && $p['low'] >= 0 && $p['high'] >= $p['low'] && $p['high'] < 100000 && preg_match('/^[A-Z]{3}$/', $p['currency'] ?? '')) {
+                $price = ['low' => $p['low'], 'high' => $p['high'], 'currency' => $p['currency'], 'basis' => $clean($p['basis'] ?? '', 200)];
+            }
+        }
+        $options[] = [
+            'mode' => $o['mode'],
+            'title' => $clean($o['title'] ?? '', 120),
+            'airports' => $clean($o['airports'] ?? '', 40),
+            'minutes' => is_int($o['minutes'] ?? null) && $o['minutes'] > 0 && $o['minutes'] < 6000 ? $o['minutes'] : null,
+            'price' => $price,
+            'link' => $link($o['link'] ?? null, '(?:www\.google\.com/travel/flights|www\.rome2rio\.com/map)'),
+            'link_label' => $clean($o['link_label'] ?? '', 60),
+            'second_link' => $link($o['second_link'] ?? null, 'www\.skyscanner\.net/transport/flights'),
+            'second_label' => $clean($o['second_label'] ?? '', 60),
+        ];
+    }
+    return [
+        'origin' => $clean($result['origin'] ?? '', 150),
+        'distance_km' => is_int($result['distance_km'] ?? null) ? $result['distance_km'] : null,
+        'same_country' => ($result['same_country'] ?? false) === true,
+        'options' => $options,
+        'message' => $clean($result['message'] ?? '', 200),
     ];
 }

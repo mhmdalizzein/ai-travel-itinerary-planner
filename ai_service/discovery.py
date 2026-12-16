@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import re
 import time
 from datetime import datetime, timezone
@@ -370,6 +371,15 @@ def discover_places(destination, interests="", exclusion="", client=None, rng=No
             landmarks = []
         except (ProviderError, httpx.HTTPError) as e:
             landmarks, outage = [], e
+        rng = rng or random.Random()
+        # Gentle variety: each sight moves a few places at most, so the most famous stay
+        # near the top but two builds of the same city are not identical.
+        landmarks = [
+            p
+            for _, p in sorted(
+                ((n + rng.uniform(0, 4), p) for n, p in enumerate(landmarks)), key=lambda x: x[0]
+            )
+        ]
         local = interest_places(lat, lon, interests, exclusion, client, rng=rng)
         if len(landmarks) + len(local) < 8:
             # Few famous sights nearby (a suburb, a small town): parks, museums, viewpoints,

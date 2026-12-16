@@ -45,6 +45,7 @@ class Preferences(StrictModel):
     day_style: str = Field(default="", max_length=1000)
     resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
     stay: Stay | None = None
+    origin: str = Field(default="", max_length=150)
 
     @model_validator(mode="after")
     def unique_choices(self):

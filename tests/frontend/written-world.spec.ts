@@ -45,6 +45,7 @@ test('a name that matches several places offers them as choices', async ({ page 
   });
   await page.goto('/plan');
   await page.getByLabel('Destination city').fill('Granada');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -85,6 +86,7 @@ async function fixture(page: Page) {
 async function enter(page: Page) {
   await page.goto('/plan');
   await page.getByLabel('Destination city').fill('Granada, Spain');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -168,6 +170,7 @@ test('an ambiguous destination stays written and focused instead of becoming a d
 }) => {
   await page.goto('/plan');
   await page.getByLabel('Destination city').fill('Granada');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -187,6 +190,7 @@ test('failed destination or place discovery preserves answers and the previous i
     .getByRole('link', { name: 'Plan a trip', exact: true })
     .click();
   await page.getByLabel('Destination city').fill('Granada, Spain');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -220,6 +224,7 @@ test('written currencies and inclusive dates keep their real validation rules', 
   await fixture(page);
   await page.goto('/plan');
   await page.getByLabel('Destination city').fill('Granada, Spain');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-14');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-12');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
@@ -305,4 +310,21 @@ test('a worldwide trip sends the written arrival airport to flight search', asyn
   expect(submitted?.destination_code).toBe('GRX');
   expect(submitted?.origin).toBe('BEY');
   expect((submitted?.details as typeof world.details).destination.city_name).toBe('Granada');
+});
+
+test('where you travel from is required before the next step, and Home hands it over', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByPlaceholder('From').fill('Tripoli, Lebanon');
+  await page.getByPlaceholder('Where are you going?').fill('Beirut');
+  await page.getByRole('button', { name: 'Plan this trip' }).click();
+  await expect(page.getByLabel('Travelling from')).toHaveValue('Tripoli, Lebanon');
+  await page.getByLabel('Travelling from').fill('');
+  await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
+  await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
+  await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
+  await expect(page.locator('#origin-error')).toHaveText('Tell us where you’re travelling from.');
+  await expect(page.getByLabel('Travelling from')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Total trip budget')).toHaveCount(0);
 });

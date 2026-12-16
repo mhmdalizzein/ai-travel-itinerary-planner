@@ -16,6 +16,7 @@ test('Home leads to one planning form and destination links keep earlier inputs'
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
   await expect(page.getByText('Back to destinations')).toHaveCount(0);
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByLabel('Start date', { exact: true }).fill('2027-04-12');
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
