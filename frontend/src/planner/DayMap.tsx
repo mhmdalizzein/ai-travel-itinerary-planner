@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { googleWalkingRoutes } from './google-maps';
+import type { Stay } from './curated';
 import type { Activity } from './model';
 import { coordinates } from './model';
 const MapCanvas = lazy(() => import('./MapCanvas'));
@@ -27,14 +28,16 @@ export function DayMap({
   selected,
   onSelect,
   unavailable = false,
+  stay,
 }: {
   activities: Activity[];
   city: string;
   selected: string | null;
   onSelect: (id: string) => void;
   unavailable?: boolean;
+  stay?: Stay;
 }) {
-  const routes = googleWalkingRoutes(activities);
+  const routes = googleWalkingRoutes(activities, stay);
   const mapped = activities.filter((a) => coordinates(a.place));
   return (
     <section className="day-map" aria-labelledby="day-map-title">
@@ -60,7 +63,12 @@ export function DayMap({
               </p>
             }
           >
-            <MapCanvas activities={activities} selected={selected} onSelect={onSelect} />
+            <MapCanvas
+              activities={activities}
+              selected={selected}
+              onSelect={onSelect}
+              stay={stay}
+            />
           </Suspense>
         </MapBoundary>
       ) : (
@@ -94,11 +102,13 @@ export function DayMap({
           >
             {routes.length === 1
               ? 'Walking route in Google Maps'
-              : `Walking route: stops ${route.first}–${route.last} (part ${index + 1})`}{' '}
+              : stay
+                ? `Walking route: ${route.first ? `stop ${route.first}` : 'your stay'} to ${route.last ? `stop ${route.last}` : 'your stay'} (part ${index + 1})`
+                : `Walking route: stops ${route.first}–${route.last} (part ${index + 1})`}{' '}
             ↗
           </a>
         ))}
-        {mapped.length === 1 ? <p>Directions need at least two pinned stops.</p> : null}
+        {mapped.length === 1 && !stay ? <p>Directions need at least two pinned stops.</p> : null}
       </div>
       {mapped.length > 0 ? (
         <div className="map-footnote">

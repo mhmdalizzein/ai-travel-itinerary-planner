@@ -1,7 +1,10 @@
 """Explicit city resolution through Open-Meteo/GeoNames, with no fixed city allowlist."""
 
 import json
+import math
 import re
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,11 +15,24 @@ from pydantic import Field
 from .models import StrictModel
 from .providers import ProviderError, response_json
 
-USER_AGENT = "ItineraryCapstone/1.0 (https://github.com/mhmdalizzein/ai-travel-itinerary-planner)"
+USER_AGENT = "ItineraryPlanner/1.0 (https://github.com/mhmdalizzein/ai-travel-itinerary-planner)"
 
 
 class CityQuery(StrictModel):
     query: str = Field(min_length=2, max_length=150)
+
+
+class StayCenter(StrictModel):
+    destination_id: int | None = Field(default=None, ge=1)
+    city_name: str = Field(min_length=1, max_length=100)
+    country_code: str = Field(pattern=r"^[A-Z]{2}$")
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+
+class StayQuery(StrictModel):
+    query: str = Field(min_length=3, max_length=150)
+    destination: StayCenter
 
 
 def normalize_city_query(query):
@@ -201,3 +217,103 @@ def resolve_city(query, client=None):
     finally:
         if owned:
             client.close()
+
+
+_nominatim_lock = threading.Lock()
+_last_nominatim = 0.0
+
+
+def resolve_stay(query, destination, client=None):
+    """Find a hotel or address near the trip destination with OpenStreetMap Nominatim."""
+    global _last_nominatim
+    query = " ".join(str(query).split())
+    if len(query) < 3 or len(query) > 150 or any(ord(c) < 32 for c in query):
+        raise ValueError("Type the hotel name or street address.")
+    lat, lon = destination["latitude"], destination["longitude"]
+    params = {
+        "q": query,
+        "format": "jsonv2",
+        "limit": 5,
+        "viewbox": f"{lon - 0.3},{lat + 0.3},{lon + 0.3},{lat - 0.3}",
+        "bounded": 1,
+        "accept-language": "en",
+    }
+    if destination.get("country_code"):
+        params["countrycodes"] = destination["country_code"].lower()
+    owned = client is None
+    if owned:
+        client = httpx.Client(headers={"User-Agent": USER_AGENT})
+    try:
+        # Nominatim's usage policy allows at most one request per second.
+        with _nominatim_lock:
+            pause = max(0, 1.05 - (time.monotonic() - _last_nominatim))
+            if pause:
+                time.sleep(pause)
+            _last_nominatim = time.monotonic()
+            try:
+                response = client.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params=params,
+                    timeout=6,
+                    follow_redirects=False,
+                )
+            except httpx.HTTPError as error:
+                raise ProviderError("The address lookup is unavailable. Try again.") from error
+    finally:
+        if owned:
+            client.close()
+    # Nominatim answers with a JSON list, so apply the shared checks by hand.
+    if len(response.content) > 200_000 or response.status_code != 200:
+        raise ProviderError("The address lookup is unavailable. Try again.")
+    try:
+        raw = response.json()
+    except (ValueError, RecursionError) as error:
+        raise ProviderError("The address lookup returned an unreadable answer.") from error
+    if not isinstance(raw, list) or len(raw) > 5:
+        raise ProviderError("The address lookup returned an unreadable answer. Try again.")
+    found = []
+    for item in raw:
+        try:
+            plat, plon = float(item["lat"]), float(item["lon"])
+            label = ", ".join(
+                part.strip() for part in str(item["display_name"]).split(",")[:3] if part.strip()
+            )[:150]
+            osm = f"https://www.openstreetmap.org/{item['osm_type']}/{int(item['osm_id'])}"
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not label or not -90 <= plat <= 90 or not -180 <= plon <= 180:
+            continue
+        if _km(lat, lon, plat, plon) > 40:
+            continue
+        found.append({"label": label, "latitude": plat, "longitude": plon, "source_url": osm[:300]})
+    if not found:
+        raise ValueError(
+            f"We couldn't find that near {destination.get('city_name') or 'your destination'}. Try the hotel name with its street."
+        )
+    exact = [p for p in found if p["label"].casefold() == query.casefold()]
+    if exact:
+        return exact[0]
+    distinct = [found[0]]
+    for place in found[1:]:
+        # The same venue is often mapped twice (building and business): merge those.
+        if all(
+            _km(place["latitude"], place["longitude"], d["latitude"], d["longitude"])
+            > (0.5 if place["label"].split(",")[0] == d["label"].split(",")[0] else 0.15)
+            and place["label"] != d["label"]
+            for d in distinct
+        ):
+            distinct.append(place)
+    if len(distinct) == 1:
+        return found[0]
+    raise AmbiguousPlace(
+        "Several places match. Pick the one you mean.", [p["label"] for p in distinct]
+    )
+
+
+def _km(lat1, lon1, lat2, lon2):
+    a, b = math.radians(lat1), math.radians(lat2)
+    hav = (
+        math.sin((b - a) / 2) ** 2
+        + math.cos(a) * math.cos(b) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    )
+    return 6371 * 2 * math.asin(math.sqrt(min(1, hav)))

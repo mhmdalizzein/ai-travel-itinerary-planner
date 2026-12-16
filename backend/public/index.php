@@ -23,7 +23,7 @@ try {
     require dirname(__DIR__) . '/src/ai_jobs.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
-        '/api/destinations/resolve' => 'POST',
+        '/api/destinations/resolve' => 'POST', '/api/stays/resolve' => 'POST',
         '/api/planning/jobs' => 'POST', '/api/planning/job' => 'GET', '/api/planning/cancel' => 'POST',
         '/api/flights/status' => 'GET', '/api/flights/search' => 'POST',
         '/api/planning/edit-status' => 'GET', '/api/planning/edit' => 'POST',
@@ -71,6 +71,8 @@ try {
             respond(cancel_ai_job(json_body()));
         case '/api/destinations/resolve':
             respond(resolve_destination($pdo, json_body()));
+        case '/api/stays/resolve':
+            respond(resolve_stay_place($pdo, json_body()));
         case '/api/flights/status':
             respond(planning_service('/v1/flights/status'));
         case '/api/flights/search':

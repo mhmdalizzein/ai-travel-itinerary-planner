@@ -3,13 +3,16 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Activity } from './model';
 import { coordinates } from './model';
+import type { Stay } from './curated';
 
 type Located = Activity & { place: { name: string; latitude: number; longitude: number } };
 export default function MapCanvas({
   activities,
   selected,
   onSelect,
+  stay,
 }: {
+  stay?: Stay;
   activities: Activity[];
   selected: string | null;
   onSelect: (id: string) => void;
@@ -22,7 +25,10 @@ export default function MapCanvas({
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [attempt, setAttempt] = useState(0);
   const located = activities.filter((activity): activity is Located => coordinates(activity.place));
-  const signature = JSON.stringify(located.map((a) => [a.activity_id, a.title, a.place]));
+  const signature = JSON.stringify([
+    located.map((a) => [a.activity_id, a.title, a.place]),
+    stay ? [stay.latitude, stay.longitude, stay.label] : null,
+  ]);
   useEffect(() => {
     if (!element.current || !located.length) return;
     let stopped = false,
@@ -79,6 +85,26 @@ export default function MapCanvas({
         .addTo(instance);
       markers.current.set(activity.activity_id, { marker, number });
     });
+    if (stay) {
+      // The day leaves from and returns to the place the traveller is staying.
+      const home: L.LatLngTuple = [stay.latitude, stay.longitude];
+      line.unshift(home);
+      line.push(home);
+      const label = document.createElement('span');
+      label.textContent = `Your stay: ${stay.label}`;
+      L.marker(home, {
+        keyboard: false,
+        title: `Your stay: ${stay.label}`,
+        icon: L.divIcon({
+          className: 'trip-marker stay-marker',
+          html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" fill="currentColor"/></svg>',
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+        }),
+      })
+        .bindTooltip(label)
+        .addTo(instance);
+    }
     if (line.length > 1)
       L.polyline(line, {
         color: '#435f47',

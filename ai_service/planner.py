@@ -43,6 +43,37 @@ def distance_km(a, b):
     return 6371 * 2 * math.asin(math.sqrt(min(1, max(0, hav))))
 
 
+def destination_center(destination):
+    """Coordinates of a destination, or the centre of a catalog city's curated places."""
+    if destination.get("latitude") is not None and destination.get("longitude") is not None:
+        return {"latitude": destination["latitude"], "longitude": destination["longitude"]}
+    with (ROOT / "database/curated-places.json").open(encoding="utf-8") as stream:
+        city = next(
+            (
+                c
+                for c in json.load(stream)
+                if c["destinationId"] == destination.get("destination_id")
+            ),
+            None,
+        )
+    if city is None:
+        return None
+    points = [p for area in city["neighborhoods"] for p in area["places"]]
+    return {
+        "latitude": sum(p["latitude"] for p in points) / len(points),
+        "longitude": sum(p["longitude"] for p in points) / len(points),
+    }
+
+
+def walk_minutes(a, b):
+    """Street-distance estimate: 1.35 x straight line at 4.2 km/h, at least 5 minutes."""
+    return max(5, math.ceil(distance_km(a, b) * 1.35 / 4.2 * 60))
+
+
+def stay_note(minutes):
+    return f"About {minutes} min walk from where you are staying (estimate)."
+
+
 def clock(at):
     return f"{at // 60:02d}:{at % 60:02d}"
 
@@ -109,15 +140,23 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
         if index < len(groups):
             name, selected = groups[index]
             day["day_title"] = name
+            stay = prefs.stay.model_dump() if prefs.stay else None
+            # Walk the day's chain from whichever end is closer to where the traveller sleeps.
+            if stay and len(selected) > 1:
+                if distance_km(stay, selected[-1]) < distance_km(stay, selected[0]):
+                    selected = list(reversed(selected))
             # Reserve a full break and buffers before adding each main activity.
             activities, at, previous, break_added = [], start, None, False
             for place in selected:
                 travel = (
-                    max(5, math.ceil(distance_km(previous, place) * 1.35 / 4.2 * 60))
+                    walk_minutes(previous, place)
                     if previous
-                    else 0
+                    else (walk_minutes(stay, place) if stay else 0)
                 )
-                begins = at + (travel + 15 if previous else 0)
+                # With a stay, the day's start time is when the traveller leaves it.
+                begins = at + (travel + 15 if previous else travel)
+                if stay and not previous:
+                    begins = -(-begins // 5) * 5  # a 09:53 arrival reads better as 09:55
                 ends = begins + place["duration"]
                 if ends + (75 if not break_added else 0) > 18 * 60 + 30:
                     continue
@@ -129,7 +168,7 @@ def build_catalog_preview(request: PlanningRequest, city=None, method="curated")
                         "title": place["name"],
                         "start_time": clock(begins),
                         "end_time": clock(ends),
-                        "travel_minutes_before": travel if previous else None,
+                        "travel_minutes_before": travel if previous or stay else None,
                         "origin": "user",
                         "place": {
                             "name": place["name"],

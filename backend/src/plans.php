@@ -45,7 +45,8 @@ function validate_plan(PDO $pdo, mixed $value): array
             if (!is_array($prefs['resolved_exclusions']) || !array_is_list($prefs['resolved_exclusions']) || count($prefs['resolved_exclusions'])>30) throw new HttpError(422,'Check the resolved exclusions.');
             foreach ($prefs['resolved_exclusions'] as $term) plan_text($term,100);
         }
-        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions']))];
+        if (isset($prefs['stay'])) $prefs['stay'] = valid_stay($prefs['stay']);
+        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay']))];
         if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
             $stamp = $meta['checkedAt'];
             if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');

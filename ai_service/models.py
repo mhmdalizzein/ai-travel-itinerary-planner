@@ -25,6 +25,15 @@ InterestName = Literal["History", "Art", "Nature", "Food", "Walking", "Architect
 AvoidName = Literal["Museums", "Shopping", "Hills and stairs", "Busy landmarks"]
 
 
+class Stay(StrictModel):
+    """Where the traveller sleeps; each day's walk starts there."""
+
+    label: str = Field(min_length=1, max_length=150)
+    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    source_url: str = Field(default="", max_length=300)
+
+
 class Preferences(StrictModel):
     focus: list[InterestName] = Field(min_length=1, max_length=6)
     pace: Literal[2, 3]
@@ -35,6 +44,7 @@ class Preferences(StrictModel):
     interests_text: str = Field(default="", max_length=1000)
     day_style: str = Field(default="", max_length=1000)
     resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
+    stay: Stay | None = None
 
     @model_validator(mode="after")
     def unique_choices(self):
@@ -106,4 +116,11 @@ class PlanningRequest(StrictModel):
     def matching_interests(self):
         if set(self.preferences.focus) != {i.name for i in self.details.interests}:
             raise ValueError("Planning interests must match trip interests")
+        stay = self.preferences.stay
+        if stay:
+            from .planner import destination_center, distance_km
+
+            center = destination_center(self.details.destination.model_dump())
+            if center is None or distance_km(stay.model_dump(), center) > 40:
+                raise ValueError("The place you are staying must be near the destination")
         return self

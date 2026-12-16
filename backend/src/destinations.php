@@ -29,3 +29,36 @@ function resolve_destination(PDO $pdo, array $body): array
     }
     throw new HttpError(503, 'The destination could not be opened. Try again.');
 }
+
+
+/** Validates a place-to-stay object returned by the planning service or kept in a trip. */
+function valid_stay(mixed $stay): array
+{
+    if (!is_array($stay)) throw new HttpError(422, 'Check where you are staying.');
+    $label = $stay['label'] ?? null; $lat = $stay['latitude'] ?? null; $lng = $stay['longitude'] ?? null; $url = $stay['source_url'] ?? '';
+    if (!is_string($label) || trim($label) === '' || mb_strlen($label) > 150 || preg_match('/[\x00-\x1F<>]/', $label)
+        || !is_numeric($lat) || !is_numeric($lng) || !is_finite((float)$lat) || !is_finite((float)$lng) || abs((float)$lat) > 90 || abs((float)$lng) > 180
+        || !is_string($url) || ($url !== '' && !preg_match('#^https://www\.openstreetmap\.org/(node|way|relation)/\d{1,15}$#', $url)))
+        throw new HttpError(422, 'Check where you are staying.');
+    return ['label'=>trim($label), 'latitude'=>(float)$lat, 'longitude'=>(float)$lng, 'source_url'=>$url];
+}
+
+function resolve_stay_place(PDO $pdo, array $body): array
+{
+    rate_limit('stays:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 30, 600);
+    $query = $body['query'] ?? null;
+    if (!is_string($query) || mb_strlen(trim($query)) < 3 || mb_strlen($query) > 150) throw new HttpError(422, 'Type the hotel name or street address.');
+    $id = $body['destination_id'] ?? null;
+    if (!is_int($id)) throw new HttpError(422, 'Choose your destination first.');
+    $q = $pdo->prepare('SELECT destination_id,city_name,country_code,location_metadata FROM destinations WHERE destination_id=?');
+    $q->execute([$id]);
+    $row = $q->fetch();
+    if (!$row) throw new HttpError(422, 'Choose your destination first.');
+    $meta = $row['location_metadata'] ? json_decode($row['location_metadata'], true) : [];
+    $destination = ['destination_id'=>(int)$row['destination_id'], 'city_name'=>$row['city_name'], 'country_code'=>$row['country_code']];
+    if (is_numeric($meta['latitude'] ?? null) && is_numeric($meta['longitude'] ?? null)) $destination += ['latitude'=>(float)$meta['latitude'], 'longitude'=>(float)$meta['longitude']];
+    // The lookup runs in the private planning service; the browser never chooses coordinates.
+    $response = planning_service('/v1/stays/resolve', ['query'=>trim($query), 'destination'=>$destination]);
+    try { return ['stay'=>valid_stay($response['stay'] ?? null)]; }
+    catch (HttpError) { throw new HttpError(503, 'The address could not be verified. Try again.'); }
+}

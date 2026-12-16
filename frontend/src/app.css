@@ -1805,6 +1805,26 @@ progress::-moz-progress-bar {
   font-size: 0.85rem;
   font-weight: 600;
 }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.chip:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
 .chat-suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -2725,4 +2745,27 @@ progress::-moz-progress-bar {
 .place-choices p {
   flex-basis: 100%;
   font-weight: 600;
+}
+
+.stay-field {
+  margin-bottom: 1.5rem;
+}
+.optional {
+  margin-left: 0.35rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.stay-marker {
+  background: var(--surface) !important;
+  color: var(--brand) !important;
+  border: 2px solid var(--brand) !important;
+}
+.stay-marker svg {
+  width: 18px;
+  height: 18px;
+}
+.stay-return {
+  margin: 0;
+  padding: 0.85rem 1.25rem 1.1rem;
+  border-top: 1px solid var(--line);
 }

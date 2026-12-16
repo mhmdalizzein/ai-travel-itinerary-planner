@@ -2,6 +2,7 @@ import catalog from '../../../database/curated-places.json';
 import { createEmptyPlan, clock, minutes, type Plan, type Activity } from './model';
 import type { ReviewedTrip } from '../trips';
 
+export type Stay = { label: string; latitude: number; longitude: number; source_url?: string };
 export type PlanningPreferences = {
   focus: string[];
   pace: 2 | 3;
@@ -12,6 +13,7 @@ export type PlanningPreferences = {
   interests_text?: string;
   day_style?: string;
   resolved_exclusions?: string[];
+  stay?: Stay;
 };
 export type PlanningInfo = {
   preferences: PlanningPreferences;

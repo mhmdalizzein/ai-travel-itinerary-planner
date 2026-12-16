@@ -300,6 +300,18 @@ function validPreferences(value: unknown): value is PlanningPreferences {
   if (!value || typeof value !== 'object') return false;
   const p = value as PlanningPreferences;
   if (
+    p.stay !== undefined &&
+    (!p.stay ||
+      typeof p.stay.label !== 'string' ||
+      !p.stay.label.trim() ||
+      p.stay.label.length > 150 ||
+      !Number.isFinite(p.stay.latitude) ||
+      !Number.isFinite(p.stay.longitude) ||
+      Math.abs(p.stay.latitude) > 90 ||
+      Math.abs(p.stay.longitude) > 180)
+  )
+    return false;
+  if (
     [p.interests_text, p.day_style].some(
       (s) => s !== undefined && (typeof s !== 'string' || s.length > 1000),
     )

@@ -3,9 +3,10 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { usePlanner } from './context';
 import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
-import { durationLabel, estimate, money, minutes } from './model';
+import { coordinates, durationLabel, estimate, money, minutes } from './model';
 import { sourcePlace } from './curated';
 import { googlePlaceUrl } from './google-maps';
+import { stayName, walkMinutes } from './stay';
 import { dateLabel } from '../trips';
 
 export function ItineraryPreview() {
@@ -45,10 +46,14 @@ export function ItineraryPreview() {
     total.unknown && !total.known
       ? 'Prices to confirm'
       : `${money(total.known, currency)}${total.unknown ? ' + prices to confirm' : ' estimated'}`;
-  const walking = day.activities.reduce(
-    (sum, activity, n) => sum + (n > 0 ? (activity.travel_minutes_before ?? 0) : 0),
-    0,
-  );
+  const stay = plan.planning?.preferences.stay;
+  const lastPlace = [...day.activities].reverse().find((a) => coordinates(a.place))?.place;
+  const walkBack = stay && lastPlace && coordinates(lastPlace) ? walkMinutes(lastPlace, stay) : 0;
+  const walking =
+    day.activities.reduce(
+      (sum, activity, n) => sum + (n > 0 || stay ? (activity.travel_minutes_before ?? 0) : 0),
+      0,
+    ) + walkBack;
   return (
     <section className="itinerary-preview" id="trip-preview" aria-labelledby="preview-title">
       <div className="preview-heading">
@@ -127,14 +132,16 @@ export function ItineraryPreview() {
                         <span>to {activity.end_time}</span>
                       </th>
                       <td>
-                        {n > 0 &&
-                        activity.travel_minutes_before != null &&
-                        activity.travel_minutes_before > 0 ? (
+                        {activity.travel_minutes_before != null &&
+                        activity.travel_minutes_before > 0 &&
+                        (n > 0 || stay) ? (
                           <p className="preview-transfer">
                             {activity.travel_minutes_before} min walk
-                            {plan.planning?.routes === 'checked'
-                              ? ' · route checked'
-                              : ' · estimate'}
+                            {stay && !day.activities.slice(0, n).some((a) => a.place)
+                              ? ` from ${stayName(stay)} · estimate`
+                              : plan.planning?.routes === 'checked'
+                                ? ' · route checked'
+                                : ' · estimate'}
                           </p>
                         ) : null}
                         <div className="preview-stop-name">
@@ -185,6 +192,11 @@ export function ItineraryPreview() {
               <p>Ask below to add a place to this day.</p>
             </div>
           )}
+          {day.activities.length && walkBack ? (
+            <p className="preview-transfer stay-return">
+              {walkBack} min walk back to {stayName(stay!)} · estimate
+            </p>
+          ) : null}
         </div>
         <aside className="preview-map" id="preview-map" hidden={!mapOpen}>
           {mapOpen ? (
@@ -192,6 +204,7 @@ export function ItineraryPreview() {
               key={day.day_date}
               city={plan.details.destination.city_name}
               activities={day.activities}
+              stay={stay}
               selected={selected}
               onSelect={(id) => {
                 setSelected(id);
