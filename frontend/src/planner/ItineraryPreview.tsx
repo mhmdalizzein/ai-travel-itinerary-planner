@@ -13,6 +13,60 @@ import { useAuth } from '../auth';
 import { StopRating, useStopRatings } from './ratings';
 
 /** The day-by-day itinerary. With `shared`, it shows someone else's trip read-only. */
+/** Stops, lunches, breakfasts and dinners can be locked; the journey and hotel steps can't. */
+function lockable(id: string) {
+  return !id.startsWith('frame-') || /^frame-(?:breakfast|dinner)-/.test(id);
+}
+
+/** Keep an activity through every change: as a place, or as a place at this exact time. */
+function LockControl({
+  activity,
+  mode,
+  onChange,
+}: {
+  activity: Plan['days'][number]['activities'][number];
+  mode: 'place' | 'time' | undefined;
+  onChange: (mode: 'place' | 'time' | undefined) => void;
+}) {
+  if (!mode)
+    return (
+      <p className="lock-control">
+        <button
+          type="button"
+          className="text-button"
+          aria-label={`Lock ${activity.title}`}
+          title="Keep this in every change"
+          onClick={() => onChange('place')}
+        >
+          Lock
+        </button>
+      </p>
+    );
+  return (
+    <p className="lock-control" data-locked={mode}>
+      <span>
+        <span aria-hidden="true">🔒 </span>
+        {mode === 'time' ? `Locked at ${activity.start_time}` : 'Locked · time can change'}
+      </span>
+      <button
+        type="button"
+        className="text-button"
+        onClick={() => onChange(mode === 'time' ? 'place' : 'time')}
+      >
+        {mode === 'time' ? 'Let the time change' : 'Keep the time too'}
+      </button>
+      <button
+        type="button"
+        className="text-button"
+        aria-label={`Unlock ${activity.title}`}
+        onClick={() => onChange(undefined)}
+      >
+        Unlock
+      </button>
+    </p>
+  );
+}
+
 /** Breakfast, dinner and journey entries carry an icon instead of a stop number. */
 function frameIcon(id: string) {
   const kind = id.split('-')[1];
@@ -23,7 +77,7 @@ function frameIcon(id: string) {
 }
 
 export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
-  const { plan: own } = usePlanner();
+  const { plan: own, setPlan } = usePlanner();
   const plan = shared ?? own;
   const [query] = useSearchParams();
   const requestedDay = Number(query.get('day') ?? 1);
@@ -289,6 +343,25 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                               </a>
                             ) : null}
                           </p>
+                        ) : null}
+                        {!shared && plan.planning && lockable(activity.activity_id) ? (
+                          <LockControl
+                            activity={activity}
+                            mode={plan.planning?.preferences.locks?.[activity.activity_id]}
+                            onChange={(mode) => {
+                              if (!plan.planning) return;
+                              const locks = { ...(plan.planning.preferences.locks ?? {}) };
+                              if (mode) locks[activity.activity_id] = mode;
+                              else delete locks[activity.activity_id];
+                              setPlan({
+                                ...plan,
+                                planning: {
+                                  ...plan.planning,
+                                  preferences: { ...plan.planning.preferences, locks },
+                                },
+                              });
+                            }}
+                          />
                         ) : null}
                         {canRate && activity.place ? (
                           <StopRating

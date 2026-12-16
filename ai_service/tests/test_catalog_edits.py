@@ -151,3 +151,40 @@ def test_trip_title_edit_preserves_all_days(body):
 def test_feeling_tired_takes_the_least_walking_route(body, message):
     body.message = message.format(n=body.day_number)
     assert guided_intent(body).action == "less_walking"
+
+
+def _lock(plan, activity_id, mode):
+    plan["planning"]["preferences"]["locks"] = {activity_id: mode}
+
+
+def test_removing_or_moving_a_locked_stop_is_refused_with_the_reason(body):
+    from ai_service.day_frame import around_edit
+    from ai_service.locks import LockConflict
+
+    stops = body.plan["days"][1]["activities"]
+    _lock(body.plan, stops[0]["activity_id"], "time")
+    body.message = "Remove stop 1"
+    with pytest.raises(LockConflict, match=f"remove {stops[0]['title']}.*which you locked"):
+        around_edit(propose_edit)(body)
+    body.message = "Start this day at 10:30"
+    with pytest.raises(LockConflict, match="move .* from"):
+        around_edit(propose_edit)(body)
+    # A "keep it" lock allows the time to change.
+    _lock(body.plan, stops[0]["activity_id"], "place")
+    assert around_edit(propose_edit)(body)["plan"]["days"][1]["activities"][0]["start_time"] == (
+        "10:30"
+    )
+
+
+def test_feeling_tired_never_removes_a_locked_stop(body):
+    from ai_service.catalog_edits import rest
+
+    mains = [a for a in body.plan["days"][1]["activities"] if not rest(a)]
+    body.message = "Less walking"
+    removed_unlocked = {a["activity_id"] for a in mains} - {
+        a["activity_id"] for a in propose_edit(body)["plan"]["days"][1]["activities"]
+    }
+    _lock(body.plan, next(iter(removed_unlocked)), "place")
+    result = propose_edit(body)
+    ids = {a["activity_id"] for a in result.get("plan", body.plan)["days"][1]["activities"]}
+    assert next(iter(removed_unlocked)) in ids

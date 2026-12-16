@@ -170,7 +170,10 @@ def create_app(service_token: str):
                 {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
                 status_code=422,
             )
-        plan, removed = set_journey(body.plan, body.journey.model_dump())
+        try:
+            plan, removed = set_journey(body.plan, body.journey.model_dump())
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
         return {"plan": plan, "removed": removed}
 
     @app.post("/v1/hotels/pick", dependencies=[Depends(authorize)])

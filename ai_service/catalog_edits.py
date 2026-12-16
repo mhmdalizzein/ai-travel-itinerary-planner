@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 from uuid import uuid4
 
+from .locks import locks_of
 from .models import Preferences
 from .planner import distance_km, excluded, normalized
 
@@ -122,7 +123,8 @@ def apply_catalog_edit(body, intent):
     original_start = activities[0]["start_time"] if activities else prefs.start
     before = copy.deepcopy(activities)
     if intent.action == "less_walking":
-        mains = [a for a in activities if not rest(a)]
+        locked = locks_of(body.plan)
+        mains = [a for a in activities if not rest(a) and a["activity_id"] not in locked]
         old = route_distance(activities)
         options = (
             [(route_distance([a for a in activities if a is not stop]), stop) for stop in mains]

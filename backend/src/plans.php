@@ -42,6 +42,13 @@ function validate_plan(PDO $pdo, mixed $value): array
         plan_text($prefs['exclude'] ?? '', 1000, false);
         foreach (['interests_text','day_style'] as $field) if (isset($prefs[$field])) plan_text($prefs[$field],1000,false);
         if (isset($prefs['origin'])) plan_text($prefs['origin'],150,false);
+        if (isset($prefs['locks'])) {
+            $locks = $prefs['locks'];
+            if (!is_array($locks) || ($locks && array_is_list($locks)) || count($locks) > 200) throw new HttpError(422, 'Check your locked activities.');
+            foreach ($locks as $id => $mode) { plan_key((string)$id); if (!in_array($mode, ['place','time'], true)) throw new HttpError(422, 'Check your locked activities.'); }
+            // PHP writes an empty map as [], which is not a map elsewhere: leave it out instead.
+            if ($locks) $prefs['locks'] = $locks; else unset($prefs['locks']);
+        }
         if (isset($prefs['journey'])) {
             $j = $prefs['journey'];
             $time = fn($v) => $v === '' || (is_string($v) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $v));
@@ -53,7 +60,7 @@ function validate_plan(PDO $pdo, mixed $value): array
             foreach ($prefs['resolved_exclusions'] as $term) plan_text($term,100);
         }
         if (isset($prefs['stay'])) $prefs['stay'] = valid_stay($prefs['stay']);
-        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin','journey']))];
+        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin','journey','locks']))];
         if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
             $stamp = $meta['checkedAt'];
             if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');

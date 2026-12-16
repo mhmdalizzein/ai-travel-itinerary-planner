@@ -297,4 +297,28 @@ The owner shared a long "intelligent travel planning platform" brief. Delivered 
 - **Build progress** lists the server's real finished steps (`stages` on the job). No timers.
 - **AI place selection** is now repaired, not rejected: invented IDs are dropped, repeats merged, excluded places removed and known must-sees kept.
 
-Still not done from the brief: live flight/hotel prices and ratings (they need paid or keyed providers), activity locking, live trip mode, What's near me, Leave now, multi-city trips, and true streaming instead of polling.
+Still not done from the brief: live flight/hotel prices and ratings (they need paid or keyed providers), live trip mode, What's near me, Leave now, multi-city trips, and true streaming instead of polling.
+
+## Checkpoint, 17 December: locked activities
+
+- Each stop, lunch, breakfast and dinner has Lock, then "Keep the time too", then Unlock. Locks are stored in `preferences.locks` as `{activity_id: "place" | "time"}`, saved with the trip and hidden from shared viewers. An empty map is left out, because PHP writes it as `[]`.
+- `ai_service/locks.py` checks every chat edit, AI edit job, hotel change and booked-times change against the plan before it. Removing, replacing or moving a locked item to another day, or changing the time of a "time" lock, is refused with the reason.
+- "I'm tired" never picks a locked stop. The AI editor is told the locked IDs. A locked breakfast or dinner is kept when meals are rebuilt.
+
+## To do (owner, 17 December): redesign Home as a working travel app
+
+Pending, not started. Keep the exact colour palette (forest green, white), typography, logo and brand. It should feel like Airbnb, Google Travel or Booking.com as a returning user: functional, not marketing.
+
+- **Remove:** "Try Lisbon/Kyoto…" ideas, prompt chips, slogans, feature showcases, "how it works" and "why us" sections, invented statistics, reviews and testimonials, sparkles, glow, gradients, heavy glass or rounded cards, an oversized hero.
+- **Sections:**
+  1. **Plan a trip:** a compact photo header with from, to, date range, travellers, budget and a Plan button. Add location autocomplete and an expandable "more preferences". Connect it to the existing planner and keep the answers.
+  2. **Your trips:** ongoing, upcoming and unfinished trips with photo, dates, countdown, status, Continue and View. Hidden when there are none.
+  3. **Explore destinations:** editorial photo grid with filters (recommended, beaches, cities, nature, adventure, culture, romantic, budget-friendly). Show name, country, suggested length, Save and Plan. Real information only, no invented prices.
+  4. **Explore by budget:** from city, budget, month, length and travellers give suitable destinations, with honestly labelled cost estimates and a Plan button.
+  5. **Saved places and Recently viewed:** shown only when there is real data.
+- **Adapts to the visitor:**
+  - new visitor: plan and discover;
+  - returning: trips, saved places, recommendations;
+  - currently travelling: Live Trip Mode (today, next activity, leave-by time, directions, weather).
+- **Smart features in context, not promoted:** replan, I'm tired, rain, lock, cheaper, near me, leave now, packing.
+- **Quality:** no dead buttons and no mock data; loading, empty and error states; optimised images; responsive. Visually checked, and builds and tests pass.

@@ -1,6 +1,8 @@
 import copy
 import random
 
+import pytest
+
 from ai_service.day_frame import frame_days, is_frame, unframe
 from ai_service.tests.test_local_places import LAT, LON, hit
 
@@ -219,3 +221,27 @@ def test_entering_times_leaves_the_days_between_untouched(monkeypatch, map_searc
     plan = frame_days(plan, None)
     changed, _ = day_frame.set_journey(plan, {"arrive": "11:30", "depart": "17:00", "by": "flight"})
     assert changed["days"][1] == plan["days"][1]
+
+
+def test_a_locked_dinner_survives_a_rebuild_and_a_locked_stop_blocks_booked_times(
+    map_search, monkeypatch
+):
+    from ai_service import day_frame
+    from ai_service.locks import LockConflict
+
+    answers(map_search)
+    plan = frame_days(trip(), None, rng=random.Random(1))
+    dinner = next(a for a in plan["days"][0]["activities"] if a["title"].startswith("Dinner"))
+    plan["planning"]["preferences"]["locks"] = {dinner["activity_id"]: "place"}
+    map_search.answers["restaurant"] = [
+        hit("Somewhere New", "amenity", "restaurant", lat=LAT + 0.004, osm_id=20)
+    ]
+    again = frame_days(plan, None, rng=random.Random(2))
+    kept = [a for a in again["days"][0]["activities"] if a["activity_id"] == dinner["activity_id"]]
+    assert kept and kept[0]["title"] == "Dinner at Em Sherif"
+
+    monkeypatch.setattr(day_frame, "reframe", lambda plan, client=None: frame_days(plan, None))
+    rome = rome_trip({})
+    rome["planning"]["preferences"]["locks"] = {"stop-1": "time"}  # the 09:30 Colosseum
+    with pytest.raises(LockConflict, match="Colosseum"):
+        day_frame.set_journey(rome, {"arrive": "11:30", "by": "flight", "airport": "FCO"})

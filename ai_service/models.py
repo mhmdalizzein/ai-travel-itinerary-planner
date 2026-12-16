@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -58,6 +59,13 @@ class Preferences(StrictModel):
     stay: Stay | None = None
     origin: str = Field(default="", max_length=150)
     journey: Journey | None = None
+    # Locked activities: id -> "place" (keep it) or "time" (keep it and its time).
+    locks: dict[str, Literal["place", "time"]] = Field(default_factory=dict, max_length=200)
+
+    @field_validator("locks", mode="before")
+    @classmethod
+    def empty_locks(cls, value):
+        return {} if value == [] else value  # an empty PHP array arrives as []
 
     @model_validator(mode="after")
     def unique_choices(self):
@@ -67,6 +75,8 @@ class Preferences(StrictModel):
             raise ValueError("Invalid exclusion text")
         if any(not term.strip() or len(term) > 100 for term in self.resolved_exclusions):
             raise ValueError("Invalid resolved exclusions")
+        if any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,149}", k) for k in self.locks):
+            raise ValueError("Invalid locked activity")
         return self
 
 

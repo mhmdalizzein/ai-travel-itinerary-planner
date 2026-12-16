@@ -14,6 +14,7 @@ import re
 from uuid import uuid4
 
 from .local_places import CATEGORIES, meal_options, search_category
+from .locks import guard, locks_of
 from .planner import LONG_WALK, distance_km, stay_leg
 from .providers import ProviderError
 
@@ -106,6 +107,19 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
     if os.environ.get("DAY_FRAME") == "0":
         return plan
     rng = rng or random.Random()
+    # A locked breakfast or dinner is kept as it is instead of being chosen again.
+    lock_modes = locks_of(plan)
+    held = {
+        (d["day_date"], a["activity_id"].split("-")[1]): (
+            copy.deepcopy(a),
+            lock_modes[a["activity_id"]],
+        )
+        for d in plan.get("days", [])
+        for a in d.get("activities", [])
+        if is_frame(a)
+        and a["activity_id"] in lock_modes
+        and a["activity_id"].split("-")[1] in ("breakfast", "dinner")
+    }
     plan = unframe(plan)
     prefs = (plan.get("planning") or {}).get("preferences") or {}
     stay = _point(prefs.get("stay")) if prefs.get("stay") else None
@@ -119,6 +133,9 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
         for a in d.get("activities", [])
         for m in [re.search(r"lunch at (.+)$", a.get("title", ""), re.I)]
         if m
+    } | {
+        re.sub(r"^(?:breakfast|dinner) at ", "", entry["title"], flags=re.I)
+        for entry, _ in held.values()
     }
     cafe_cat = next(c for c in CATEGORIES if c["key"] == "cafe")
     breakfast_spots = []
@@ -165,7 +182,15 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
         if acts and ready is None:
             first = acts[0]
             leave = _minute(first["start_time"]) - (first.get("travel_minutes_before") or 0)
-            if stay and breakfast_spots and leave >= 8 * 60 + 30:
+            kept_breakfast = held.get((day["day_date"], "breakfast"))
+            if kept_breakfast:
+                entry, mode = kept_breakfast
+                if mode == "place":
+                    end = (leave - 10) // 5 * 5
+                    entry["start_time"], entry["end_time"] = _clock(end - 50), _clock(end)
+                if _minute(entry["end_time"]) <= leave - 10:
+                    before.append(entry)  # otherwise the lock check explains the clash
+            elif stay and breakfast_spots and leave >= 8 * 60 + 30:
                 spot = breakfast_spots[number % len(breakfast_spots)]
                 end = (leave - 10) // 5 * 5
                 before.append(
@@ -183,7 +208,20 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
         anchor = places[-1] if places else stay
         evening = []
         dinner_ok = cutoff is None or cutoff >= LATEST_DINNER + 90 + 30
-        if anchor and dinner_ok and max(DINNER, _up5(last_end + 30)) <= LATEST_DINNER:
+        kept_dinner = held.get((day["day_date"], "dinner"))
+        if kept_dinner:
+            entry, mode = kept_dinner
+            if mode == "place":
+                begin = max(
+                    DINNER, _up5(last_end + max(30, (entry.get("travel_minutes_before") or 0) + 10))
+                )
+                entry["start_time"], entry["end_time"] = _clock(begin), _clock(begin + 90)
+            needed = last_end + (entry.get("travel_minutes_before") or 0)
+            if _minute(entry["start_time"]) >= needed and (
+                cutoff is None or _minute(entry["end_time"]) + 30 <= cutoff
+            ):
+                evening.append(entry)
+        elif anchor and dinner_ok and max(DINNER, _up5(last_end + 30)) <= LATEST_DINNER:
             try:
                 options = meal_options(
                     anchor["latitude"], anchor["longitude"], client, interests, exclusion, rng
@@ -294,6 +332,7 @@ def around_edit(edit_fn):
                         == unframe({"days": [plan["days"][n]]})["days"][0]["activities"]
                     ):
                         plan["days"][n] = copy.deepcopy(day)
+            guard(original, plan)  # never drop, replace or move a locked activity
             result = {**result, "plan": plan}
         return result
 
@@ -511,6 +550,7 @@ def set_journey(plan, journey, client=None):
     # Only the first and last day depend on the times; the days between stay exactly as they were.
     for n in range(1, len(plan.get("days", [])) - 1):
         changed["days"][n] = copy.deepcopy(plan["days"][n])
+    guard(plan, changed)
     kept = {a["activity_id"] for d in changed["days"] for a in d["activities"]}
     removed = [
         {"day": n + 1, "title": a["title"]}

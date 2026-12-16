@@ -3218,3 +3218,16 @@ progress::-moz-progress-bar {
 .build-steps li[data-done='true'] span {
   color: var(--brand);
 }
+
+.lock-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.85rem;
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+}
+.lock-control[data-locked] > span {
+  color: var(--brand);
+  font-weight: 600;
+}

@@ -46,10 +46,18 @@ test('the hotel chosen for the budget becomes the start and end of every day and
   const href = new URL((await route.getAttribute('href'))!);
   expect(href.searchParams.get('origin')).toBe(`${TERMINI.latitude},${TERMINI.longitude}`);
 
+  // Lock the first stop, then keep its time too; both survive saving.
+  const firstTitle = (await first.locator('.preview-stop-name strong').textContent())!;
+  await first.getByRole('button', { name: `Lock ${firstTitle}` }).click();
+  await expect(first.locator('.lock-control')).toContainText('Locked · time can change');
+  await first.getByRole('button', { name: 'Keep the time too' }).click();
+  await expect(first.locator('.lock-control')).toContainText(/Locked at \d\d:\d\d/);
+
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved to account' })).toBeVisible();
   const [trip] = await savedTrips(page);
   expect(trip.planning?.preferences.stay).toEqual(TERMINI);
+  expect(Object.values(trip.planning?.preferences.locks ?? {})).toEqual(['time']);
   const firstStop = trip.days[0].activities.find((a) => a.place)!;
   expect(firstStop.travel_minutes_before).toBeGreaterThan(0);
 });

@@ -16,6 +16,8 @@ export type PlanningPreferences = {
   stay?: Stay;
   /** Where the traveller sets off from, as written ("Beirut, Lebanon"). */
   origin?: string;
+  /** Locked activities: id -> keep the place, or keep the place and its time. */
+  locks?: Record<string, 'place' | 'time'>;
   journey?: {
     arrive: string;
     depart: string;
