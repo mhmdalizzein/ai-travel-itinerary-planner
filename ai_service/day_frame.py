@@ -85,11 +85,18 @@ def _entry(kind, title, start, end, notes, travel=0, cost=None):
     }
 
 
-def _named(option):
+def _named(option, day=None, start=None, end=None):
+    from .hours import hours_phrase
+
     return (
         f"{option['description']}. Listed on OpenStreetMap: {option['source']}"
         + (f" · {option['website']}" if option.get("website") else "")
-        + ". Nothing is booked; check opening hours before you go."
+        + ". Nothing is booked."
+        + (
+            hours_phrase(option, day, start, end)
+            if day and start is not None
+            else " Check opening hours before you go."
+        )
     )
 
 
@@ -195,18 +202,23 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                 if _minute(entry["end_time"]) <= leave - 10:
                     before.append(entry)  # otherwise the lock check explains the clash
             elif stay and breakfast_spots and leave >= 8 * 60 + 30:
-                spot = breakfast_spots[number % len(breakfast_spots)]
+                from .hours import not_closed
+
                 end = (leave - 10) // 5 * 5
-                before.append(
-                    _entry(
-                        "breakfast",
-                        f"Breakfast at {spot['name']}",
-                        end - 50,
-                        end,
-                        f"About {_walk(stay, spot)} min walk from {stay['name']} (estimate). "
-                        + _named(spot),
+                # Only cafés not listed as closed at that hour on that day.
+                spots = not_closed(breakfast_spots, day["day_date"], end - 50, end)
+                if spots:
+                    spot = spots[number % len(spots)]
+                    before.append(
+                        _entry(
+                            "breakfast",
+                            f"Breakfast at {spot['name']}",
+                            end - 50,
+                            end,
+                            f"About {_walk(stay, spot)} min walk from {stay['name']} (estimate). "
+                            + _named(spot, day["day_date"], end - 50, end),
+                        )
                     )
-                )
         # Dinner near where the afternoon ends, then the way back.
         last_end = _minute(acts[-1]["end_time"]) if acts else ready
         anchor = places[-1] if places else stay
@@ -232,7 +244,12 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                 )
             except ProviderError:
                 options = []
+            from .hours import not_closed
+
             options = [o for o in options if o["name"] not in used and o["_km"] <= 1.6]
+            # Not a restaurant listed as closed for dinner that day.
+            begin = max(DINNER, _up5(last_end + 30))
+            options = not_closed(options, day["day_date"], begin, begin + 90)
             options = [o for o in options if o["_km"] <= 0.8] or options
             if options:
                 pick = options[0]
@@ -250,7 +267,7 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                         f"About {walk} min walk from {anchor['name']} (estimate)."
                         + (f" Also nearby: {others}." if others else "")
                         + " "
-                        + _named(pick),
+                        + _named(pick, day["day_date"], start, start + 90),
                         travel=walk if walk <= LONG_WALK else None,
                     )
                 )

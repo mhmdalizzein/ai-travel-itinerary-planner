@@ -143,6 +143,10 @@ def _named_stop(message, activities):
     )
 
 
+def _mins(value):
+    return int(value[:2]) * 60 + int(value[3:5])
+
+
 def meal_swap(body, progress=lambda s: None, client=None):
     """ "Eat pizza" changes lunch: the day's lunch moves to a real matching restaurant nearby.
 
@@ -184,6 +188,16 @@ def meal_swap(body, progress=lambda s: None, client=None):
         return None
     found, _ = searched_places(body, progress, client)
     food = [p for p in found if p["tag"] == "Food"]
+    # Not a place listed as closed at that time on that day.
+    from .hours import not_closed
+
+    act_now = acts[lunch]
+    food = not_closed(
+        food,
+        body.plan["days"][day_number - 1]["day_date"],
+        _mins(act_now.get("start_time", "12:00")),
+        _mins(act_now.get("end_time", "13:00")),
+    )
     if not food:
         return None
     pick = min(food, key=lambda p: distance_km(near, p))
@@ -266,6 +280,16 @@ def framed_meal_swap(body, progress=lambda s: None, client=None):
         return None
     found, _ = searched_places(body, progress, client)
     food = [p for p in found if p["tag"] == "Food"]
+    # Not a place listed as closed at that time on that day.
+    from .hours import not_closed
+
+    act_now = acts[at]
+    food = not_closed(
+        food,
+        body.plan["days"][day_number - 1]["day_date"],
+        _mins(act_now.get("start_time", "12:00")),
+        _mins(act_now.get("end_time", "13:00")),
+    )
     if not food:
         return None
     pick = min(food, key=lambda p: distance_km(near, p))

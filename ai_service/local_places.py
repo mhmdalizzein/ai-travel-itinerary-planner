@@ -658,6 +658,12 @@ def public(place):
     }
 
 
+def _clock_minutes(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{2}:\d{2}", value):
+        return None
+    return int(value[:2]) * 60 + int(value[3:])
+
+
 def add_meals(plan, client, interests="", exclusion="", rng=None):
     """Turn each day's lunch break into "Lunch at <a named restaurant near the morning stop>".
 
@@ -694,7 +700,16 @@ def add_meals(plan, client, interests="", exclusion="", rng=None):
                 )
             except ProviderError:
                 continue
+            from .hours import hours_phrase, not_closed
+
+            begin, finish = (
+                _clock_minutes(act.get("start_time")),
+                _clock_minutes(act.get("end_time")),
+            )
             options = [o for o in options if o["name"] not in used and o["_km"] <= 1.6]
+            # Never send anyone to a restaurant listed as closed at lunchtime.
+            if begin is not None and finish is not None:
+                options = not_closed(options, day.get("day_date"), max(begin, finish - 60), finish)
             # A good place a few minutes away beats a better-documented one across town.
             options = [o for o in options if o["_km"] <= 0.8] or options
             if not options:
@@ -712,7 +727,12 @@ def add_meals(plan, client, interests="", exclusion="", rng=None):
                 + (f" Also nearby: {others}." if others else "")
                 + f" Listed on OpenStreetMap: {pick['source']}"
                 + (f" · {pick['website']}" if pick.get("website") else "")
-                + ". No table is booked; check opening hours before you go."
+                + ". No table is booked."
+                + (
+                    hours_phrase(pick, day.get("day_date"), max(begin, finish - 60), finish)
+                    if begin is not None and finish is not None
+                    else " Check opening hours before you go."
+                )
             )[:1000]
             for cost in act.get("costs", []):
                 if cost.get("category") == "food":

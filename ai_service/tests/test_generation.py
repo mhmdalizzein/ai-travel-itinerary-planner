@@ -836,3 +836,38 @@ def test_a_cuisine_for_dinner_moves_that_days_dinner_and_keeps_the_rest(
         is None
     )
     assert framed_meal_swap(EditRequest(plan=plan, day_number=1, message="dinner at 20:00")) is None
+
+
+def test_a_restaurant_listed_as_closed_at_lunchtime_is_passed_over(inputs, provider, map_search):
+    from ai_service.edit_search import meal_swap
+
+    plan = run(inputs, provider)
+    acts = plan["days"][0]["activities"]
+    lunch = next((a for a in acts if a["place"] is None and "lunch" in a["title"].lower()), None)
+    if lunch is None:
+        pytest.skip("this fixture plan has no lunch break")
+    near = next(a["place"] for a in reversed(acts[: acts.index(lunch)]) if a.get("place"))
+
+    def place(osm_id, name, km, hours):
+        return {
+            "lat": str(near["latitude"] + km / 111),
+            "lon": str(near["longitude"]),
+            "osm_type": "node",
+            "osm_id": osm_id,
+            "name": name,
+            "category": "amenity",
+            "type": "restaurant",
+            "display_name": f"{name}, Via Uno, Centro, City",
+            "extratags": {"cuisine": "pizza", "opening_hours": hours},
+            "namedetails": {},
+        }
+
+    map_search.answers["pizza"] = [
+        place(801, "Evening Pizza", 0.1, "Mo-Su 18:00-23:00"),
+        place(802, "Daytime Pizza", 0.3, "Mo-Su 11:00-23:00"),
+    ]
+    result = meal_swap(EditRequest(plan=plan, day_number=1, message="I want to eat pizza"))
+    changed = next(
+        a for a in result["plan"]["days"][0]["activities"] if a["activity_id"] == lunch["activity_id"]
+    )
+    assert "Daytime Pizza" in changed["title"]

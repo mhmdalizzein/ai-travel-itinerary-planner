@@ -521,3 +521,11 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Also fixed: after signing in or up, the session kept the user but lost the site settings (Google client and email availability) until the next reload. The reply is now merged into the session.
 - Checked live: sign-up, banner, new link, old link refused, new link confirmed, account page shows "confirmed". Test: `password-reset.spec.ts` "a new account is reminded…".
 - For the live site the owner still needs a mail sender (Resend free tier: `MAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `MAIL_FROM`).
+
+## Checkpoint: opening hours from OpenStreetMap (17 December)
+
+- `ai_service/hours.py` reads the common OpenStreetMap `opening_hours` forms: 24/7, day ranges and lists, several time spans, "off", and hours past midnight. Unmentioned days count as closed, as the OSM rules say. Anything unclear (public holidays, months, sunrise, comments) is "unknown" and never "closed".
+- Breakfast, lunch and dinner (when the trip is built, and with chat meal swaps) skip places whose listed hours say they are closed at that time on that day. When the hours confirm the place is open, the note says so ("OpenStreetMap lists it as open then (Mo-Su 08:30-22:00); confirm before you go"). Otherwise it still says to check.
+- Checked live by re-choosing the Rome guide's meals: 4 of 9 had listed hours, all open at the planned time.
+- Tests: `test_hours.py` (forms, after midnight, unknown never closed, the note) and a closed pizzeria being passed over for lunch.
+- Not done: sights from Wikidata have no hours. The web price search (Tavily key, pending) adds hours found online. A Nominatim lookup per sight could add OSM hours for sights later.
