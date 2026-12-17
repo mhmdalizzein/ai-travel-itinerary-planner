@@ -218,6 +218,87 @@ def meal_swap(body, progress=lambda s: None, client=None):
     }
 
 
+def framed_meal_swap(body, progress=lambda s: None, client=None):
+    """ "Sushi for dinner on day 2": that day's dinner (or breakfast) moves to a real matching
+    place near where the day ends (or near the hotel). Runs on the plan with its meals, before
+    the edit strips them. Sights, times and the other days stay. A proposal, or None.
+    """
+    import copy
+
+    from .catalog_edits import comparison
+    from .day_frame import FRAME, _point
+    from .locks import locks_of
+    from .planner import distance_km
+
+    text = normalized(body.message)
+    meal = re.search(r"\b(dinner|breakfast|supper)\b", text)
+    cuisines, _ = wanted(body.message)
+    if not meal or not cuisines:
+        return None
+    kind = "dinner" if meal.group(1) == "supper" else meal.group(1)
+    day_number = _day_number(body)
+    if not 1 <= day_number <= len(body.plan["days"]):
+        return None
+    acts = body.plan["days"][day_number - 1]["activities"]
+    locked = locks_of(body.plan)
+    at = next(
+        (
+            n
+            for n, a in enumerate(acts)
+            if str(a.get("activity_id", "")).startswith(f"{FRAME}{kind}-")
+            and a["activity_id"] not in locked
+        ),
+        None,
+    )
+    if at is None:
+        return None
+    places = [a["place"] for a in acts if a.get("place") and a["place"].get("latitude") is not None]
+    stay = (body.plan.get("planning") or {}).get("preferences", {}).get("stay")
+    stay_point = _point(stay) if stay else None
+    if stay_point:
+        stay_point["name"] = re.sub(r"\s*★+$", "", stay.get("label", "your hotel")) or "your hotel"
+    if kind == "dinner":
+        near = next((a["place"] for a in reversed(acts[:at]) if a.get("place")), None)
+        near = near or (places[-1] if places else stay_point)
+    else:
+        near = stay_point or (places[0] if places else None)
+    if not near or near.get("latitude") is None:
+        return None
+    found, _ = searched_places(body, progress, client)
+    food = [p for p in found if p["tag"] == "Food"]
+    if not food:
+        return None
+    pick = min(food, key=lambda p: distance_km(near, p))
+    km = distance_km(near, pick)
+    if km > 1.6:
+        return None
+    walk = max(1, round(km * 1.3 / 4.8 * 60))
+    plan = copy.deepcopy(body.plan)
+    act = plan["days"][day_number - 1]["activities"][at]
+    act["title"] = f"{kind.title()} at {pick['name']}"[:150]
+    act["notes"] = (
+        f"{pick['description']}, about {walk} min walk from {near['name']} (estimate)."
+        f" Found for your request. Listed on OpenStreetMap: {pick['source']}"
+        ". No table is booked; check opening hours before you go."
+    )[:1000]
+    if kind == "dinner" and act.get("travel_minutes_before") is not None:
+        act["travel_minutes_before"] = walk
+    for cost in act.get("costs", []):
+        if cost.get("category") == "food":
+            cost["estimate_source"] = f"{kind.title()} at {pick['name']}; price to confirm"[:100]
+    return {
+        "kind": "proposal",
+        "plan": plan,
+        "changes": comparison(acts, plan["days"][day_number - 1]["activities"]),
+        "day_number": day_number,
+        "message": (
+            f"{kind.title()} on day {day_number} moves to {pick['name']} ({cuisines[0]}), about"
+            f" {walk} min walk from {near['name']}. Your sights and times stay."
+            " Prices and hours need confirming."
+        )[:300],
+    }
+
+
 # "Make day 2 cheaper", "save money", "free things instead"; not "set the budget to 300".
 _CHEAPER = re.compile(
     r"\b(cheaper|cheap|less expensive|lower cost|save money|spend less|free (?:places|things|"

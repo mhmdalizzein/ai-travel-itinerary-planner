@@ -494,4 +494,10 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
   - A day whose walk crossed a river failed the whole build ("A walking transfer exceeds the selected limit"). The day is now split at that walk (`trim_long_walks`), keeping the must-see part.
   - Arches, obelisks, columns and gates are now usually free (the Arch of Constantine showed 16 EUR).
 - Tests: `tests/frontend/guides.spec.ts` (list, filters, axe, validation, use as own trip, missing guide), plus Python tests for the split day, fractional clocks and the free arches.
-- **Found, not done:** "a sushi place for dinner" is not handled as a dinner swap. `meal_swap` only changes lunch; the edit runs with breakfast and dinner removed, and they are picked again afterwards. Next small task: honour a cuisine for dinner or breakfast in `around_edit` (pick a matching place near the day's last or first stop).
+- **Done since (17 December):** "a sushi place for dinner" now works; see the next checkpoint. Was: `meal_swap` only changes lunch; the edit runs with breakfast and dinner removed, and they are picked again afterwards. Next small task: honour a cuisine for dinner or breakfast in `around_edit` (pick a matching place near the day's last or first stop).
+
+## Checkpoint: cuisine for dinner or breakfast (17 December)
+
+- "Sushi for dinner on day 2" or "Italian breakfast" now changes that day's dinner or breakfast to a real matching place, near where the day ends (dinner) or near the hotel (breakfast). `edit_search.framed_meal_swap` runs in `day_frame.around_edit` before the meals are stripped, so the AI no longer reads it as adding a sight. Times, sights and other days stay; a locked meal is left alone.
+- Checked live on the Tokyo guide: CoCo ICHIBANYA became Sushi no Midori (6 min walk from Hanegi Park), then applied.
+- Known limit: a later written change to the same day picks dinner again. Lock the dinner to keep it.

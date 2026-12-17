@@ -764,3 +764,75 @@ def test_a_walk_over_the_limit_splits_the_day_instead_of_failing():
     # Short-walk travellers have a 20-minute limit.
     days, _ = trim_long_walks([day], [leg("a", "b", 25), leg("b", "c", 5)], "short")
     assert days[0].place_ids == ["b", "c"]
+
+
+def test_a_cuisine_for_dinner_moves_that_days_dinner_and_keeps_the_rest(
+    inputs, provider, map_search
+):
+    from ai_service.day_frame import around_edit
+    from ai_service.edit_search import framed_meal_swap
+
+    plan = run(inputs, provider)
+    acts = plan["days"][0]["activities"]
+    last = next(a["place"] for a in reversed(acts) if a.get("place"))
+    dinner = {
+        "activity_id": "frame-dinner-0123456789ab",
+        "place_id": None,
+        "sequence_no": len(acts) + 1,
+        "title": "Dinner at Old Tavern",
+        "start_time": "19:00",
+        "end_time": "20:30",
+        "travel_minutes_before": 8,
+        "origin": "user",
+        "place": None,
+        "notes": "About 8 min walk.",
+        "costs": [
+            {
+                "category": "food",
+                "estimated_amount": "32.00",
+                "estimate_source": "Estimate: dinner per person, not a quote",
+            }
+        ],
+    }
+    acts.append(dinner)
+    before = copy.deepcopy(plan)
+    map_search.answers["sushi"] = [
+        {
+            "lat": str(last["latitude"] + 0.002),
+            "lon": str(last["longitude"]),
+            "osm_type": "node",
+            "osm_id": 991,
+            "name": "Sushi Prova",
+            "category": "amenity",
+            "type": "restaurant",
+            "display_name": "Sushi Prova, Via Due, Centro, City",
+            "extratags": {"cuisine": "sushi"},
+            "namedetails": {},
+        }
+    ]
+    body = EditRequest(plan=plan, day_number=1, message="Add a sushi place for dinner on day 1")
+    result = framed_meal_swap(body)
+    assert (
+        result["kind"] == "proposal" and "Dinner on day 1 moves to Sushi Prova" in result["message"]
+    )
+    new = result["plan"]["days"][0]["activities"]
+    changed = next(a for a in new if a["activity_id"] == dinner["activity_id"])
+    assert changed["title"] == "Dinner at Sushi Prova"
+    assert "openstreetmap.org/node/991" in changed["notes"]
+    assert (changed["start_time"], changed["end_time"]) == ("19:00", "20:30")
+    assert [a["title"] for a in new if a.get("place")] == [
+        a["title"] for a in acts if a.get("place")
+    ]
+    assert result["plan"]["days"][1:] == before["days"][1:] and plan == before
+    # The edit wrapper uses it before stripping the meals.
+    wrapped = around_edit(lambda *a, **k: pytest.fail("the editor should not run"))(body)
+    assert (
+        wrapped["mode"] in ("ai", "guided")
+        and wrapped["plan"]["days"][0]["activities"][-1]["title"] == "Dinner at Sushi Prova"
+    )
+    # Without a dinner entry, a cuisine alone, or a locked dinner, it leaves it to the editor.
+    assert (
+        framed_meal_swap(EditRequest(plan=plan, day_number=1, message="sushi for breakfast"))
+        is None
+    )
+    assert framed_meal_swap(EditRequest(plan=plan, day_number=1, message="dinner at 20:00")) is None

@@ -322,6 +322,14 @@ def around_edit(edit_fn):
 
     def run(request, *args, **kwargs):
         original = request.plan
+        if hasattr(request, "message"):
+            # "Sushi for dinner" changes the meal itself, which the edit below never sees.
+            from .edit_search import framed_meal_swap
+            from .edits import ai_edit_ready
+
+            swap = framed_meal_swap(request, kwargs.get("progress", lambda s: None))
+            if swap:
+                return {**swap, "mode": "ai" if ai_edit_ready() else "guided"}
         request = request.model_copy(update={"plan": unframe(original)})
         result = edit_fn(request, *args, **kwargs)
         if isinstance(result, dict) and isinstance(result.get("plan"), dict):
