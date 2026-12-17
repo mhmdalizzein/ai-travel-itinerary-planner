@@ -454,3 +454,12 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - The minimum is 8 in both places: PHP (`auth.php`, `password_reset.php`) and the pages (`AuthPage.tsx`, `PasswordReset.tsx`). The 72-byte bcrypt maximum is unchanged.
 - The confirmation is checked in the browser ("The passwords do not match.") and never sent to the server. Show password reveals both fields.
 - Browser tests fill the confirmation on sign-up forms; account-entry also checks a mismatch. 71 account/planning browser tests pass.
+
+## Checkpoint: scrolling fixed for good, and Clear details stays in view (17 December)
+
+- The owner said scrolling was still wrong. The cause: clicking the link for the page you are already on did nothing. Examples: a tab clicked again, "Current trip" while on the itinerary, "Plan a trip" while planning. React Router treats that as a replace with the same address.
+  - `RouteFocus` now scrolls to the top whenever the address stays the same and there is no #section.
+  - Changing the day (in-page state) does not jump. "Ask for a change ↓" still goes to the chat.
+- Planner steps (Next, Back, the steps bar) now open at the very top, not at the question card. A newly built trip opens at the top of the page instead of at `#trip-preview`.
+- On the planner, "Clear details" scrolled away because only the summary card was sticky. Now the whole side panel (`.wizard-outline`) is sticky on desktop; on narrow screens it stays in the normal flow.
+- Checked live at 1024 px and 375 px. `usability.spec.ts` covers tabs clicked again, the section link, and Clear details staying in view. 90 planner/itinerary/account browser tests pass; the known flaky real-ai test passes on rerun.

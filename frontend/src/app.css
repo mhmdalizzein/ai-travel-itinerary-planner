@@ -1225,8 +1225,6 @@ progress::-moz-progress-bar {
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  position: sticky;
-  top: 5.5rem;
 }
 .trip-outline summary {
   list-style: none;
@@ -1298,14 +1296,20 @@ progress::-moz-progress-bar {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
+  /* The summary and its Clear details button stay in view together. */
+  position: sticky;
+  top: 5.5rem;
+  align-self: start;
 }
 .wizard-outline .trip-outline {
   width: 100%;
 }
 @media (max-width: 900px) {
   .trip-outline {
-    position: static;
     width: 100%;
+  }
+  .wizard-outline {
+    position: static;
   }
 }
 

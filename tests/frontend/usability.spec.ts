@@ -188,9 +188,20 @@ test('switching pages and itinerary tabs starts at the top of the new page', asy
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.goto('/example');
   const tabs = page.getByRole('navigation', { name: 'Itinerary sections' });
-  for (const name of ['Costs', 'Hotels', 'Packing', 'Itinerary']) {
+  // Each tab, and the same tab clicked again, opens at the very top.
+  for (const name of ['Costs', 'Costs', 'Hotels', 'Packing', 'Itinerary', 'Itinerary']) {
     await page.evaluate(() => window.scrollTo(0, 900));
     await tabs.getByRole('link', { name, exact: true }).click();
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   }
+  // A link to a section still goes to that section.
+  await page.getByRole('link', { name: 'Ask for a change ↓' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test('the planner keeps Clear details in view while scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await page.goto('/plan');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByRole('button', { name: 'Clear details', exact: true })).toBeInViewport();
 });

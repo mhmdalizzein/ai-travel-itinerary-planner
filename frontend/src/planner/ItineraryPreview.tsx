@@ -105,8 +105,9 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
         document.getElementById('trip-chat-title')?.focus({ preventScroll: true });
         document.getElementById('trip-chat')?.scrollIntoView({ block: 'start' });
       } else {
+        // A newly built trip opens at the very top: title, tabs, then the days.
         title.current?.focus({ preventScroll: true });
-        document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });
+        window.scrollTo(0, 0);
       }
     });
     return () => cancelAnimationFrame(frame);

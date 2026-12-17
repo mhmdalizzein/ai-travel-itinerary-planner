@@ -128,10 +128,10 @@ export function GuidedPlanner() {
         return;
       }
       title.current?.focus({ preventScroll: true });
-      // Opening the page starts at the top; only Next and Back bring the question into view.
+      // Every step starts at the very top of the page, with the steps bar in view.
       if (stepShown.current === step) return;
       stepShown.current = step;
-      title.current?.closest('.question-card')?.scrollIntoView({ block: 'start' });
+      window.scrollTo(0, 0);
     });
     return () => cancelAnimationFrame(frame);
   }, [step]);

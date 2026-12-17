@@ -1,5 +1,5 @@
 import { useTripDraft } from '../trip-draft';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
@@ -23,7 +23,7 @@ function Brand() {
 }
 
 export function RouteFocus() {
-  const { pathname } = useLocation();
+  const { pathname, search, key, hash } = useLocation();
   useEffect(() => {
     const titles: Record<string, string> = {
       '/': 'Travel planner',
@@ -50,9 +50,18 @@ export function RouteFocus() {
       '/account': 'Account',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
-    document.getElementById('main-content')?.focus();
+    document.getElementById('main-content')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);
+  // A link to the page you are already on (a tab clicked again, "Plan a trip" while
+  // planning) also starts at the top. Links to a section (#trip-chat) keep their target,
+  // and in-page changes that only replace the address (choosing a day) do not jump.
+  const seen = useRef({ key, address: pathname + search });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { key, address: pathname + search };
+    if (before.key !== key && before.address === pathname + search && !hash) window.scrollTo(0, 0);
+  }, [key, pathname, search, hash]);
   return null;
 }
 
