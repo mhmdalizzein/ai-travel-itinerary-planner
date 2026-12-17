@@ -340,7 +340,7 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 ## Next session: where to resume (17 December, late)
 
 Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98dc6d). Owner's queue, in order:
-1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Cheaper option done ("make day N cheaper" swaps paid sights for free places). Still open: published entry fees from Wikidata, and an AI estimate for kinds the table cannot judge.
+1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Cheaper option done ("make day N cheaper" swaps paid sights for free places). Still open: **AI web search for prices and hours** (see the to-do below; it replaces the earlier Wikidata idea).
 2. ~~A proper sign-in and create-account page~~ — done 17 December.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
@@ -463,3 +463,12 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Planner steps (Next, Back, the steps bar) now open at the very top, not at the question card. A newly built trip opens at the top of the page instead of at `#trip-preview`.
 - On the planner, "Clear details" scrolled away because only the summary card was sticky. Now the whole side panel (`.wizard-outline`) is sticky on desktop; on narrow screens it stays in the normal flow.
 - Checked live at 1024 px and 375 px. `usability.spec.ts` covers tabs clicked again, the section link, and Clear details staying in view. 90 planner/itinerary/account browser tests pass; the known flaky real-ai test passes on rerun.
+
+## To do (owner, 17 December): the AI searches the internet for prices and hours (big upgrade)
+
+- The owner wants the AI to search the web the way a travel agent does, not rely on Wikidata, which rarely lists fees.
+- Use free Gemini with **grounding with Google Search**. For each stop, ask for the current adult entry price and opening hours; for restaurants, the price range. Take the answer only with the pages it came from.
+- Show the found price with its source and date, e.g. "EUR 18 · found on coopculture.it ↗ (17 Dec)". Never present it as guaranteed, and never invent a price when nothing is found.
+- If the search finds nothing, fall back to the current labelled estimate (`pricing.py`). The same search can add opening-hours and closure warnings.
+- Free only: check the current free daily limit for search grounding first. Cache results per place (for example 30 days) so each place is searched once, not on every trip. No paid fallback. Keep the non-sensitive-data notice: send only place names and city, never traveller details.
+- Done when: a fresh trip shows sourced prices on well-known sights, the costs and totals use them, unknown places still show estimates, tests cover found / not found / quota reached, and it has been checked live.
