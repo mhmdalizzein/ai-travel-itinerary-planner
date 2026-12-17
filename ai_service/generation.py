@@ -34,6 +34,7 @@ from .planner import (
     excluded,
     stay_leg,
 )
+from .price_search import add_web_prices
 from .providers import ProviderError, response_json
 
 
@@ -594,6 +595,8 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
         plan = frame_days(
             plan, client, request.preferences.interests_text, request.preferences.exclude
         )
+        # Current prices and hours from the web, with their source; estimates stay otherwise.
+        plan = add_web_prices(plan, client, progress)
         return {"plan": plan}
     finally:
         if owned:

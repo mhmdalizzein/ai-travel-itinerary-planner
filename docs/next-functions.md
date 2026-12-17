@@ -472,3 +472,14 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - If the search finds nothing, fall back to the current labelled estimate (`pricing.py`). The same search can add opening-hours and closure warnings.
 - Free only: check the current free daily limit for search grounding first. Cache results per place (for example 30 days) so each place is searched once, not on every trip. No paid fallback. Keep the non-sensitive-data notice: send only place names and city, never traveller details.
 - Done when: a fresh trip shows sourced prices on well-known sights, the costs and totals use them, unknown places still show estimates, tests cover found / not found / quota reached, and it has been checked live.
+
+## Checkpoint: prices found on the web (17 December)
+
+- Gemini Search grounding is not free for this project (tested; see docs/free-ai-options.md). The owner chose a free search service: Tavily, 1,000 searches a month.
+- `ai_service/price_search.py`:
+  - It searches up to 6 paid-looking sights per build, and one free Gemini call reads the results.
+  - Only the result's own URL is used as the source; results are cached per place.
+  - It runs after `frame_days` in both build paths. It replaces only blanks or our own estimates, never a listed price.
+- The day view labels these prices "found online" instead of "estimate".
+- Tests: `test_price_search.py` covers found, free, not found, a bad source number, the allowance used up, no AI, the cache and listed prices kept.
+- **Pending (owner):** create the free Tavily key and add `TAVILY_API_KEY` to `.env.ai.local`. After that, check it live (not done yet). Prices for stops added later by chat use the cache when available, otherwise estimates.

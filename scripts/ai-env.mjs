@@ -13,6 +13,7 @@ export const privateAIKeys = [
   'AI_EDITS_ENABLED',
   'DUFFEL_ACCESS_TOKEN',
   'FLIGHTS_ENABLED',
+  'TAVILY_API_KEY',
 ];
 export function serverEnvironments(base, privatePath, testing = false) {
   const local = existsSync(privatePath) ? parseEnv(readFileSync(privatePath, 'utf8')) : {};
@@ -40,5 +41,7 @@ export function serverEnvironments(base, privatePath, testing = false) {
   if (testing)
     for (const key of ['AI_GENERATION_ENABLED', 'AI_EDITS_ENABLED', 'FLIGHTS_ENABLED'])
       ai[key] = '0';
+  // Tests never spend the free price-search allowance.
+  if (testing) delete ai.TAVILY_API_KEY;
   return { app, ai };
 }

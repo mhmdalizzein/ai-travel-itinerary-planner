@@ -730,9 +730,12 @@ def build_discovery_preview(request):
         plan = _preview_from(request, places)
         add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
         add_hotel(plan, client)
-        return frame_days(
+        plan = frame_days(
             plan, client, request.preferences.interests_text, request.preferences.exclude
         )
+        from .price_search import add_web_prices
+
+        return add_web_prices(plan, client)
     finally:
         client.close()
 

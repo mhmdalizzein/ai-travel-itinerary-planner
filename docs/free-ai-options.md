@@ -44,3 +44,19 @@ Source coverage remains the existing Wikipedia/GeoNames discovery; real opening 
 Local checks pass 216 Python cases and five private-configuration cases, including native Gemini headers/schema, failure/refusal/quota handling, no paid fallback, free-profile precedence, full generation and Arabic compound edits. Twelve focused browser cases pass, including mobile readability/accessibility, quota failure recovery, private saves, cancellation and the original planning boundary. The hidden Gemini setup prompt passed an isolated Windows terminal test with a fake key. Production/CI results are recorded in the delivery checkpoint.
 
 Next required user action: create the private **free** Gemini key and run the setup/verification commands. Then verify one short actual Gemini build and edit without enabling billing. No live account success may be claimed from controlled-provider tests.
+
+## Prices and opening hours found on the web (free)
+
+Gemini's own Google Search grounding was tested on 17 December with this project's free key. Plain calls work, but search is refused with "quota exceeded" on gemini-3.1-flash-lite and gemini-3.5-flash-lite, so the free project gets no search allowance. The planner uses a separate free search service instead:
+
+- **Tavily, free plan:** 1,000 searches a month, no credit card. Requests stop when the month's allowance is used, until it resets. **Do not turn on pay-as-you-go or auto top-up.**
+- **Setup:**
+  1. Create a free account at tavily.com and copy the API key.
+  2. Add one line to `.env.ai.local` (git-ignored; never in Git, PHP or the browser): `TAVILY_API_KEY=...`.
+  3. Restart with `npm run dev`.
+- **How it works:**
+  - When a trip is built, up to 6 paid-looking sights are searched, each once.
+  - Free Gemini reads only those pages in one call and returns the adult ticket price, the hours and which page said so.
+  - The link shown is the search result's own URL. The stop then shows e.g. "EUR 18 · found online", with "Found on coopculture.it (17 Dec); check before you go" on hover and the link in its notes.
+- **Cache:** results are kept in `backend/storage/price-cache.json` for 30 days, or 7 days when nothing was found.
+- **Fallbacks:** no key, the allowance used up, no free AI, or nothing found all keep the labelled estimate. Nothing is invented. Only place names and the city are sent, never traveller details. Tests never use the key.
