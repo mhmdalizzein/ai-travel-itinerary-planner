@@ -56,6 +56,8 @@ test('all five answers survive sign-in and registration from the planning page',
   await page.getByLabel('Your name').fill('Unified planner check');
   await page.getByLabel('Email address').fill(`unified-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Unified-planning-check-2026');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('Unified-planning-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.locator('.answers-table')).toContainText('Rome, Italy');
   await expect(page.locator('.answers-table')).toContainText('10:30');
@@ -127,6 +129,8 @@ test('the Python-built itinerary survives registration, database save and reopen
   await page.getByLabel('Your name').fill('Backend persistence check');
   await page.getByLabel('Email address').fill(`python-plan-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Backend-persistence-check-2026');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('Backend-persistence-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();

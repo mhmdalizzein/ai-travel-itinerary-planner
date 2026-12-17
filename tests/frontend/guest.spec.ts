@@ -81,6 +81,8 @@ test('sign-out protects unsaved work and saved account trips reopen after sign-i
   await nav(page).getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email address').fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
   await expect(
@@ -162,6 +164,8 @@ test('visitor example edits survive sign-in and can then be saved privately', as
   await page.getByRole('link', { name: 'Sign in to save trip', exact: true }).click();
   await page.getByLabel('Email address').fill(registered.email);
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'My visitor itinerary', exact: true }),

@@ -365,6 +365,8 @@ test('flight page has its own title and account entry returns to the same trip f
   await page.getByLabel('Your name').fill('Flight flow check');
   await page.getByLabel('Email address').fill(`flight-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Flight-flow-check-2026');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('Flight-flow-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page).toHaveURL(/\/flights$/);
   await expect(page).toHaveTitle('Flights — Itinerary');

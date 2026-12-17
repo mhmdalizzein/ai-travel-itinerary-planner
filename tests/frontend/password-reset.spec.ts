@@ -46,7 +46,7 @@ test('a forgotten password is reset from a one-time emailed link', async ({ page
   await page.goto(link!);
   await page.getByLabel('New password').fill('short');
   await page.getByRole('button', { name: /Save and sign in/ }).click();
-  await expect(page.getByText('Use at least 12 characters.')).toBeVisible();
+  await expect(page.getByText('Use at least 8 characters.')).toBeVisible();
   await page.getByLabel('New password').fill('A-brand-new-phrase-2027');
   await page.getByRole('button', { name: /Save and sign in/ }).click();
   await expect(page).toHaveURL(/\/my-trips$/);

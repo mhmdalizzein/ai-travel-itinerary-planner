@@ -17,9 +17,9 @@ function register_user(PDO $pdo, array $body): array
     if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Enter a valid email address.';
     }
-    if (mb_strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0")) {
-        $errors['password'] = mb_strlen($password) < 12
-            ? 'Use at least 12 characters.'
+    if (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+        $errors['password'] = mb_strlen($password) < 8
+            ? 'Use at least 8 characters.'
             : 'This password is too long or contains an unsupported character. Try another phrase.';
     }
     if ($errors) {

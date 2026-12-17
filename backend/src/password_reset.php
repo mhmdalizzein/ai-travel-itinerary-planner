@@ -33,8 +33,8 @@ function complete_password_reset(PDO $pdo, array $body): array
     $password = field($body, 'password');
     $expired = new HttpError(410, 'This reset link has expired or was already used. Ask for a new one.');
     if (!preg_match('/^[A-Za-z0-9_-]{43}$/', $token)) throw $expired;
-    if (mb_strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0"))
-        throw new HttpError(422, 'Please check the highlighted fields.', ['password' => mb_strlen($password) < 12 ? 'Use at least 12 characters.' : 'This password is too long or contains an unsupported character. Try another phrase.']);
+    if (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0"))
+        throw new HttpError(422, 'Please check the highlighted fields.', ['password' => mb_strlen($password) < 8 ? 'Use at least 8 characters.' : 'This password is too long or contains an unsupported character. Try another phrase.']);
     $pdo->beginTransaction();
     try {
         $q = $pdo->prepare('SELECT user_id, full_name, email FROM users WHERE reset_token_hash = ? AND reset_expires_at > UTC_TIMESTAMP() FOR UPDATE');

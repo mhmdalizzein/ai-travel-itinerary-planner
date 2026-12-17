@@ -158,6 +158,8 @@ test('written destination and interests survive registration and refresh before 
   await page.getByLabel('Your name').fill('Written planner check');
   await page.getByLabel('Email address').fill(`world-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Written-planner-check-2026');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('Written-planner-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.locator('.answers-table')).toContainText(text);
   await page.reload();

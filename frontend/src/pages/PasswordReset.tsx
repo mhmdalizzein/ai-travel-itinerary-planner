@@ -138,7 +138,7 @@ export function ResetPassword() {
                 onChange={(e) => setPassword(e.target.value)}
               />
               <p id="new-password-hint" className="field-hint">
-                At least 12 characters. A short phrase works well.
+                At least 8 characters.
               </p>
               {fieldError ? <p className="field-error">{fieldError}</p> : null}
             </div>

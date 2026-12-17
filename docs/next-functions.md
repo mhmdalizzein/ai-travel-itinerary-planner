@@ -447,3 +447,10 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 ## Checkpoint: breakfast is a breakfast place (17 December)
 
 - `day_frame.frame_days` now leaves out map "cafés" whose name or description says pizzeria, burger, kebab, sushi, ramen, steak, grill, wine bar, cocktail, pub or brewery. Ice cream, juice, bubble tea and shisha were already left out. Tested in `test_day_frame.py`.
+
+## Checkpoint: sign-up asks to confirm the password; 8-character minimum (17 December)
+
+- The owner asked for a "Confirm password" field on create-account, a minimum of 8 characters (was 12), and no "a short phrase works well" hint.
+- The minimum is 8 in both places: PHP (`auth.php`, `password_reset.php`) and the pages (`AuthPage.tsx`, `PasswordReset.tsx`). The 72-byte bcrypt maximum is unchanged.
+- The confirmation is checked in the browser ("The passwords do not match.") and never sent to the server. Show password reveals both fields.
+- Browser tests fill the confirmation on sign-up forms; account-entry also checks a mismatch. 71 account/planning browser tests pass.

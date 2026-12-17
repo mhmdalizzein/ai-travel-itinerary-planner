@@ -21,6 +21,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,12 +40,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     if (!password) fields.password = 'Enter your password.';
     else if (
       register &&
-      ([...password].length < 12 || new TextEncoder().encode(password).length > 72)
+      ([...password].length < 8 || new TextEncoder().encode(password).length > 72)
     )
       fields.password =
-        [...password].length < 12
-          ? 'Use at least 12 characters.'
+        [...password].length < 8
+          ? 'Use at least 8 characters.'
           : 'This password is too long. Try a shorter phrase.';
+    if (register && !fields.password && confirm !== password)
+      fields.confirm_password = 'The passwords do not match.';
     setErrors(fields);
     if (Object.keys(fields).length) {
       setMessage('Please check the highlighted fields.');
@@ -56,12 +59,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     try {
       await submit(mode, { full_name: name.trim(), email: email.trim(), password });
       setPassword('');
+      setConfirm('');
       navigate(entry.destination, { replace: true, state: entryState });
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Please try again.');
       setErrors(e instanceof ApiError ? e.fields : {});
       // Keep the other inputs for retry. Passwords never leave component memory.
       setPassword('');
+      setConfirm('');
       requestAnimationFrame(() => feedback.current?.focus());
     } finally {
       setBusy(false);
@@ -211,7 +216,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </div>
               {register ? (
                 <p id="password-hint" className="field-hint">
-                  At least 12 characters. A short phrase works well.
+                  At least 8 characters.
                 </p>
               ) : passwordReset ? (
                 <Link className="forgot-link" to="/forgot-password">
@@ -224,6 +229,27 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 </p>
               ) : null}
             </div>
+            {register ? (
+              <div className="field">
+                <label htmlFor="confirm_password">Confirm password</label>
+                <input
+                  id="confirm_password"
+                  name="confirm_password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  aria-invalid={!!errors.confirm_password}
+                  aria-describedby={errors.confirm_password ? 'confirm-error' : undefined}
+                  required
+                />
+                {errors.confirm_password ? (
+                  <p id="confirm-error" className="field-error">
+                    {errors.confirm_password}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <button type="submit" className="button full-width">
               {busy
                 ? register

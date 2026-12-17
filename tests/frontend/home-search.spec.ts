@@ -41,6 +41,8 @@ test('planning details survive account choices and reaches the signed-in trip fo
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await page.getByLabel('Email address').fill(registered.email);
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toHaveValue('Paris, France');
   await expect(page.getByLabel('Start date', { exact: true })).toHaveValue('2027-04-12');

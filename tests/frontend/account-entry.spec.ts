@@ -29,9 +29,17 @@ test('registration validates fields, creates a real session and never stores cre
   const email = `validation-${crypto.randomUUID()}@example.test`;
   await page.getByLabel('Email address').fill(email);
   await page.getByLabel('Password', { exact: true }).fill('short');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('short');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByText('Use at least 12 characters.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Use at least 8 characters.', { exact: true })).toBeVisible();
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
+  await page.getByLabel('Confirm password').fill(`${testPassword}x`);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByText('The passwords do not match.', { exact: true })).toBeVisible();
+  await page.getByLabel('Password', { exact: true }).fill(testPassword);
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
   const session = await (await page.request.get('/api/session')).json();

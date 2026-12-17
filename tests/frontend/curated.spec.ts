@@ -106,6 +106,8 @@ test('five questions lead to an editable, routable itinerary and account saves r
   await page.getByLabel('Your name').fill('Planner check');
   await page.getByLabel('Email address').fill(`curated-${crypto.randomUUID()}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('Curated-planning-check-2026');
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill('Curated-planning-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Save trip', exact: true }).click();

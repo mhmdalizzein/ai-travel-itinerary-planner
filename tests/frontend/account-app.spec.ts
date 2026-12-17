@@ -75,6 +75,8 @@ test('sign-out hides history and signing back in restores account trips', async 
   await navigation(page).getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Email address').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(password);
+  if (await page.getByLabel('Confirm password').count())
+    await page.getByLabel('Confirm password').fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.locator('.saved-trip')).toHaveCount(1);
   const workKeys = await page.evaluate(() =>
