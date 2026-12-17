@@ -114,7 +114,7 @@ function google_sign_in(PDO $pdo, array $body): array
         $user = $query->fetch();
         if ($user && $user['google_sub'] !== null) throw new HttpError(409, 'This email is already linked to a different Google account.');
         if ($user) {
-            $pdo->prepare('UPDATE users SET google_sub = ? WHERE user_id = ? AND google_sub IS NULL')->execute([$claims['sub'], $user['user_id']]);
+            $pdo->prepare('UPDATE users SET google_sub = ?, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE user_id = ? AND google_sub IS NULL')->execute([$claims['sub'], $user['user_id']]);
             unset($user['google_sub']);
         } else {
             rate_limit('register:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), (int)config('REGISTER_LIMIT', '10'), 3600);
@@ -123,7 +123,7 @@ function google_sign_in(PDO $pdo, array $body): array
             // Google-only accounts get an unusable random password; they sign in with Google.
             $unusable = password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT, ['cost' => 12]);
             try {
-                $pdo->prepare('INSERT INTO users (full_name, email, password_hash, google_sub) VALUES (?, ?, ?, ?)')->execute([$name, $email, $unusable, $claims['sub']]);
+                $pdo->prepare('INSERT INTO users (full_name, email, password_hash, google_sub, email_verified_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$name, $email, $unusable, $claims['sub']]);
             } catch (PDOException $e) {
                 if (($e->errorInfo[1] ?? 0) === 1062) throw new HttpError(409, 'This account was just created. Try signing in again.');
                 throw $e;

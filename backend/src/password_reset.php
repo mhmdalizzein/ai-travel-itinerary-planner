@@ -41,7 +41,7 @@ function complete_password_reset(PDO $pdo, array $body): array
         $q->execute([hash('sha256', $token)]);
         $user = $q->fetch();
         if (!$user) throw $expired;
-        $pdo->prepare('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL WHERE user_id = ?')
+        $pdo->prepare('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE user_id = ?')
             ->execute([password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), $user['user_id']]);
         $pdo->commit();
     } catch (Throwable $error) {

@@ -64,7 +64,7 @@ function current_user(PDO $pdo): ?array
     if (!isset($_SESSION['user_id'])) {
         return null;
     }
-    $query = $pdo->prepare('SELECT user_id, full_name, email FROM users WHERE user_id = ?');
+    $query = $pdo->prepare('SELECT user_id, full_name, email, email_verified_at FROM users WHERE user_id = ?');
     $query->execute([$_SESSION['user_id']]);
     $user = $query->fetch();
     if (!$user) {
@@ -72,6 +72,8 @@ function current_user(PDO $pdo): ?array
         return null;
     }
     $user['user_id'] = (int) $user['user_id'];
+    $user['email_verified'] = $user['email_verified_at'] !== null;
+    unset($user['email_verified_at']);
     return $user;
 }
 function require_user(PDO $pdo): array

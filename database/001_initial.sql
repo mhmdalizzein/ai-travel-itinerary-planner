@@ -11,10 +11,14 @@ CREATE TABLE users (
     google_sub VARCHAR(64) NULL,
     reset_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
     reset_expires_at DATETIME NULL,
+    email_verified_at DATETIME NULL,
+    verify_token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    verify_expires_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_users_email UNIQUE (email),
     CONSTRAINT uq_users_google UNIQUE (google_sub),
-    CONSTRAINT uq_users_reset UNIQUE (reset_token_hash)
+    CONSTRAINT uq_users_reset UNIQUE (reset_token_hash),
+    CONSTRAINT uq_users_verify UNIQUE (verify_token_hash)
 ) ENGINE=InnoDB;
 
 CREATE TABLE destinations (

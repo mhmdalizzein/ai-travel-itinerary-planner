@@ -3408,3 +3408,25 @@ progress::-moz-progress-bar {
 .today-actions .chip {
   text-decoration: none;
 }
+
+/* Email confirmation reminder */
+.verify-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem var(--gutter);
+  border-bottom: 1px solid var(--sand-line);
+  background: var(--sand);
+  color: var(--ink);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.verify-banner p {
+  margin: 0;
+}
+.verify-status {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+}

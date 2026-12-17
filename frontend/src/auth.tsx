@@ -59,7 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const next = await request<Session>(`/auth/${mode}`, { body, token: current.csrf_token });
       requestVersion.current++;
-      setSession(next);
+      // The reply carries the user and token; site settings (Google, email) stay as they were.
+      setSession({ ...current, ...next });
       setError('');
     } catch (e) {
       if (e instanceof ApiError && (e.status === 403 || e.status === 409)) await refresh();

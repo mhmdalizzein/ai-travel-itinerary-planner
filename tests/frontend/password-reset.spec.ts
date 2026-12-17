@@ -84,3 +84,32 @@ test('reset requests never reveal whether an account exists', async ({ page }) =
   });
   expect(bad.status()).toBe(410);
 });
+
+test('a new account is reminded to confirm its email until the emailed link is opened', async ({
+  page,
+}) => {
+  const { email } = await account(page);
+  await page.goto('/my-trips');
+  const banner = page.getByRole('region', { name: 'Confirm your email' });
+  await expect(banner).toContainText(`we sent a link to ${email}`);
+  const first = latestEmail(email);
+  expect(first?.subject).toBe('Confirm your Itinerary email');
+
+  // A new link replaces the old one.
+  await banner.getByRole('button', { name: 'Send a new link' }).click();
+  await expect(banner.getByRole('status')).toContainText(`We sent a new link to ${email}`);
+  await expect.poll(() => latestEmail(email)?.text).not.toBe(first?.text);
+  const link = (mail: { text: string } | undefined) =>
+    new URL(mail!.text.match(/https?:\/\/\S+/)![0]).pathname +
+    new URL(mail!.text.match(/https?:\/\/\S+/)![0]).hash;
+  await page.goto(link(first));
+  await expect(page.getByRole('alert')).toContainText('expired or was already used');
+
+  await page.goto(link(latestEmail(email)));
+  await expect(page.getByRole('status')).toHaveText('Your email is confirmed. Thank you.');
+  await expect(page).toHaveURL(/\/verify-email$/);
+  await expect(banner).toHaveCount(0);
+  await page.goto('/account');
+  await expect(page.getByText(`${email} · confirmed`)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Confirm your email' })).toHaveCount(0);
+});

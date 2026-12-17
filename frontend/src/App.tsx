@@ -25,6 +25,8 @@ import { SharedTrip } from './pages/SharedTrip';
 import { Guides } from './pages/Guides';
 import { Guide } from './pages/Guide';
 import { ForgotPassword, ResetPassword } from './pages/PasswordReset';
+import { VerifyEmail } from './pages/VerifyEmail';
+import { VerifyBanner } from './components/VerifyBanner';
 
 function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
   const { user } = useAuth();
@@ -50,6 +52,7 @@ export default function App() {
       </a>
       <RouteFocus />
       <Header />
+      <VerifyBanner />
       <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -57,6 +60,14 @@ export default function App() {
           <Route path="/photo-credits" element={<PhotoCredits />} />
           <Route path="/shared/:token" element={<SharedTrip />} />
           <Route path="/guides" element={<Guides />} />
+          <Route
+            path="/verify-email"
+            element={
+              <SessionGate>
+                <VerifyEmail />
+              </SessionGate>
+            }
+          />
           <Route
             path="/guides/:slug"
             element={

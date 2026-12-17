@@ -36,7 +36,7 @@ Use a **Free-tier Google AI Studio project with billing disabled**, then run `np
 - **Today (Live Trip Mode):** while a trip is on, a Today tab shows the time in the destination, today's forecast, what is on now, the next stop with a leave-by countdown and walking directions from where you are (also back to the hotel), today's stops crossed off as they pass, and quick changes (tired, raining, cheaper) that open the chat on today's day. Home's Today card opens it.
 - **Packing:** a list from the weather and the plans, with ticks kept per trip; with Gemini configured it adds a few suggestions.
 - **Saved trips (sign-in):** private saves with versions, My trips, read-only share links that hide private notes, calendar export, print/PDF, and "Good fit" / "Not for me" ratings on each stop (see [stop ratings](docs/stop-ratings.md)).
-- **Accounts:** email and password with password reset by emailed one-time link; Google sign-in when a client ID is configured.
+- **Accounts:** email and password with password reset by emailed one-time link; new accounts get an email-confirmation link (48 hours, one use) and a reminder banner with "Send a new link" until it is opened (nothing is blocked; Google sign-in and password resets count as confirmed); Google sign-in when a client ID is configured.
 
 Visitors can plan without signing in; their work stays in this tab until refresh, and signing in carries it into the account. Passwords are hashed; sessions use HTTP-only cookies and CSRF checks; trip ownership and versions are checked by the API.
 

@@ -34,6 +34,7 @@ export function RouteFocus() {
       '/plan': 'Plan a trip',
       '/guides': 'Trip guides',
       '/today': 'Today',
+      '/verify-email': 'Confirm your email',
       '/example': 'Rome example',
       '/workspace': 'My trips',
       '/trips/new': 'Plan a trip',

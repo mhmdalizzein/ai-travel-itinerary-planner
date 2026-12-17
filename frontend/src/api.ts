@@ -1,4 +1,10 @@
-export type User = { user_id: number; full_name: string; email: string };
+export type User = {
+  user_id: number;
+  full_name: string;
+  email: string;
+  /** False until the address is confirmed by the emailed link. */
+  email_verified?: boolean;
+};
 /** Source lookups and edits can take a while; everything else should answer quickly. */
 function timeoutFor(path: string) {
   if (path === '/planning/discover') return 50000;

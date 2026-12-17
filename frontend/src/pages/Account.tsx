@@ -50,7 +50,14 @@ export function Account() {
           </div>
           <div>
             <dt>Email address</dt>
-            <dd>{user.email}</dd>
+            <dd>
+              {user.email}
+              {user.email_verified === false
+                ? ' · not confirmed yet'
+                : user.email_verified
+                  ? ' · confirmed'
+                  : ''}
+            </dd>
           </div>
         </dl>
         <p>Your saved trips are private to this account.</p>

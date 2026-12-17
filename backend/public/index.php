@@ -25,6 +25,7 @@ try {
     require dirname(__DIR__) . '/src/ratings.php';
     require dirname(__DIR__) . '/src/mail.php';
     require dirname(__DIR__) . '/src/password_reset.php';
+    require dirname(__DIR__) . '/src/email_verify.php';
     require dirname(__DIR__) . '/src/ai_jobs.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
@@ -35,7 +36,7 @@ try {
         '/api/planning/discover' => 'POST', '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST', '/api/auth/google' => 'POST',
-        '/api/auth/logout' => 'POST', '/api/auth/forgot' => 'POST', '/api/auth/reset' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
+        '/api/auth/logout' => 'POST', '/api/auth/forgot' => 'POST', '/api/auth/reset' => 'POST', '/api/auth/verify-email' => 'POST', '/api/auth/resend-verification' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
         '/api/catalog' => 'GET', '/api/trip-details/validate' => 'POST',
         '/api/trips' => 'GET', '/api/trips/save' => 'POST', '/api/trips/remove' => 'POST',
     ];
@@ -118,6 +119,10 @@ try {
             respond(preview_itinerary($pdo, json_body(32768)));
         case '/api/session':
             respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token'], 'google_client_id' => google_client_id(), 'password_reset' => mail_available()]);
+        case '/api/auth/verify-email':
+            respond(verify_email($pdo, json_body()));
+        case '/api/auth/resend-verification':
+            respond(resend_verification($pdo));
         case '/api/auth/forgot':
             respond(request_password_reset($pdo, json_body()));
         case '/api/auth/reset':
@@ -125,7 +130,8 @@ try {
             respond(complete_password_reset($pdo, json_body()));
         case '/api/auth/google':
             if (current_user($pdo)) throw new HttpError(409, 'You are already signed in. Sign out before switching accounts.');
-            respond(['user' => google_sign_in($pdo, json_body()), 'csrf_token' => $_SESSION['csrf_token']]);
+            google_sign_in($pdo, json_body());
+            respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token']]);
         case '/api/auth/register':
         case '/api/auth/login':
             if (current_user($pdo)) {
@@ -133,7 +139,8 @@ try {
             }
             $body = json_body();
             $user = $path === '/api/auth/register' ? register_user($pdo, $body) : login_user($pdo, $body);
-            respond(['user' => $user, 'csrf_token' => $_SESSION['csrf_token']], $path === '/api/auth/register' ? 201 : 200);
+            if ($path === '/api/auth/register') welcome_verification($pdo, $user);
+            respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token']], $path === '/api/auth/register' ? 201 : 200);
         case '/api/account':
             respond(['user' => require_user($pdo)]);
         case '/api/places':

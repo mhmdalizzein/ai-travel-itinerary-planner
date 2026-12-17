@@ -511,3 +511,13 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - `frontend/src/planner/live.ts` holds `today()`, `todayIn()` and `countdown()`. Home's Today card uses the same clock and opens /today.
 - Checked live (Rome trip starting today at 19:30: dinner now, back to the hotel next with directions; "I'm tired" opened day 1's chat) and at phone width. Tests: `tests/frontend/today.spec.ts` (time logic, time-frozen Today tab with axe, quick change, hidden before the trip).
 - Not done: alerts or notifications (the page must be open), and live public transport times.
+
+## Checkpoint: email confirmation (17 December)
+
+- New accounts get a "Confirm your Itinerary email" link. Like password resets, it is a random token stored only as a SHA-256 hash, and it works once for 48 hours. It is sent through the existing mailer: the local outbox in development, Resend when configured. A failed send never blocks sign-up.
+- Until the link is opened, a sand-coloured banner reminds the traveller, with "Send a new link" (at most 3 an hour; a new link replaces the old one). The account page shows "confirmed" or "not confirmed yet". Nothing is blocked. The banner only appears when email is set up on the site.
+- `/verify-email#token=…` confirms the address and drops the token from the address bar.
+- Google sign-in and a completed password reset count as confirmed. The migration marks accounts made before this as confirmed.
+- Also fixed: after signing in or up, the session kept the user but lost the site settings (Google client and email availability) until the next reload. The reply is now merged into the session.
+- Checked live: sign-up, banner, new link, old link refused, new link confirmed, account page shows "confirmed". Test: `password-reset.spec.ts` "a new account is reminded…".
+- For the live site the owner still needs a mail sender (Resend free tier: `MAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `MAIL_FROM`).
