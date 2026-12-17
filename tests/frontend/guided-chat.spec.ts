@@ -7,6 +7,7 @@ import { createRomePlan } from '../../frontend/src/demo/rome';
 
 async function examplePreview(page: Page) {
   await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.getByRole('heading', { name: 'Your itinerary', exact: true })).toBeVisible();
@@ -168,6 +169,7 @@ for (const width of [375, 1440])
       await page.screenshot({ path: `test-results/guided-${name}-${width}.png`, fullPage: true });
     }
     await check('destination');
+    await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
     await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
     await check('review');
     await page.getByRole('button', { name: 'Change daily style', exact: true }).click();

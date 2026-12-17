@@ -246,7 +246,7 @@ export function GuidedPlanner() {
       }
     }
     const invalid = validateTrip(current, catalog);
-    if (step === 0 && !input.example_mode && !preferences.origin?.trim())
+    if (step === 0 && !preferences.origin?.trim())
       invalid.origin = 'Tell us where you’re travelling from.';
     if (step === 1 && !(input.interests_text ?? interests.map((i) => i.name).join(', ')).trim())
       invalid.interest_ids = 'Tell us what you would like to experience.';
@@ -288,15 +288,24 @@ export function GuidedPlanner() {
       exclude: '',
       interests_text: 'History, local food, walking',
       day_style: 'Relaxed days, two main activities and time for coffee.',
+      // The departure city is never part of the example: it stays the traveller's own.
+      ...(preferences.origin ? { origin: preferences.origin } : {}),
     });
     setExample(false);
-    go(4);
+    if (preferences.origin?.trim()) {
+      go(4);
+      return;
+    }
+    // The journey and prices depend on where the trip starts, so ask for it first.
+    go(0);
+    setErrors({ origin: 'Tell us where you’re travelling from.' });
+    setMessage('Where are you travelling from? Then the Rome example is ready to build.');
+    requestAnimationFrame(() => document.getElementById('origin')?.focus());
   }
   async function build() {
     if (inFlight.current) return;
     const invalid = validateTrip(input, catalog);
-    if (!input.example_mode && !preferences.origin?.trim())
-      invalid.origin = 'Tell us where you’re travelling from.';
+    if (!preferences.origin?.trim()) invalid.origin = 'Tell us where you’re travelling from.';
     if (Object.keys(invalid).length) {
       go(
         invalid.origin || invalid.destination_id || invalid.start_date || invalid.end_date ? 0 : 1,

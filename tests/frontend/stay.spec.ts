@@ -25,6 +25,7 @@ test('the hotel chosen for the budget becomes the start and end of every day and
   });
   await account(page);
   await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await expect(page.getByLabel('Where are you staying?')).toHaveCount(0);

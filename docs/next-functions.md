@@ -404,3 +404,9 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - `PRICE_ESTIMATES=0` turns estimates off. Python tests and the browser-test servers use it; `tests/test_pricing.py` covers the estimates.
 - Also fixed: when choosing places, the AI read each place's category tags ("avoidTags": Museums) as the traveller's exclusions. It then refused "ancient history and museums" as a contradiction. The tags are now sent as `kind_tags`, with an instruction that they describe the place only.
 - Rome check (EUR 150 budget): breakfast EUR 10, Roman Forum EUR 16, lunch EUR 20, Trajan's Forum EUR 16, dinner EUR 32; EUR 94 for the day.
+
+## Checkpoint: the Rome example needs a departure city (17 December, not pushed)
+
+- `GuidedPlanner.tsx`: "Use the Rome example" keeps the traveller's "Travelling from" answer. When it is empty, the planner goes back to step 1 with the error and the field focused. The `example_mode` exemption is gone from the Next and Build checks.
+- Tests now fill "Travelling from" before clicking the example. A new test in unified-planning covers the error.
+- Last run: 54 passed, 5 failed. Not yet looked at: four failures (toBeDisabled, toContainText, a click timeout and toBeVisible), possibly the known flaky stale-tab test. The fifth (strict-mode) was fixed but not rerun. Rerun curated, guided-chat, stay, text-edits-flights, trip-tools and unified-planning, fix them, then push.

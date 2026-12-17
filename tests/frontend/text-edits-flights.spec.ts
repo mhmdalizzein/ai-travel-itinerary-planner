@@ -6,6 +6,7 @@ import { createEmptyPlan } from '../../frontend/src/planner/model';
 import { romeDetails } from '../../frontend/src/demo/rome';
 async function preview(page: Page) {
   await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.locator('.preview-table')).toBeVisible();

@@ -42,6 +42,7 @@ test('Share copies a readable itinerary on desktop', async ({ page, context }) =
 
 test('idea chips add phrases to written answers without replacing them', async ({ page }) => {
   await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Change interests', exact: true }).click();
   const interests = page.getByLabel('Your interests', { exact: true });

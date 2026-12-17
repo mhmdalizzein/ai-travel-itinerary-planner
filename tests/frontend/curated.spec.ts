@@ -78,6 +78,7 @@ test('long trips leave extra days open and a fully excluded catalog returns an e
 
 async function suggested(page: import('@playwright/test').Page) {
   await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
@@ -158,6 +159,7 @@ for (const width of [375, 1440])
       ).violations.map((v) => v.id),
     ).toEqual([]);
     await page.goto('/plan');
+    await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
     await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
