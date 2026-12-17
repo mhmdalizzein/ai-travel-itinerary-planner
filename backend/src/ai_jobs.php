@@ -29,7 +29,9 @@ function start_ai_job(PDO $pdo, array $body): array
         try { planning_service('/v1/jobs/'.$id); return ['job_id'=>$id]; }
         catch (HttpError $error) { if ($error->status!==404) throw $error; unset($_SESSION['ai_jobs'][$id]); }
     }
-    if (count($_SESSION['ai_jobs'] ?? [])>=8) throw new HttpError(429,'Several AI requests are already active in this session. Wait before starting another.');
+    // Only unfinished jobs count: a finished build or edit must not block the next change.
+    $running=array_filter($_SESSION['ai_jobs'] ?? [],fn($job)=>empty($job['finished']));
+    if (count($running)>=8) throw new HttpError(429,'Several AI requests are already active in this session. Wait before starting another.');
     $key=hash('sha256',$_SESSION['ai_namespace'].':'.(string)$owner.':'.$requestId);
     $response=planning_service('/v1/jobs',['request_key'=>$key,'kind'=>$kind,'payload'=>$payload]);
     $id=$response['job_id'] ?? null;
@@ -49,6 +51,7 @@ function read_ai_job(PDO $pdo, string $id): array
 {
     $job=owned_ai_job($id);
     $response=planning_service('/v1/jobs/'.$id);
+    if (in_array($response['status'] ?? '',['succeeded','failed','cancelled'],true)) $_SESSION['ai_jobs'][$id]['finished']=true;
     if (($response['status'] ?? '')!=='succeeded') return $response;
     $result=$response['result'] ?? null;
     if (!is_array($result)) throw new HttpError(503,'No valid AI result was returned.');

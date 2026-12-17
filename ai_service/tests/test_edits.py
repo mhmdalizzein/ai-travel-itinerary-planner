@@ -101,7 +101,6 @@ def test_impossible_or_rest_removing_edits_leave_original_unchanged(body, messag
 @pytest.mark.parametrize(
     "message",
     [
-        "Make it cheaper",
         "Replace the museum with an invented place",
         "Start day 3 at 10:30",
         "Remove stop 99",
@@ -269,3 +268,30 @@ def test_no_op_does_not_offer_a_misleading_change(body, message):
     body.message = message
     result = propose_edit(body)
     assert result["kind"] == "clarification" and "plan" not in result
+
+
+def test_make_it_cheaper_only_brings_in_places_the_sources_mark_free(body):
+    from ai_service.catalog_edits import candidates
+
+    before = copy.deepcopy(body.plan)
+    body.message = "Make it cheaper"
+    result = propose_edit(body)
+    assert body.plan == before
+    if result["kind"] == "clarification":
+        assert "plan" not in result
+        return
+    from ai_service.pricing import kind_of
+
+    free = {
+        p["name"]
+        for p in candidates(body)
+        if p["free"] or kind_of({"title": p["name"], "notes": "", "place": p}) == "free"
+    }
+    old = {a["title"] for a in before["days"][body.day_number - 1]["activities"]}
+    new = [
+        a
+        for a in result["plan"]["days"][body.day_number - 1]["activities"]
+        if a["title"] not in old
+    ]
+    assert new and all(a["title"] in free for a in new if a.get("place"))
+    assert "Prices are estimates" in result["message"]

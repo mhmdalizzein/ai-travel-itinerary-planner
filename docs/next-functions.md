@@ -344,7 +344,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 2. ~~A proper sign-in and create-account page~~ — done 17 December.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
-5. ~~Scrolling to the top when switching pages and tabs~~ — done 17 December..
+5. ~~Scrolling to the top when switching pages and tabs~~ — done 17 December.
 
 ## Checkpoint, 17 December: chat changes search for real places
 
@@ -428,3 +428,15 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - After a build, the page still deliberately lands on the itinerary table (`#trip-preview`).
 - Test note: PHP's built-in server on Windows handles one request at a time (`PHP_CLI_SERVER_WORKERS` is not available there). A slow offline journey lookup therefore held up chat proposals and saves in tests. `quickJourney(page)` in `tests/frontend/helpers.ts` answers that lookup at once for the chat suites.
 - Still open: /example opens the finished Rome trip without asking for a departure city. Only the guided "Use the Rome example" asks for one.
+
+## Checkpoint: "make it cheaper" works, and finished AI jobs no longer block edits (17 December)
+
+- `edit_search.cheaper_swap` handles "make day N cheaper", "cheaper", "save money", "free places", "over budget". It does not handle "set the budget to …".
+  - It swaps at most two paid, unlocked sights on that day for usually-free places nearby: within 1.5 km, else 2.5 km.
+  - The places come from the same candidates (OpenStreetMap/Wikidata discovery, or the curated catalog).
+  - "Usually free" means the source says free, or the place's own name is a square, church, park, fountain, viewpoint or street. A description is not enough: a temple inside the Roman Forum sounds free but needs the Forum ticket.
+  - The free place takes the old stop's time slot; lunch and every other stop keep their times.
+  - The message names each swap and the estimated ticket saving, e.g. "Colosseum → Church of the Gesù … about EUR 16 less in estimated tickets". When nothing fits it says so, or that the free places nearby are already in the trip.
+- `test_edits.py`: "Make it cheaper" is no longer expected to be refused. Swapped-in places must be free per the source or their name.
+- PHP `ai_jobs.php`: the limit of 8 AI jobs per session counted finished jobs for 15 minutes, so a busy editor was blocked ("Several AI requests are already active"). Jobs read as succeeded, failed or cancelled are now marked finished and don't count. The per-IP limit (PLANNING_LIMIT per 10 minutes) is unchanged.
+- Live (Rome from Beirut, EUR 60 budget): the header said "About EUR 80.00 over your EUR 60.00 budget". "Make day 1 cheaper with free places" proposed Colosseum → Church of the Gesù. The time-slot fix is covered by tests; it was not seen live because of the job limit above.

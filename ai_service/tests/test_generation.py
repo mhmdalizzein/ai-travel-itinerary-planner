@@ -679,3 +679,55 @@ def test_eating_a_named_food_moves_lunch_to_a_matching_place_and_keeps_the_sight
         is None
     )
     assert meal_swap(EditRequest(plan=plan, day_number=1, message="pizza for dinner")) is None
+
+
+def test_a_cheaper_day_swaps_paid_sights_for_free_places_nearby(inputs, provider, monkeypatch):
+    from ai_service import catalog_edits
+    from ai_service.edit_search import cheaper_swap
+
+    plan = run(inputs, provider)
+    acts = plan["days"][0]["activities"]
+    stop = next(a for a in acts if a.get("place") and not a["activity_id"].startswith("break-"))
+    for cost in stop["costs"]:
+        if cost["category"] == "activity":
+            cost["estimated_amount"] = "16.00"
+    before = copy.deepcopy(plan)
+    garden = {
+        "id": "osm-garden-1",
+        "name": "Quiet Garden",
+        "description": "Public garden",
+        "tag": "Nature",
+        "free": True,
+        "avoidTags": [],
+        "latitude": stop["place"]["latitude"] + 0.001,
+        "longitude": stop["place"]["longitude"],
+        "duration": 60,
+        "source": "https://www.openstreetmap.org/way/1",
+        "checked": "2026-12-17",
+    }
+    monkeypatch.setattr(catalog_edits, "candidates", lambda body: [garden])
+    request = EditRequest(plan=plan, day_number=1, message="Make day 1 cheaper with free places")
+    result = cheaper_swap(request)
+    assert result["kind"] == "proposal", result
+    titles = [a["title"] for a in result["plan"]["days"][0]["activities"]]
+    assert "Quiet Garden" in titles and stop["title"] not in titles
+    assert f"{stop['title']} → Quiet Garden" in result["message"]
+    assert "16 less" in result["message"]
+    # Everything else keeps its time; the free place starts in the old stop's slot.
+    kept = {a["activity_id"]: (a["start_time"], a["end_time"]) for a in acts}
+    for a in result["plan"]["days"][0]["activities"]:
+        if a["activity_id"] in kept:
+            assert (a["start_time"], a["end_time"]) == kept[a["activity_id"]]
+        else:
+            assert a["start_time"] == stop["start_time"] and a["end_time"] <= stop["end_time"]
+    assert result["plan"]["days"][1:] == before["days"][1:] and plan == before
+    # Nothing free nearby: say so instead of guessing.
+    monkeypatch.setattr(catalog_edits, "candidates", lambda body: [])
+    assert cheaper_swap(request)["kind"] == "clarification"
+    # Setting a budget is a different request.
+    assert (
+        cheaper_swap(EditRequest(plan=plan, day_number=1, message="set the budget to 90")) is None
+    )
+    assert (
+        cheaper_swap(EditRequest(plan=plan, day_number=1, message="start day 1 at 10:00")) is None
+    )

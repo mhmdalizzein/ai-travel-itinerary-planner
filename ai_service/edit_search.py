@@ -216,3 +216,155 @@ def meal_swap(body, progress=lambda s: None, client=None):
             f" walk from {near['name']}. Your sights stay. Prices and hours need confirming."
         )[:300],
     }
+
+
+# "Make day 2 cheaper", "save money", "free things instead"; not "set the budget to 300".
+_CHEAPER = re.compile(
+    r"\b(cheaper|cheap|less expensive|lower cost|save money|spend less|free (?:places|things|"
+    r"sights|stops|activities)|budget friendly|over (?:my |the )?budget)\b"
+)
+
+
+def cheaper_swap(body, progress=lambda s: None):
+    """Swap the day's paid sights for free places nearby from the same real sources.
+
+    At most two sights change; locked stops, meals and the day's frame stay. The saving is
+    only what the estimates say. Returns a proposal, a clarification, or None.
+    """
+    from .catalog_edits import apply_catalog_edit, candidates, comparison, preferences, rest
+    from .edits import EditIntent
+    from .locks import locks_of
+    from .planner import distance_km, excluded
+    from .pricing import FREE, PAID, kind_of
+
+    text = normalized(body.message)
+    if not _CHEAPER.search(text) or re.search(r"\b(set|change|raise|increase)\b.*\bbudget\b", text):
+        return None
+    day_number = _day_number(body)
+    acts = body.plan["days"][day_number - 1]["activities"]
+    locked = locks_of(body.plan)
+
+    def paid(a):
+        if not a.get("place") or rest(a) or str(a["activity_id"]).startswith("frame-"):
+            return False
+        if a["activity_id"] in locked:
+            return False
+        amounts = [
+            float(c["estimated_amount"])
+            for c in a.get("costs", [])
+            if c.get("category") == "activity" and c.get("estimated_amount") is not None
+        ]
+        return any(v > 0 for v in amounts) or (not amounts and kind_of(a) == "museum")
+
+    targets = [a for a in acts if paid(a)][:2]
+    if not targets:
+        return {
+            "kind": "clarification",
+            "message": (
+                f"Day {day_number} has no paid sights to swap: its stops are free or locked."
+                " Meals are the main cost; ask for a cheaper lunch or dinner place instead."
+            ),
+        }
+    progress("Looking for free places near your paid sights")
+    prefs = preferences(body)
+    used = {
+        normalized(a["place"]["name"])
+        for d in body.plan["days"]
+        for a in d["activities"]
+        if a.get("place")
+    }
+
+    def usually_free(p):
+        # A source that says free, or a kind of place that usually is (a square, church,
+        # park, viewpoint): the same rule as the price estimates, and labelled that way.
+        # Only the name counts: a temple inside a paid site has a "free" sounding
+        # description but needs that site's ticket.
+        name = p["name"].lower()
+        return p.get("free") or (bool(FREE.search(name)) and not PAID.search(name))
+
+    free = [
+        p
+        for p in candidates(body)
+        if usually_free(p)
+        and p.get("tag") != "Food"
+        and p.get("latitude") is not None
+        and not excluded(p, prefs)
+    ]
+    pool = [p for p in free if normalized(p["name"]) not in used]
+    current = body
+    swaps = []
+    for stop in targets:
+        # Close by first; a slightly longer walk is better than no free option.
+        near = [p for p in pool if distance_km(stop["place"], p) <= 1.5] or [
+            p for p in pool if distance_km(stop["place"], p) <= 2.5
+        ]
+        if not near:
+            continue
+        pick = min(near, key=lambda p: distance_km(stop["place"], p))
+        intent = EditIntent(
+            action="replace_stop",
+            activity_id=stop["activity_id"],
+            value=pick["id"],
+            explanation="Swap a paid sight for a free place nearby.",
+        )
+        step = current.model_copy(update={"day_number": day_number})
+        try:
+            result = apply_catalog_edit(step, intent)
+        except ValueError:
+            continue
+        if result.get("kind") != "proposal":
+            continue
+        _keep_times(current.plan, result["plan"], day_number, stop)
+        current = current.model_copy(update={"plan": result["plan"]})
+        pool.remove(pick)
+        cost = sum(
+            float(c["estimated_amount"])
+            for c in stop.get("costs", [])
+            if c.get("category") == "activity" and c.get("estimated_amount") is not None
+        )
+        swaps.append((stop["title"], pick["name"], cost))
+    if not swaps:
+        already = free and not pool
+        return {
+            "kind": "clarification",
+            "message": (
+                f"The free places near day {day_number} are already in your trip."
+                if already
+                else f"I found no free places in the sources near the paid sights of day {day_number}."
+            )
+            + f" You can still remove a paid stop, for example “On day {day_number}, remove stop 2”.",
+        }
+    currency = body.plan["details"].get("currency_code", "")
+    saving = sum(c for _, _, c in swaps)
+    named = "; ".join(f"{old} → {new}" for old, new, _ in swaps)
+    return {
+        "kind": "proposal",
+        "plan": current.plan,
+        "changes": comparison(acts, current.plan["days"][day_number - 1]["activities"]),
+        "day_number": day_number,
+        "message": (
+            f"Day {day_number}, cheaper: {named}. The new places are usually free to visit"
+            + (f"; about {currency} {saving:.0f} less in estimated tickets." if saving else ".")
+            + " Prices are estimates."
+        )[:300],
+    }
+
+
+def _keep_times(before, after, day_number, stop):
+    """The free place takes the old stop's slot; lunch and every other stop keep their times."""
+    from .edits import clock, minute
+
+    old = {a["activity_id"]: a for a in before["days"][day_number - 1]["activities"]}
+    acts = after["days"][day_number - 1]["activities"]
+    for a in acts:
+        if a["activity_id"] in old:
+            a["start_time"] = old[a["activity_id"]]["start_time"]
+            a["end_time"] = old[a["activity_id"]]["end_time"]
+        else:
+            length = minute(a["end_time"]) - minute(a["start_time"])
+            start = minute(stop["start_time"])
+            a["start_time"] = stop["start_time"]
+            a["end_time"] = clock(min(minute(stop["end_time"]), start + max(30, length)))
+    acts.sort(key=lambda a: a["start_time"])
+    for n, a in enumerate(acts, 1):
+        a["sequence_no"] = n

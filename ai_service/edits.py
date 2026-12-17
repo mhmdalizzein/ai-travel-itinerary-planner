@@ -465,10 +465,11 @@ def apply_intent(body, intent):
 def propose_edit(body, checkpoint=lambda: None, progress=lambda stage: None):
     if body.day_number > len(body.plan["days"]):
         raise ValueError("Choose a day in this itinerary.")
-    from .edit_search import meal_swap
+    from .edit_search import cheaper_swap, meal_swap
 
     # "Eat pizza": move lunch to a real matching restaurant rather than drop a sight.
-    swap = meal_swap(body, progress)
+    # "Make it cheaper": paid sights become free places nearby from the same sources.
+    swap = meal_swap(body, progress) or cheaper_swap(body, progress)
     if swap:
         return {**swap, "mode": "ai" if ai_edit_ready() else "guided"}
     if ai_edit_ready():
