@@ -149,7 +149,9 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                 )
                 if c["_km"] <= 0.6
                 and not re.search(
-                    r"bubble tea|ice cream|juice|shisha|hookah|\bgelat|\bice\b",
+                    # Not breakfast places, even when the map calls them a café.
+                    r"bubble tea|ice cream|juice|shisha|hookah|\bgelat|\bice\b|pizz|burger|"
+                    r"kebab|sushi|ramen|steak|grill|wine bar|cocktail|\bpub\b|brewery",
                     f"{c['name']} {c['description']}",
                     re.I,
                 )

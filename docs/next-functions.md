@@ -441,3 +441,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - PHP `ai_jobs.php`: the limit of 8 AI jobs per session counted finished jobs for 15 minutes, so a busy editor was blocked ("Several AI requests are already active"). Jobs read as succeeded, failed or cancelled are now marked finished and don't count. The per-IP limit (PLANNING_LIMIT per 10 minutes) is unchanged.
 - Second live run, after the time-slot fix: lunch and every other stop kept their times. One pick was still wrong: Palatine Hill shares the Colosseum/Forum ticket. "hill" is no longer a free word, and palatine/acropolis/temple count as paid, both for estimates and for swaps.
 - Live (Rome from Beirut, EUR 60 budget): the header said "About EUR 80.00 over your EUR 60.00 budget". "Make day 1 cheaper with free places" proposed Colosseum → Church of the Gesù. The time-slot fix is covered by tests; it was not seen live because of the job limit above.
+
+## Checkpoint: breakfast is a breakfast place (17 December)
+
+- `day_frame.frame_days` now leaves out map "cafés" whose name or description says pizzeria, burger, kebab, sushi, ramen, steak, grill, wine bar, cocktail, pub or brewery. Ice cream, juice, bubble tea and shisha were already left out. Tested in `test_day_frame.py`.

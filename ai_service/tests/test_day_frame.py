@@ -245,3 +245,15 @@ def test_a_locked_dinner_survives_a_rebuild_and_a_locked_stop_blocks_booked_time
     rome["planning"]["preferences"]["locks"] = {"stop-1": "time"}  # the 09:30 Colosseum
     with pytest.raises(LockConflict, match="Colosseum"):
         day_frame.set_journey(rome, {"arrive": "11:30", "by": "flight", "airport": "FCO"})
+
+
+def test_breakfast_skips_pizzerias_and_bars_the_map_calls_cafes(map_search):
+    answers(map_search)
+    map_search.answers["cafe"] = [
+        hit("Pizzeria Napoli Caffè", "amenity", "cafe", osm_id=71),
+        hit("Cocktail Bar Luna", "amenity", "cafe", osm_id=72),
+        hit("Kalei Coffee", "amenity", "cafe", osm_id=7, website="https://kalei.example"),
+    ]
+    for seed in range(5):
+        plan = frame_days(trip(), None, rng=random.Random(seed))
+        assert plan["days"][0]["activities"][0]["title"] == "Breakfast at Kalei Coffee"
