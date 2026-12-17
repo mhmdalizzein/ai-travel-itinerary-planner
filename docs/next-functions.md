@@ -538,3 +538,10 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Tests: Python (Wikidata matching, same-name places never lend hours, cache, busy service) and `guides.spec.ts` (parser, Monday warning, Tuesday open).
 - Next idea: a chat request "swap the closed museum to another day" could use this.
 - Follow-up (same day): the "May be closed" warning has "Swap it for another place ↓". It writes "On day N, replace X with another sight nearby that is open on Mondays" (the right weekday) into the chat. The chat now takes a written request each time such a link is followed, not only on first load. Stops added by a chat change get their listed hours too (`reframe` runs `sight_hours`). Checked live: Musée d'Orsay (closed Mondays) → Petit Palais (also closed Mondays; the warning showed) → with the weekday named, Tuileries Garden.
+
+## Checkpoint: Near you on the Today page (17 December)
+
+- The Today page has **Near you**: Coffee, Food, Pharmacy, Toilets, Cash, Shop. A button asks the browser for the traveller's location (only then), sends it once through `POST /api/nearby` (PHP checks it and rounds it to 5 decimals, limited to 30 per 10 minutes, nothing stored or logged), and the AI service (`ai_service/nearby.py`) searches OpenStreetMap with the rate-limited Nominatim search.
+- Results must have the right OpenStreetMap **type** (not just a matching name) and be within about 1.2 km. At most 6 are shown, closest first, with places listed as closed moved last. "Listed as open now / closed now" comes only from listed hours (same parser as the itinerary); otherwise it says "hours not listed". Each result has walking directions. Distances are straight-line estimates, and the page says so.
+- Real check near the Louvre: 6 pharmacies with distances and listed hours; unusual hours ("Su unknown") are treated as unknown, not as closed.
+- Tests: `ai_service/tests/test_nearby.py` and `today.spec.ts` (the location is not used until asked, the request body, the results, directions, axe, and the server refusing unknown kinds). Full browser suite: 144 passed + 1 known flaky test that passes alone.

@@ -4,6 +4,7 @@ import { EmptyPlan } from '../planner/EmptyPlan';
 import { countdown, today, type StopState } from '../planner/live';
 import type { Stay } from '../planner/curated';
 import { clock, coordinates, type Activity } from '../planner/model';
+import { NearMe } from '../planner/NearMe';
 import { PlanLayout } from '../planner/PlanLayout';
 import { usePlanner } from '../planner/context';
 import { useTripWeather, weatherLine } from '../planner/weather';
@@ -169,6 +170,7 @@ export function TodayPage() {
                 <p className="today-note">
                   Times and walks are estimates. Check opening hours before you go.
                 </p>
+                <NearMe date={state.date} minute={state.minute} />
               </>
             )}
           </>

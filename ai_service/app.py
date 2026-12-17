@@ -19,6 +19,7 @@ from .getting_there import GettingThere, getting_there
 from .hotels import HotelRequest, add_hotel, hotel_picks
 from .jobs import JobError, JobManager, JobStart
 from .models import Journey, PlanningRequest, StrictModel
+from .nearby import NearbyRequest, nearby
 from .packing import PackingRequest, packing_list
 from .planner import PlanningError, build_catalog_preview
 from .providers import ProviderError
@@ -175,6 +176,18 @@ def create_app(service_token: str):
         except ValueError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=422)
         return {"plan": plan, "removed": removed}
+
+    @app.post("/v1/nearby", dependencies=[Depends(authorize)])
+    def near_me(body: NearbyRequest):
+        import httpx
+
+        from .geography import USER_AGENT
+
+        try:
+            with httpx.Client(headers={"User-Agent": USER_AGENT}) as client:
+                return nearby(body, client)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
 
     @app.post("/v1/hotels/pick", dependencies=[Depends(authorize)])
     def hotels_pick(body: HotelRequest):

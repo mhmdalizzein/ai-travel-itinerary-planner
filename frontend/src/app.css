@@ -3446,3 +3446,53 @@ progress::-moz-progress-bar {
   color: var(--muted);
   font-size: 0.88rem;
 }
+
+/* Near you (Today page) */
+.near-me {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.near-me h3 {
+  margin: 0 0 0.25rem;
+}
+.near-me-intro {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.near-me-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.near-me-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.near-me-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.near-me-list li div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.near-me-list span,
+.near-me-list small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.near-me-list a {
+  flex-shrink: 0;
+}

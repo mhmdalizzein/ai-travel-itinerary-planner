@@ -213,6 +213,41 @@ function trip_hotel_picks(PDO $pdo, array $body): array
 }
 
 
+/** Everyday needs close to where the traveller is now (OpenStreetMap). The location is
+ * passed through for this one search and never stored or logged. */
+function nearby_places(array $body): array
+{
+    rate_limit('nearby:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 30, 600);
+    $lat = $body['latitude'] ?? null;
+    $lon = $body['longitude'] ?? null;
+    $kinds = ['cafe', 'restaurant', 'pharmacy', 'toilets', 'atm', 'supermarket'];
+    $kind = in_array($body['kind'] ?? '', $kinds, true) ? $body['kind'] : null;
+    $date = is_string($body['date'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $body['date']) ? $body['date'] : null;
+    $minute = $body['minute'] ?? null;
+    if (!is_numeric($lat) || !is_numeric($lon) || abs($lat) > 90 || abs($lon) > 180 || $kind === null || $date === null || !is_int($minute) || $minute < 0 || $minute > 1439) {
+        throw new HttpError(422, 'Choose what you are looking for.');
+    }
+    $result = planning_service('/v1/nearby', ['latitude' => round((float)$lat, 5), 'longitude' => round((float)$lon, 5), 'kind' => $kind, 'date' => $date, 'minute' => $minute]);
+    $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $places = [];
+    foreach (array_slice(is_array($result['places'] ?? null) ? $result['places'] : [], 0, 6) as $p) {
+        if (!is_array($p) || !is_numeric($p['latitude'] ?? null) || !is_numeric($p['longitude'] ?? null)) continue;
+        $name = $clean($p['name'] ?? null, 120);
+        if ($name === '') continue;
+        $places[] = [
+            'name' => $name,
+            'latitude' => (float)$p['latitude'],
+            'longitude' => (float)$p['longitude'],
+            'distance_m' => is_int($p['distance_m'] ?? null) && $p['distance_m'] >= 0 && $p['distance_m'] < 5000 ? $p['distance_m'] : null,
+            'walk_minutes' => is_int($p['walk_minutes'] ?? null) && $p['walk_minutes'] > 0 && $p['walk_minutes'] < 120 ? $p['walk_minutes'] : null,
+            'open_now' => is_bool($p['open_now'] ?? null) ? $p['open_now'] : null,
+            'hours' => $clean($p['hours'] ?? null, 120) ?: null,
+            'source' => is_string($p['source'] ?? null) && preg_match('#^https://www\.openstreetmap\.org/(node|way|relation)/\d+$#', $p['source']) ? $p['source'] : null,
+        ];
+    }
+    return ['places' => $places, 'source' => 'OpenStreetMap'];
+}
+
 /** Taxi, bus/train and flight options from where the traveller starts to the trip. */
 function trip_getting_there(PDO $pdo, array $body): array
 {

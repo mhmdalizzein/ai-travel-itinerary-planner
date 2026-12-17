@@ -105,3 +105,99 @@ test('before the trip the Today tab is hidden and the page says when it starts',
   });
   await expect(page.getByText('Your trip starts in 9 days.', { exact: false })).toBeVisible();
 });
+
+test('near you finds everyday needs close to the traveller, using their location once', async ({
+  page,
+  context,
+}) => {
+  await quickJourney(page);
+  await page.clock.setFixedTime(new Date('2027-05-10T17:00:00Z')); // 19:00 in Rome
+  await page.goto('/guides/rome-3');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
+  await page.getByLabel('First day').fill('2027-05-10');
+  await page.getByRole('button', { name: 'Use this trip' }).click();
+  await expect(page).toHaveURL(/\/itinerary$/);
+
+  // The server refuses anything but the listed kinds.
+  const refused = await page.evaluate(async () => {
+    const session = await (await fetch('/api/session')).json();
+    const response = await fetch('/api/nearby', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf_token },
+      body: JSON.stringify({
+        latitude: 41.9,
+        longitude: 12.48,
+        kind: 'casino',
+        date: '2027-05-10',
+        minute: 0,
+      }),
+    });
+    return response.status;
+  });
+  expect(refused).toBe(422);
+
+  // Map results come from the planning service; here they are fixed so no outside search runs.
+  const sent: unknown[] = [];
+  await page.route('**/api/nearby', async (route) => {
+    sent.push(route.request().postDataJSON());
+    await route.fulfill({
+      json: {
+        source: 'OpenStreetMap',
+        places: [
+          {
+            name: 'Farmacia Vicina',
+            latitude: 41.899,
+            longitude: 12.4769,
+            distance_m: 45,
+            walk_minutes: 1,
+            open_now: true,
+            hours: 'Mo-Sa 08:00-20:00',
+            source: 'https://www.openstreetmap.org/node/2',
+          },
+          {
+            name: 'Farmacia Chiusa',
+            latitude: 41.9,
+            longitude: 12.477,
+            distance_m: 230,
+            walk_minutes: 4,
+            open_now: false,
+            hours: 'Mo-Fr 09:00-13:00',
+            source: null,
+          },
+        ],
+      },
+    });
+  });
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 41.8986, longitude: 12.4769 });
+
+  await page
+    .getByRole('navigation', { name: 'Itinerary sections' })
+    .getByRole('link', { name: 'Today' })
+    .click();
+  const near = page.getByRole('region', { name: 'Near you' });
+  await expect(near).toBeVisible();
+  expect(sent).toHaveLength(0); // nothing is looked up until asked
+  await near.getByRole('button', { name: 'Pharmacy' }).click();
+  const list = near.getByRole('list', { name: 'Closest pharmacy' }).getByRole('listitem');
+  await expect(list).toHaveCount(2);
+  await expect(list.first()).toContainText('Farmacia Vicina');
+  await expect(list.first()).toContainText('50 m · about 1 min walk · listed as open now');
+  await expect(list.nth(1)).toContainText('listed as closed now');
+  await expect(list.first().getByRole('link', { name: /Directions/ })).toHaveAttribute(
+    'href',
+    /google\.com\/maps\/dir\/.*destination=41\.899%2C12\.4769/,
+  );
+  expect(sent).toEqual([
+    { latitude: 41.8986, longitude: 12.4769, kind: 'pharmacy', date: '2027-05-10', minute: 1140 },
+  ]);
+  await expect(near.getByRole('button', { name: 'Pharmacy' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const results = await new AxeBuilder({ page })
+    .include('.near-me')
+    .withTags(['wcag2a', 'wcag2aa'])
+    .analyze();
+  expect(results.violations).toEqual([]);
+});
