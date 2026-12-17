@@ -54,3 +54,72 @@ def test_the_note_names_the_day_and_the_listed_hours():
     assert note.startswith("May be closed at this time on Monday")
     assert "Tu-Su 09:00-19:00; Mo off" in note and "Check before you go" in note
     assert closed_note("Tu-Su 09:00-19:00; Mo off", "2027-05-11", 600, 690) == ""
+
+
+def test_sights_get_their_listed_hours_through_the_wikidata_id(monkeypatch, map_search):
+    import httpx
+
+    from ai_service import hours, local_places
+    from ai_service.providers import ProviderError
+
+    monkeypatch.setenv("SIGHT_HOURS", "1")
+    hours._cache.clear()
+    map_search.answers.update(
+        {
+            "Q1": [{"extratags": {"wikidata": "Q1", "opening_hours": "Tu-Su 09:30-18:00; Mo off"}}],
+            # A different place with the same name never lends its hours.
+            "Q2": [
+                {"extratags": {"wikidata": "Q999", "opening_hours": "Mo-Su 00:00-01:00"}},
+                {"extratags": {"wikidata": "Q2", "opening_hours": "Mo-Su 08:00-20:00"}},
+            ],
+            "Q3": [{"extratags": {"wikidata": "Q3"}}],
+        }
+    )
+
+    def stop(q, start, end):
+        return {
+            "activity_id": f"place-wikidata-{q}-0",
+            "title": q,
+            "start_time": start,
+            "end_time": end,
+            "place": {"name": q, "latitude": 48.86, "longitude": 2.33},
+            "notes": "Source: Wikidata",
+        }
+
+    plan = {
+        "days": [
+            {
+                "day_date": "2027-05-10",  # a Monday
+                "activities": [
+                    stop("Q1", "10:00", "12:00"),
+                    stop("Q2", "13:00", "14:00"),
+                    stop("Q3", "15:00", "16:00"),
+                ],
+            }
+        ]
+    }
+    with httpx.Client() as client:
+        hours.sight_hours(plan, client)
+        acts = plan["days"][0]["activities"]
+        # The plain listed hours; the itinerary checks them against the day and time.
+        assert acts[0]["notes"].startswith(
+            "OpenStreetMap lists the hours as Tu-Su 09:30-18:00; Mo off; confirm before you go."
+        )
+        assert acts[1]["notes"].startswith("OpenStreetMap lists the hours as Mo-Su 08:00-20:00;")
+        assert acts[2]["notes"] == "Source: Wikidata"  # nothing listed: no claim
+        assert map_search.seen == ["Q1", "Q2", "Q3"]
+        # Places already looked up are not searched again, and notes are not repeated.
+        hours.sight_hours(plan, client)
+        assert map_search.seen == ["Q1", "Q2", "Q3"]
+        assert acts[0]["notes"].count("OpenStreetMap lists") == 1
+
+        # When the map service is busy, the plan is left as it was.
+        def busy(*args, **kwargs):
+            raise ProviderError("busy")
+
+        monkeypatch.setattr(local_places, "_search", busy)
+        hours._cache.clear()
+        fresh = {"days": [{"day_date": "2027-05-10", "activities": [stop("Q9", "10:00", "11:00")]}]}
+        assert hours.sight_hours(fresh, client)["days"][0]["activities"][0]["notes"] == (
+            "Source: Wikidata"
+        )

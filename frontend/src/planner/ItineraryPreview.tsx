@@ -5,6 +5,7 @@ import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
 import { coordinates, durationLabel, estimate, money, minutes, type Plan } from './model';
 import { distanceKm, sourcePlace } from './curated';
+import { listedHours, openDuring } from './hours';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, stayLeg } from './stay';
 import { useTripWeather, weatherLine } from './weather';
@@ -256,6 +257,16 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                           /https:\/\/www\.openstreetmap\.org\/\S+?(?=[\s.,]*(?:\s|$))/,
                         )?.[0]
                       : undefined;
+                  // Listed hours, checked against this day and time (they move with edits).
+                  const hours = listedHours(activity.notes);
+                  const openThen = hours
+                    ? openDuring(
+                        hours,
+                        day.day_date,
+                        minutes(activity.start_time),
+                        minutes(activity.end_time),
+                      )
+                    : null;
                   const detail = found
                     ? found
                     : activity.place
@@ -325,6 +336,14 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                           {detail} ·{' '}
                           {durationLabel(minutes(activity.end_time) - minutes(activity.start_time))}
                         </p>
+                        {openThen === false ? (
+                          <p className="hours-warning">
+                            May be closed at this time: OpenStreetMap lists the hours as {hours}.
+                            Check before you go.
+                          </p>
+                        ) : openThen ? (
+                          <p className="stop-hours">Open then, per OpenStreetMap ({hours})</p>
+                        ) : null}
                         {fit ? <p className="preview-fit">{fit}</p> : null}
                         {venueMap ? (
                           <p className="stop-links">

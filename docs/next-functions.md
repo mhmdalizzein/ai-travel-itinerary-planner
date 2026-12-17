@@ -525,7 +525,15 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 ## Checkpoint: opening hours from OpenStreetMap (17 December)
 
 - `ai_service/hours.py` reads the common OpenStreetMap `opening_hours` forms: 24/7, day ranges and lists, several time spans, "off", and hours past midnight. Unmentioned days count as closed, as the OSM rules say. Anything unclear (public holidays, months, sunrise, comments) is "unknown" and never "closed".
-- Breakfast, lunch and dinner (when the trip is built, and with chat meal swaps) skip places whose listed hours say they are closed at that time on that day. When the hours confirm the place is open, the note says so ("OpenStreetMap lists it as open then (Mo-Su 08:30-22:00); confirm before you go"). Otherwise it still says to check.
+- Breakfast, lunch and dinner (when the trip is built, and with chat meal swaps) skip places whose listed hours say they are closed at that time on that day. When the hours confirm the place is open, the note gives them ("OpenStreetMap lists the hours as Mo-Su 08:30-22:00; confirm before you go"), a sentence that stays true on any date. Otherwise it still says to check.
 - Checked live by re-choosing the Rome guide's meals: 4 of 9 had listed hours, all open at the planned time.
 - Tests: `test_hours.py` (forms, after midnight, unknown never closed, the note) and a closed pizzeria being passed over for lunch.
 - Not done: sights from Wikidata have no hours. The web price search (Tavily key, pending) adds hours found online. A Nominatim lookup per sight could add OSM hours for sights later.
+
+## Checkpoint: opening hours for sights (17 December)
+
+- Sights from Wikidata now get their OpenStreetMap hours when they are listed (`hours.sight_hours`, called after the day frame in both build paths). Each sight is searched by name next to its location with the existing rate-limited Nominatim search, and only a result with the **same Wikidata id** counts. That is at most 12 lookups per trip, cached per place, and skipped when the service is busy. The public Overpass server was tried first, but it refuses automated use when busy.
+- The planner writes only the plain listed hours into the notes: "OpenStreetMap lists the hours as …; confirm before you go." The itinerary page (`frontend/src/planner/hours.ts`, the same rules as the Python parser) checks them against the day and times it shows. It says "Open then, per OpenStreetMap (…)" or shows a red "May be closed at this time" warning. That stays right when a guide moves to new dates or a chat change moves a stop.
+- Real finding: the Paris guide's Musée d'Orsay is closed on Mondays; a Monday start now shows the warning. The 7 guides were refreshed with listed hours (9 sights). Guide copies turn any old weekday warning into the plain hours line.
+- Tests: Python (Wikidata matching, same-name places never lend hours, cache, busy service) and `guides.spec.ts` (parser, Monday warning, Tuesday open).
+- Next idea: a chat request "swap the closed museum to another day" could use this.

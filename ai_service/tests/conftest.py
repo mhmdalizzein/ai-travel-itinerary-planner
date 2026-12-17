@@ -8,6 +8,7 @@ def isolated_place_cache(tmp_path, monkeypatch):
     """No test reads or writes the real on-disk place cache."""
     # Price estimates have their own tests; other tests check the plan without them.
     monkeypatch.setenv("PRICE_ESTIMATES", "0")
+    monkeypatch.setenv("SIGHT_HOURS", "0")
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     monkeypatch.setenv("PRICE_CACHE_FILE", str(tmp_path / "price-cache.json"))
     monkeypatch.setattr(discovery, "CACHE_FILE", tmp_path / "places-cache.json")

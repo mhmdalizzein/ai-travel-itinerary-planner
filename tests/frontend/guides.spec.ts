@@ -90,3 +90,32 @@ test('a guide that does not exist says so', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'This guide isn’t available' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'See all guides' })).toBeVisible();
 });
+
+test('listed opening hours are checked against the day you will be there', async ({ page }) => {
+  const { openDuring, weekly } = await import('../../frontend/src/planner/hours');
+  expect(openDuring('Tu-Su 09:30-18:00; Th 09:30-21:45', '2027-05-10', 600, 720)).toBe(false);
+  expect(openDuring('Tu-Su 09:30-18:00; Th 09:30-21:45', '2027-05-13', 1200, 1260)).toBe(true);
+  expect(openDuring('Mo-Su 18:00-02:00', '2027-05-15', 30, 90)).toBe(true);
+  expect(weekly('PH off')).toBeNull();
+
+  await quickJourney(page);
+  const use = async (start: string) => {
+    await page.goto('/guides/paris-3');
+    await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
+    await page.getByLabel('First day').fill(start);
+    await page.getByRole('button', { name: 'Use this trip' }).click();
+    await expect(page).toHaveURL(/\/itinerary$/);
+  };
+  const orsay = page
+    .getByRole('row')
+    .filter({ hasText: 'Musée d’Orsay' })
+    .or(page.getByRole('row').filter({ hasText: "Musée d'Orsay" }));
+  // A Monday: the museum's listed hours say it is closed.
+  await use('2027-05-10');
+  await expect(
+    orsay.getByText(/May be closed at this time: OpenStreetMap lists the hours/),
+  ).toBeVisible();
+  // A Tuesday: open at that time.
+  await use('2027-05-11');
+  await expect(orsay.getByText(/Open then, per OpenStreetMap/)).toBeVisible();
+});

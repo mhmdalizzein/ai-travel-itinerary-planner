@@ -733,9 +733,10 @@ def build_discovery_preview(request):
         plan = frame_days(
             plan, client, request.preferences.interests_text, request.preferences.exclude
         )
+        from .hours import sight_hours
         from .price_search import add_web_prices
 
-        return add_web_prices(plan, client)
+        return add_web_prices(sight_hours(plan, client), client)
     finally:
         client.close()
 

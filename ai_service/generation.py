@@ -15,6 +15,7 @@ from .day_frame import frame_days
 from .discovery import discover_places, geographic_groups
 from .geography import USER_AGENT
 from .hotels import add_hotel
+from .hours import sight_hours
 from .live_contract import (
     Assignment,
     Evidence,
@@ -626,6 +627,8 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
         plan = frame_days(
             plan, client, request.preferences.interests_text, request.preferences.exclude
         )
+        progress("Checking opening hours")
+        plan = sight_hours(plan, client)
         # Current prices and hours from the web, with their source; estimates stay otherwise.
         plan = add_web_prices(plan, client, progress)
         return {"plan": plan}

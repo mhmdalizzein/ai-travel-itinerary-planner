@@ -94,5 +94,70 @@ def hours_phrase(option, day, start, end):
     """How the notes end: confirmed by the listed hours, or a reminder to check."""
     spec = option.get("openingHours")
     if open_during(spec, day, start, end):
-        return f" OpenStreetMap lists it as open then ({spec[:80]}); confirm before you go."
+        return f" {listed(spec)}"
     return " Check opening hours before you go."
+
+
+def listed(spec):
+    """True whatever the date: the hours as listed, to confirm."""
+    return f"OpenStreetMap lists the hours as {spec[:80]}; confirm before you go."
+
+
+# ----- Sights: their OpenStreetMap hours, matched exactly through the Wikidata id -----
+
+_WIKIDATA = re.compile(r"wikidata-(Q\d{1,12})\b")
+_cache = {}  # Q-id -> opening_hours text or None, kept for this process
+MAX_LOOKUPS = 12
+
+
+def sight_hours(plan, client):
+    """Add each sight's listed OpenStreetMap hours to its notes: a warning when the visit
+    falls outside them, a confirmation when inside. Each sight is searched by name next to
+    its location (Nominatim, one request a second) and only a result carrying the same
+    Wikidata id counts. Any failure leaves the plan as it was. Returns the plan."""
+    import os
+
+    from .local_places import _search
+    from .providers import ProviderError
+
+    if os.environ.get("SIGHT_HOURS", "1") == "0":
+        return plan
+    stops = []
+    for day in plan.get("days", []):
+        for act in day.get("activities", []):
+            found = _WIKIDATA.search(str(act.get("activity_id", "")))
+            place = act.get("place") or {}
+            if found and place.get("latitude") is not None and place.get("name"):
+                stops.append((day, act, found.group(1)))
+    looked = 0
+    for _, act, q in stops:
+        if q in _cache or looked >= MAX_LOOKUPS:
+            continue
+        looked += 1
+        place = act["place"]
+        try:
+            results = _search(place["name"], place["latitude"], place["longitude"], 0.01, client)
+        except ProviderError:
+            return plan  # the service is busy: no hours this time, nothing else changes
+        match = next(
+            (
+                r["extratags"]
+                for r in results
+                if isinstance(r, dict)
+                and isinstance(r.get("extratags"), dict)
+                and r["extratags"].get("wikidata") == q
+            ),
+            {},
+        )
+        spec = match.get("opening_hours")
+        _cache[q] = spec.strip()[:200] if isinstance(spec, str) and spec.strip() else None
+    for day, act, q in stops:
+        spec = _cache.get(q)
+        if not spec or "OpenStreetMap lists" in act.get("notes", ""):
+            continue
+        # Only the plain hours: the itinerary checks them against the day and time it shows,
+        # which stays right when the trip's dates or times change later.
+        if weekly(spec) is None:
+            continue
+        act["notes"] = f"{listed(spec)}\n{act.get('notes', '')}"[:1000]
+    return plan

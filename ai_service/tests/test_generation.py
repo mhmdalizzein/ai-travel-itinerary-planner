@@ -868,6 +868,8 @@ def test_a_restaurant_listed_as_closed_at_lunchtime_is_passed_over(inputs, provi
     ]
     result = meal_swap(EditRequest(plan=plan, day_number=1, message="I want to eat pizza"))
     changed = next(
-        a for a in result["plan"]["days"][0]["activities"] if a["activity_id"] == lunch["activity_id"]
+        a
+        for a in result["plan"]["days"][0]["activities"]
+        if a["activity_id"] == lunch["activity_id"]
     )
     assert "Daytime Pizza" in changed["title"]

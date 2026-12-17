@@ -198,6 +198,13 @@ export function highlights(plan) {
 export function toGuide(spec, destination, plan, builtAt) {
   const copy = structuredClone(plan);
   copy.id = `guide-${spec.slug}`;
+  // Guide dates are only examples, so a "closed on Monday" warning becomes the listed hours.
+  for (const day of copy.days)
+    for (const a of day.activities)
+      a.notes = a.notes.replace(
+        /May be closed at this time on \w+: OpenStreetMap lists the hours as (.+?)\. Check before you go\./g,
+        'OpenStreetMap lists the hours as $1; confirm before you go.',
+      );
   const city = destination.city_name;
   copy.title = `${spec.days} days in ${city}`;
   delete copy.saved_at;

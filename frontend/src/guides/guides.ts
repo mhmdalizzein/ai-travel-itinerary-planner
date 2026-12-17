@@ -41,6 +41,15 @@ export async function loadGuide(slug: string, signal?: AbortSignal): Promise<Gui
   return guide;
 }
 
+/** A warning about one weekday ("May be closed … on Monday") only holds for that date;
+ * on other dates it becomes the plain listed hours. */
+export function neutralHours(notes: string) {
+  return notes.replace(
+    /May be closed at this time on \w+: OpenStreetMap lists the hours as (.+?)\. Check before you go\./g,
+    'OpenStreetMap lists the hours as $1; confirm before you go.',
+  );
+}
+
 function shift(iso: string, days: number) {
   const date = new Date(`${iso}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -66,7 +75,14 @@ export function tripFromGuide(
     start_date: startDate,
     end_date: shift(plan.details.end_date, offset),
   };
-  plan.days = plan.days.map((day) => ({ ...day, day_date: shift(day.day_date, offset) }));
+  plan.days = plan.days.map((day) => ({
+    ...day,
+    day_date: shift(day.day_date, offset),
+    activities:
+      offset % 7 === 0
+        ? day.activities
+        : day.activities.map((a) => ({ ...a, notes: neutralHours(a.notes) })),
+  }));
   if (plan.planning)
     plan.planning = {
       ...plan.planning,
