@@ -202,6 +202,12 @@ test('switching pages and itinerary tabs starts at the top of the new page', asy
 test('the planner keeps Clear details in view while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto('/plan');
+  const clear = page.getByRole('button', { name: 'Clear details', exact: true });
+  await expect(clear).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.getByRole('button', { name: 'Clear details', exact: true })).toBeInViewport();
+  await expect(clear).toBeInViewport();
+  // A short screen: the summary scrolls inside its panel and the button stays in view.
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(clear).toBeInViewport();
 });

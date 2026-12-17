@@ -133,7 +133,10 @@ test('routing failure preserves the entire existing itinerary', async ({ page })
   );
   await page.getByText('Sources & route checks', { exact: true }).click();
   await page.getByRole('button', { name: 'Check walking routes', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('unavailable');
+  // Only the route check's own message (other panels may have their own alerts).
+  await expect(page.getByRole('alert').filter({ hasText: 'walking route service' })).toContainText(
+    'unavailable',
+  );
   expect(await page.locator('.preview-table').innerText()).toBe(before);
   await expect(page.getByText('Walking times estimated', { exact: true })).toBeVisible();
 });

@@ -1293,16 +1293,25 @@ progress::-moz-progress-bar {
   padding-left: 1.1rem;
 }
 .wizard-outline {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
-  justify-items: start;
-  /* The summary and its Clear details button stay in view together. */
+  align-items: flex-start;
+  /* The summary and its Clear details button stay in view together: on a short screen
+     (or with larger fonts) the summary scrolls inside, and the button stays below it. */
   position: sticky;
   top: 5.5rem;
   align-self: start;
+  max-height: calc(100vh - 6.5rem);
 }
 .wizard-outline .trip-outline {
   width: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.wizard-outline > button {
+  flex-shrink: 0;
 }
 @media (max-width: 900px) {
   .trip-outline {
@@ -1310,6 +1319,7 @@ progress::-moz-progress-bar {
   }
   .wizard-outline {
     position: static;
+    max-height: none;
   }
 }
 

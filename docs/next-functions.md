@@ -553,3 +553,10 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Production builds only: `frontend/public/sw.js` keeps the app page (network first), the hashed `assets/` (cache first) and other static files (network first). Nothing under `/api/` is touched. `manifest.webmanifest` and `icons/` (192, 512, maskable, apple-touch) make it installable. It respects `VITE_BASE_PATH`.
 - Checked for real: built app (`vite preview` on 5190, launch entry `itinerary-build`), trip kept, both servers stopped, page reloaded → the offline copy opened from the cache with 7 stops.
 - Tests: `tests/frontend/offline.spec.ts` (keep, offline view + axe, reconnect, remove, sign-out clears it; manifest, icons and worker served).
+
+## Checkpoint: CI failures (17 December)
+
+- Three browser tests had failed on every GitHub run since mid-December while passing locally (Windows + Edge vs Linux + Chromium):
+  - `curated` routing failure: two alerts on the page (the getting-there panel had its own). The assertion now targets the route check's message.
+  - `usability` Clear details: the sticky planner summary could be taller than the screen, pushing the button out of view. That was a real bug on short screens. The summary now scrolls inside a panel capped to the screen height, and the test also checks a 420 px screen.
+  - `password-reset` timed out with no step named. Actions now have a 15 s limit (`actionTimeout`) and CI uploads `test-results/` (screenshots and traces) on failure, so the next run shows the cause.
