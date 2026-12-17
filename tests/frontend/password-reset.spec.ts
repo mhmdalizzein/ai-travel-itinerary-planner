@@ -33,6 +33,8 @@ test('a forgotten password is reset from a one-time emailed link', async ({ page
   await signOut(page);
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
+  // The sign-in form has an email field too: wait for the reset page before typing.
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await page.getByLabel('Email address').fill(email);
   await page.getByRole('button', { name: /Send reset link/ }).click();
   await expect(page.getByRole('status')).toContainText('If there is an account for that email');

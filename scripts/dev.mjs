@@ -82,7 +82,17 @@ const children = [
   spawn(
     'php',
     ['-S', `127.0.0.1:${apiPort}`, '-t', 'backend/public', 'backend/public/router.php'],
-    { cwd: root, env: serverEnv.app, stdio: 'inherit', windowsHide: true },
+    {
+      cwd: root,
+      // PHP's built-in server answers one request at a time; where it can (not on Windows),
+      // let it answer several so one slow request doesn't hold up the rest.
+      env:
+        process.platform === 'win32'
+          ? serverEnv.app
+          : { PHP_CLI_SERVER_WORKERS: '4', ...serverEnv.app },
+      stdio: 'inherit',
+      windowsHide: true,
+    },
   ),
   spawn(
     process.execPath,
