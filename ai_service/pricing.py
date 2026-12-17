@@ -34,13 +34,14 @@ FREE = re.compile(
     r"giardin\w*|jardin|square|piazza|plaza|place de|fountain|fontana|bridge|ponte|street|"
     r"via|walk|stroll|promenade|waterfront|beach|viewpoint|belvedere|steps|scalinata|"
     r"neighbou?rhood|quarter|district|market|mercato|souk|bazaar|monument|statue|memorial|"
-    r"lake|river|riverside|harbou?r|port|corniche|trail|hill)\b"
+    r"lake|river|riverside|harbou?r|port|corniche|trail)\b"
 )
 PAID = re.compile(
     r"\b(museum|museo|musée|museu|gallery|galleria|galerie|palace|palazzo|palais|castle|"
     r"castello|château|fortress|fort|citadel|archaeolog\w*|ruins|colosseum|colosseo|"
     r"amphitheat\w*|forum|baths|terme|catacomb\w*|tower|zoo|aquarium|observatory|"
-    r"observation|villa|abbey|mausoleum|pantheon|exhibition|planetarium)\b"
+    r"observation|villa|abbey|mausoleum|pantheon|exhibition|planetarium|palatine|palatino|"
+    r"acropolis|temple)\b"
 )
 SNACK = re.compile(r"\b(gelat\w*|ice cream|dessert|bakery|pastry|coffee|café|cafe|bar|pub)\b")
 MEAL = re.compile(r"^(?:free time, then )?(breakfast|lunch|dinner) at\b", re.I)

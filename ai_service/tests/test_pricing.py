@@ -116,3 +116,11 @@ def test_estimates_are_stable_and_can_be_switched_off(monkeypatch):
     assert price_plan(copy.deepcopy(once)) == once
     monkeypatch.setenv("PRICE_ESTIMATES", "0")
     assert price_plan(plan()) == plan()
+
+
+def test_hills_and_temples_inside_ticketed_sites_are_not_called_free():
+    from ai_service.pricing import kind_of
+
+    for title in ["Palatine Hill", "Temple of Saturn", "Acropolis of Athens"]:
+        assert kind_of({"title": title, "place": {}, "notes": "", "costs": []}) == "museum"
+    assert kind_of({"title": "Piazza Venezia", "place": {}, "notes": "", "costs": []}) == "free"
