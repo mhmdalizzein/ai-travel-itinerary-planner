@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Plan } from './model';
 import { planText } from './model';
 import { planCalendar } from './calendar';
 import { downloadFile } from './download';
 import { useAuth } from '../auth';
+import { dropOffline, keepOffline, offlineCopy, refreshOffline } from './offline';
 
 const icons = {
   calendar:
@@ -12,6 +13,7 @@ const icons = {
     'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
   share: 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  offline: 'M12 3v10M8 9l4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M7 17h.01',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
 
@@ -43,8 +45,35 @@ function fileName(plan: Plan, extension: string) {
 
 /** Ways to take the itinerary elsewhere: calendar, paper/PDF, another app, or a text file. */
 export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: boolean }) {
-  const { post } = useAuth();
+  const { post, user } = useAuth();
   const [status, setStatus] = useState('');
+  const [kept, setKept] = useState(() => offlineCopy()?.plan.id === plan.id);
+  useEffect(() => {
+    const sync = () => setKept(offlineCopy()?.plan.id === plan.id);
+    sync();
+    window.addEventListener('offline-copy', sync);
+    return () => window.removeEventListener('offline-copy', sync);
+  }, [plan.id]);
+  // Changes to a kept trip update the copy on this device.
+  useEffect(() => {
+    if (user) refreshOffline(plan, user.user_id);
+  }, [plan, user]);
+  function toggleOffline() {
+    if (!user) return;
+    if (kept) {
+      dropOffline();
+      setStatus('The copy on this device was removed.');
+      return;
+    }
+    const replaced = offlineCopy();
+    if (!keepOffline(plan, user.user_id)) {
+      setStatus('This browser has no room to keep a copy. Use Download instead.');
+      return;
+    }
+    setStatus(
+      `${replaced && replaced.plan.id !== plan.id ? `This trip replaces “${replaced.plan.title}” on this device. ` : ''}This trip now opens here without a connection, until you remove it or sign out. Anyone using this device could see it.`,
+    );
+  }
   const [linked, setLinked] = useState(false);
   async function shareLink() {
     try {
@@ -115,6 +144,17 @@ export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: b
         >
           <ToolIcon name="download" /> Download
         </button>
+        {user ? (
+          <button
+            type="button"
+            className="tool-button"
+            aria-pressed={kept}
+            disabled={!stops}
+            onClick={toggleOffline}
+          >
+            <ToolIcon name="offline" /> {kept ? 'Kept offline' : 'Keep offline'}
+          </button>
+        ) : null}
         {linkable ? (
           <button type="button" className="tool-button" onClick={() => void shareLink()}>
             <ToolIcon name="link" /> Copy share link

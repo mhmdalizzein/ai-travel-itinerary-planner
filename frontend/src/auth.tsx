@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { ApiError, request, type Session, type User } from './api';
 import { clearWorkingData } from './planner/storage';
+import { dropOffline } from './planner/offline';
 
 type AuthState = {
   user: User | null;
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await request('/auth/logout', { body: {}, token: session.csrf_token });
       if (session.user) clearWorkingData(session.user.user_id);
+      dropOffline();
       requestVersion.current++;
       setSession(null);
       await refresh();

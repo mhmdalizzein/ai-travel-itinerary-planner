@@ -3496,3 +3496,29 @@ progress::-moz-progress-bar {
 .near-me-list a {
   flex-shrink: 0;
 }
+
+/* Offline copy of a trip */
+.offline-trip {
+  width: min(100% - 2rem, 1100px);
+  margin: 1.5rem auto 3rem;
+}
+.offline-head {
+  margin-bottom: 1.25rem;
+}
+.offline-head h1 {
+  margin: 0 0 0.4rem;
+}
+.offline-head p {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+}
+.offline-today {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.offline-today p {
+  margin: 0;
+}

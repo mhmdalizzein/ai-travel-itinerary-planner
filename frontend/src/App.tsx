@@ -27,6 +27,8 @@ import { Guide } from './pages/Guide';
 import { ForgotPassword, ResetPassword } from './pages/PasswordReset';
 import { VerifyEmail } from './pages/VerifyEmail';
 import { VerifyBanner } from './components/VerifyBanner';
+import { OfflineTrip } from './pages/OfflineTrip';
+import { offlineCopy } from './planner/offline';
 
 function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
   const { user } = useAuth();
@@ -43,8 +45,10 @@ export default function App() {
     input.budget_amount ||
     input.interest_ids.length
   );
-  const { user } = useAuth();
+  const { user, error } = useAuth();
   const location = useLocation();
+  // No connection: open the trip kept on this device instead of an error.
+  const copy = error ? offlineCopy() : null;
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -54,211 +58,215 @@ export default function App() {
       <Header />
       <VerifyBanner />
       <main id="main-content" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/help" element={<Navigate to="/#questions" replace />} />
-          <Route path="/photo-credits" element={<PhotoCredits />} />
-          <Route path="/shared/:token" element={<SharedTrip />} />
-          <Route path="/guides" element={<Guides />} />
-          <Route
-            path="/verify-email"
-            element={
-              <SessionGate>
-                <VerifyEmail />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/guides/:slug"
-            element={
-              <SessionGate>
-                <Guide />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <SessionGate>
-                <ForgotPassword />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/reset-password"
-            element={
-              <SessionGate>
-                <ResetPassword />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/trips/preferences"
-            element={
-              <SessionGate>
-                <Navigate to="/plan" replace />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <SessionGate>
-                <AuthPage key="login" mode="login" />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <SessionGate>
-                <AuthPage key="register" mode="register" />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/account"
-            element={
-              <AccountGate next="account">
-                <Account />
-              </AccountGate>
-            }
-          />
-          <Route
-            path="/my-trips"
-            element={
-              <AccountGate>
-                <MyTrips />
-              </AccountGate>
-            }
-          />
-          <Route
-            path="/plan"
-            element={
-              <SessionGate>
-                <GuidedPlanner />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/example"
-            element={
-              <SessionGate>
-                <PlannerEntry goal="example" />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/start"
-            element={
-              <SessionGate>
-                <StartTrip />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/trips/new"
-            element={
-              <SessionGate>
-                <Navigate to="/plan" replace />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/trips/review"
-            element={
-              <SessionGate>
-                <Navigate to="/plan" replace />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/generating"
-            element={
-              <SessionGate>
-                <Generating />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/itinerary"
-            element={
-              <SessionGate>
-                <Itinerary />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/itinerary/day/:dayNumber"
-            element={
-              <SessionGate>
-                <LegacyDayRedirect />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/itinerary/day/:dayNumber/edit"
-            element={
-              <SessionGate>
-                <LegacyDayRedirect chat />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/budget"
-            element={
-              <SessionGate>
-                <Budget />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/flights"
-            element={
-              <SessionGate>
-                <Flights />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/hotels"
-            element={
-              <SessionGate>
-                <Hotels />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/packing"
-            element={
-              <SessionGate>
-                <PackingPage />
-              </SessionGate>
-            }
-          />
-          <Route
-            path="/today"
-            element={
-              <SessionGate>
-                <TodayPage />
-              </SessionGate>
-            }
-          />
-          <Route path="/workspace" element={<Navigate to="/my-trips" replace />} />
-          <Route path="/guest" element={<Navigate to="/" replace />} />
-          <Route
-            path="*"
-            element={
-              <div className="page-message">
-                <h1>Page not found</h1>
-                <p>This page is unavailable. Return home to plan your trip.</p>
-                <Link className="button" to="/">
-                  Back to Home
-                </Link>
-              </div>
-            }
-          />
-        </Routes>
+        {copy ? (
+          <OfflineTrip copy={copy} />
+        ) : (
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/help" element={<Navigate to="/#questions" replace />} />
+            <Route path="/photo-credits" element={<PhotoCredits />} />
+            <Route path="/shared/:token" element={<SharedTrip />} />
+            <Route path="/guides" element={<Guides />} />
+            <Route
+              path="/verify-email"
+              element={
+                <SessionGate>
+                  <VerifyEmail />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/guides/:slug"
+              element={
+                <SessionGate>
+                  <Guide />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <SessionGate>
+                  <ForgotPassword />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/reset-password"
+              element={
+                <SessionGate>
+                  <ResetPassword />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/trips/preferences"
+              element={
+                <SessionGate>
+                  <Navigate to="/plan" replace />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/login"
+              element={
+                <SessionGate>
+                  <AuthPage key="login" mode="login" />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <SessionGate>
+                  <AuthPage key="register" mode="register" />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <AccountGate next="account">
+                  <Account />
+                </AccountGate>
+              }
+            />
+            <Route
+              path="/my-trips"
+              element={
+                <AccountGate>
+                  <MyTrips />
+                </AccountGate>
+              }
+            />
+            <Route
+              path="/plan"
+              element={
+                <SessionGate>
+                  <GuidedPlanner />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/example"
+              element={
+                <SessionGate>
+                  <PlannerEntry goal="example" />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/start"
+              element={
+                <SessionGate>
+                  <StartTrip />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/trips/new"
+              element={
+                <SessionGate>
+                  <Navigate to="/plan" replace />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/trips/review"
+              element={
+                <SessionGate>
+                  <Navigate to="/plan" replace />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/generating"
+              element={
+                <SessionGate>
+                  <Generating />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/itinerary"
+              element={
+                <SessionGate>
+                  <Itinerary />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/itinerary/day/:dayNumber"
+              element={
+                <SessionGate>
+                  <LegacyDayRedirect />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/itinerary/day/:dayNumber/edit"
+              element={
+                <SessionGate>
+                  <LegacyDayRedirect chat />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/budget"
+              element={
+                <SessionGate>
+                  <Budget />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/flights"
+              element={
+                <SessionGate>
+                  <Flights />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/hotels"
+              element={
+                <SessionGate>
+                  <Hotels />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/packing"
+              element={
+                <SessionGate>
+                  <PackingPage />
+                </SessionGate>
+              }
+            />
+            <Route
+              path="/today"
+              element={
+                <SessionGate>
+                  <TodayPage />
+                </SessionGate>
+              }
+            />
+            <Route path="/workspace" element={<Navigate to="/my-trips" replace />} />
+            <Route path="/guest" element={<Navigate to="/" replace />} />
+            <Route
+              path="*"
+              element={
+                <div className="page-message">
+                  <h1>Page not found</h1>
+                  <p>This page is unavailable. Return home to plan your trip.</p>
+                  <Link className="button" to="/">
+                    Back to Home
+                  </Link>
+                </div>
+              }
+            />
+          </Routes>
+        )}
       </main>
       <footer className="site-footer">
         <Link to="/" className="footer-brand">

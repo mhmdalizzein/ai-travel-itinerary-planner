@@ -528,7 +528,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Breakfast, lunch and dinner (when the trip is built, and with chat meal swaps) skip places whose listed hours say they are closed at that time on that day. When the hours confirm the place is open, the note gives them ("OpenStreetMap lists the hours as Mo-Su 08:30-22:00; confirm before you go"), a sentence that stays true on any date. Otherwise it still says to check.
 - Checked live by re-choosing the Rome guide's meals: 4 of 9 had listed hours, all open at the planned time.
 - Tests: `test_hours.py` (forms, after midnight, unknown never closed, the note) and a closed pizzeria being passed over for lunch.
-- Not done: sights from Wikidata have no hours. The web price search (Tavily key, pending) adds hours found online. A Nominatim lookup per sight could add OSM hours for sights later.
+- Sights got OSM hours later the same day (see the sight-hours checkpoint below).
 
 ## Checkpoint: opening hours for sights (17 December)
 
@@ -545,3 +545,11 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Results must have the right OpenStreetMap **type** (not just a matching name) and be within about 1.2 km. At most 6 are shown, closest first, with places listed as closed moved last. "Listed as open now / closed now" comes only from listed hours (same parser as the itinerary); otherwise it says "hours not listed". Each result has walking directions. Distances are straight-line estimates, and the page says so.
 - Real check near the Louvre: 6 pharmacies with distances and listed hours; unusual hours ("Su unknown") are treated as unknown, not as closed.
 - Tests: `ai_service/tests/test_nearby.py` and `today.spec.ts` (the location is not used until asked, the request body, the results, directions, axe, and the server refusing unknown kinds). Full browser suite: 144 passed + 1 known flaky test that passes alone.
+
+## Checkpoint: offline trip and installable app (17 December)
+
+- "Keep offline" in the itinerary tools (signed-in users) stores one trip in `localStorage` (`itinerary.offline`, `frontend/src/planner/offline.ts`). It is updated when that trip changes, replaced when another trip is kept, and removed by the button or by signing out. The status text warns that anyone using the device could see it.
+- When the session check fails (no connection), `App` shows `pages/OfflineTrip.tsx` for every route: "You’re offline", when the copy was kept, today's now/next, and the read-only itinerary (listed-hours warnings still work). "Try to connect again" re-checks.
+- Production builds only: `frontend/public/sw.js` keeps the app page (network first), the hashed `assets/` (cache first) and other static files (network first). Nothing under `/api/` is touched. `manifest.webmanifest` and `icons/` (192, 512, maskable, apple-touch) make it installable. It respects `VITE_BASE_PATH`.
+- Checked for real: built app (`vite preview` on 5190, launch entry `itinerary-build`), trip kept, both servers stopped, page reloaded → the offline copy opened from the cache with 7 stops.
+- Tests: `tests/frontend/offline.spec.ts` (keep, offline view + axe, reconnect, remove, sign-out clears it; manifest, icons and worker served).
