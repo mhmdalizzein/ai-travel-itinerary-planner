@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { usePlanner } from './context';
 import { DayMap } from './DayMap';
 import { TripChat } from './TripChat';
@@ -340,6 +340,19 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                           <p className="hours-warning">
                             May be closed at this time: OpenStreetMap lists the hours as {hours}.
                             Check before you go.
+                            {shared ? null : (
+                              <>
+                                {' '}
+                                <Link
+                                  to={{ search: `?day=${dayIndex + 1}`, hash: '#trip-chat' }}
+                                  state={{
+                                    chatDraft: `On day ${dayIndex + 1}, replace ${activity.title} with another sight nearby that is open on ${new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${day.day_date}T00:00:00Z`))}s`,
+                                  }}
+                                >
+                                  Swap it for another place ↓
+                                </Link>
+                              </>
+                            )}
                           </p>
                         ) : openThen ? (
                           <p className="stop-hours">Open then, per OpenStreetMap ({hours})</p>

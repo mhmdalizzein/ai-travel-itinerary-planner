@@ -115,6 +115,12 @@ test('listed opening hours are checked against the day you will be there', async
   await expect(
     orsay.getByText(/May be closed at this time: OpenStreetMap lists the hours/),
   ).toBeVisible();
+  // The warning offers a swap, written into the chat for that day.
+  await orsay.getByRole('link', { name: /Swap it for another place/ }).click();
+  await expect(page).toHaveURL(/\/itinerary\?day=1#trip-chat$/);
+  await expect(page.locator('#trip-edit-request')).toHaveValue(
+    /^On day 1, replace Musée d.Orsay with another sight nearby that is open on Mondays$/,
+  );
   // A Tuesday: open at that time.
   await use('2027-05-11');
   await expect(orsay.getByText(/Open then, per OpenStreetMap/)).toBeVisible();

@@ -328,7 +328,11 @@ def reframe(plan, client=None):
     if owned:
         client = httpx.Client(headers={"User-Agent": USER_AGENT})
     try:
-        return frame_days(plan, client, prefs.get("interests_text", ""), prefs.get("exclude", ""))
+        from .hours import sight_hours
+
+        plan = frame_days(plan, client, prefs.get("interests_text", ""), prefs.get("exclude", ""))
+        # A sight added by the edit gets its listed hours too (places seen before are cached).
+        return sight_hours(plan, client)
     finally:
         if owned:
             client.close()

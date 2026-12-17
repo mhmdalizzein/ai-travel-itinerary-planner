@@ -66,14 +66,16 @@ export function TripChat({
   const submittedText = useRef('');
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // Arriving with a drafted request (a hotel picked on the Hotels tab, a fix offered on a
+  // stop): write it in and bring it into view, once for each link followed.
+  const arrived = useRef<string | null>(null);
   useEffect(() => {
-    // Arriving with a drafted request (e.g. a hotel picked on the Hotels tab): bring it into view.
-    if (typeof draft !== 'string') return;
+    if (typeof draft !== 'string' || arrived.current === location.key) return;
+    arrived.current = location.key;
+    setMessage(draft.slice(0, 500));
     input.current?.scrollIntoView({ block: 'center' });
     input.current?.focus({ preventScroll: true });
-    // Only on arrival; later typing must not re-trigger this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [draft, location.key]);
   const proposalTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!pending) return;
