@@ -341,7 +341,7 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 
 Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98dc6d). Owner's queue, in order:
 1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Still open: the cheaper alternative offered automatically when over budget, published entry fees from Wikidata, and an AI estimate for kinds the table cannot judge.
-2. A proper sign-in and create-account page.
+2. ~~A proper sign-in and create-account page~~ — done 17 December.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
 5. Scrolling to the top when switching pages and tabs.
@@ -410,3 +410,13 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - `GuidedPlanner.tsx`: "Use the Rome example" keeps the traveller's "Travelling from" answer. When it is empty, the planner goes back to step 1 with the error and the field focused. The `example_mode` exemption is gone from the Next and Build checks.
 - Tests now fill "Travelling from" before clicking the example. A new test in unified-planning covers the error.
 - The browser tests pass: 59 in the six suites that use the example. The chat-edit tests in text-edits-flights answer `/api/getting-there` with a quick 503. In the offline test setup that lookup kept the AI service busy, so chat proposals and saves ran late.
+
+## Checkpoint: a cleaner sign-in and create-account page (17 December)
+
+- `AuthPage.tsx` is now one centered card, with no photo.
+  - A "Sign in | Create account" switch sits on top.
+  - The heading (h1 "Sign in" / "Create an account") has one line under it.
+  - When a trip is open and not saved, a note says the trip stays open and is saved once you sign in or create the account.
+  - Under the card, three reasons to have an account: saved trips with earlier versions, any device, private until shared.
+- Unchanged: validation, CSRF, show password, forgot password, Google sign-in when configured, and the `?next=` hand-over.
+- Checked at 375 px and 1280 px. 28 account browser tests and 38 planner/usability tests pass.

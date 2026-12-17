@@ -6,9 +6,11 @@ import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
 import { accountEntry } from '../account-entry';
 import { tripSearchFromState } from '../trip-search';
+import { usePlanner } from '../planner/context';
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { user, submit, googleClientId, passwordReset } = useAuth();
+  const { plan, hasChanges } = usePlanner();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const entry = accountEntry(params);
@@ -82,25 +84,44 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     }
   }
 
+  const switchTo = (to: '/login' | '/register') => `${to}${entry.query}`;
+  // An open trip that is not in the account yet is kept and saved after signing in.
+  const openTrip = plan && hasChanges ? plan.details.destination.city_name : '';
   return (
-    <section className="auth-layout">
-      <aside className="auth-aside">
-        <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
-        <p>
-          {register
-            ? 'Save your itineraries and open them on any device.'
-            : 'Sign in to save this trip and see all your itineraries.'}
-        </p>
-        <img
-          className="auth-photo"
-          src={`${import.meta.env.BASE_URL}images/destinations/paris.webp`}
-          alt=""
-          width="960"
-          height="653"
-        />
-      </aside>
+    <section className="auth-page-center">
+      <nav className="auth-switch" aria-label="Account">
+        <Link
+          to={switchTo('/login')}
+          state={entryState}
+          aria-current={register ? undefined : 'page'}
+          replace
+        >
+          Sign in
+        </Link>
+        <Link
+          to={switchTo('/register')}
+          state={entryState}
+          aria-current={register ? 'page' : undefined}
+          replace
+        >
+          Create account
+        </Link>
+      </nav>
       <div className="auth-card">
-        <h2>{register ? 'Create an account' : 'Sign in'}</h2>
+        <div className="auth-head">
+          <h1>{register ? 'Create an account' : 'Sign in'}</h1>
+          <p>
+            {register
+              ? 'Free. Keep every trip in one place and open it on any device.'
+              : 'Open your saved trips and keep planning where you left off.'}
+          </p>
+        </div>
+        {openTrip ? (
+          <p className="auth-trip" role="note">
+            Your {openTrip} trip stays open. It is saved to your account as soon as you{' '}
+            {register ? 'create it' : 'sign in'}.
+          </p>
+        ) : null}
         {googleClientId ? (
           <GoogleSignIn
             clientId={googleClientId}
@@ -217,11 +238,25 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </form>
         <p className="switch-form">
           {register ? 'Already have an account?' : 'New here?'}{' '}
-          <Link to={`${register ? '/login' : '/register'}${entry.query}`} state={entryState}>
+          <Link to={switchTo(register ? '/login' : '/register')} state={entryState}>
             {register ? 'Sign in' : 'Create an account'}
           </Link>
         </p>
       </div>
+      <ul className="auth-benefits" aria-label="With an account">
+        <li>
+          <strong>Your trips, saved</strong>
+          <span>Every itinerary and change is kept, with earlier versions.</span>
+        </li>
+        <li>
+          <strong>On any device</strong>
+          <span>Plan on your laptop, follow the day on your phone.</span>
+        </li>
+        <li>
+          <strong>Private by default</strong>
+          <span>Only you see your trips until you share a read-only link.</span>
+        </li>
+      </ul>
     </section>
   );
 }

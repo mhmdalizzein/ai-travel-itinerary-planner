@@ -2403,36 +2403,84 @@ progress::-moz-progress-bar {
   color: var(--muted);
 }
 
-.auth-layout {
+.auth-page-center {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-  gap: clamp(1.5rem, 5vw, 4rem);
-  align-items: center;
-  max-width: 62rem;
-  margin: 1rem auto;
+  gap: 1.25rem;
+  justify-items: center;
+  max-width: 30rem;
+  margin: clamp(0.5rem, 4vw, 2.5rem) auto 2rem;
 }
-@media (max-width: 800px) {
-  .auth-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .auth-aside .auth-photo {
-    display: none;
-  }
+.auth-page-center > * {
+  width: 100%;
 }
-.auth-aside {
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.auth-switch a {
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.auth-switch a[aria-current='page'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.auth-head {
+  display: grid;
+  gap: 0.35rem;
+}
+.auth-head h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2rem);
+}
+.auth-head p {
+  margin: 0;
+  color: var(--muted);
+}
+.auth-trip {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+.auth-benefits {
   display: grid;
   gap: 0.75rem;
+  margin: 0;
+  padding: 0 0.25rem;
+  list-style: none;
 }
-.auth-aside > p {
+.auth-benefits li {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  column-gap: 0.6rem;
+}
+.auth-benefits li::before {
+  content: '✓';
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 700;
+}
+.auth-benefits span {
   color: var(--muted);
-  font-size: 1.1rem;
-}
-.auth-photo {
-  margin-top: 1rem;
-  width: 100%;
-  height: 16rem;
-  object-fit: cover;
-  border-radius: var(--radius-lg);
 }
 .auth-card {
   display: grid;
