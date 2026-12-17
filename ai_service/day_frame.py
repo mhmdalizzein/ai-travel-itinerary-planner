@@ -34,7 +34,8 @@ def _minute(value):
 
 
 def _clock(value):
-    value = max(0, min(value, 23 * 60 + 59))
+    # Walking and ride estimates can be fractions of a minute.
+    value = max(0, min(int(round(value)), 23 * 60 + 59))
     return f"{value // 60:02d}:{value % 60:02d}"
 
 

@@ -257,3 +257,14 @@ def test_breakfast_skips_pizzerias_and_bars_the_map_calls_cafes(map_search):
     for seed in range(5):
         plan = frame_days(trip(), None, rng=random.Random(seed))
         assert plan["days"][0]["activities"][0]["title"] == "Breakfast at Kalei Coffee"
+
+
+def test_clock_accepts_fractions_of_a_minute():
+    # Ride and walk estimates can be fractions; a time must still print (New York crash).
+    from ai_service.day_frame import _clock
+    from ai_service.generation import _hhmm
+    from ai_service.planner import clock
+
+    assert _clock(615.6) == "10:16"
+    assert _hhmm(615.4) == "10:15"
+    assert clock(59.5) == "01:00"

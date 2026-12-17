@@ -124,3 +124,14 @@ def test_hills_and_temples_inside_ticketed_sites_are_not_called_free():
     for title in ["Palatine Hill", "Temple of Saturn", "Acropolis of Athens"]:
         assert kind_of({"title": title, "place": {}, "notes": "", "costs": []}) == "museum"
     assert kind_of({"title": "Piazza Venezia", "place": {}, "notes": "", "costs": []}) == "free"
+
+
+def test_outdoor_arches_and_gates_are_usually_free():
+    from ai_service.pricing import kind_of
+
+    def kind(title):
+        return kind_of({"title": title, "place": {}, "notes": "", "costs": []})
+
+    assert kind("Arch of Constantine") == "free"
+    assert kind("Brandenburg Gate") == "free"
+    assert kind("Archaeological Museum") == "museum"

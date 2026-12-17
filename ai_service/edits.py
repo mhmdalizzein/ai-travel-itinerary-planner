@@ -142,6 +142,7 @@ def minute(value):
 
 
 def clock(value):
+    value = int(round(value))
     return f"{value // 60:02}:{value % 60:02}"
 
 

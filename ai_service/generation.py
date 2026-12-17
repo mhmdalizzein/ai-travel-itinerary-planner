@@ -174,6 +174,27 @@ def assign_places(request, selected, must_ids):
     return assignments
 
 
+def trim_long_walks(assignments, legs, walking, must_ids=()):
+    """Split a day at any walk over the limit (a river or motorway between two close places)
+    and keep the part with the must-see places, otherwise the larger part. The kept part's
+    walks are already checked, so no new route lookups are needed."""
+    limit = 20 if walking == "short" else 45
+    minutes = {(leg.origin_id, leg.destination_id): leg.minutes for leg in legs}
+    trimmed = []
+    for day in assignments:
+        parts, part = [], day.place_ids[:1]
+        for a, b in zip(day.place_ids, day.place_ids[1:]):
+            if minutes.get((a, b), 0) > limit:
+                parts.append(part)
+                part = []
+            part.append(b)
+        parts.append(part)
+        keep = max(parts, key=lambda ids: (len(set(ids) & set(must_ids)), len(ids)))
+        trimmed.append(day.model_copy(update={"place_ids": keep}))
+    kept = {(a, b) for d in trimmed for a, b in zip(d.place_ids, d.place_ids[1:])}
+    return trimmed, [leg for leg in legs if (leg.origin_id, leg.destination_id) in kept]
+
+
 def walking_legs(assignments, venues, client, checkpoint=lambda: None):
     """Bounded batches preserve each day's complete ordered group. Cross-day legs are discarded."""
     global _last_route
@@ -318,6 +339,7 @@ _schedule_instructions = """Assemble a travel schedule ONLY from the backend ass
 
 
 def _hhmm(minutes):
+    minutes = int(round(minutes))
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
@@ -581,6 +603,15 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
         ]
         progress("Checking walking routes")
         legs = walking_legs(assignments, venues, client, checkpoint)
+        assignments, legs = trim_long_walks(
+            assignments, legs, effective.preferences.walking, selection.must_visit_ids
+        )
+        if not set(selection.must_visit_ids) <= {i for d in assignments for i in d.place_ids}:
+            raise PlanningError(
+                "A must-see place is too far to walk from the rest of its day. Adjust the days or priorities."
+            )
+        kept = {i for d in assignments for i in d.place_ids}
+        venues = [v for v in venues if v.id in kept]
         stay_checked = stay_walks(effective.preferences.stay, assignments, venues, client)
         evidence = Evidence(venues=venues, days=assignments, legs=legs)
         proposal = assemble(effective, evidence, client, checkpoint, progress)

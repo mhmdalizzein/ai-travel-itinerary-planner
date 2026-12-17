@@ -32,6 +32,7 @@ export function RouteFocus() {
       '/register': 'Create an account',
       '/start': 'Start a trip',
       '/plan': 'Plan a trip',
+      '/guides': 'Trip guides',
       '/example': 'Rome example',
       '/workspace': 'My trips',
       '/trips/new': 'Plan a trip',
@@ -49,7 +50,7 @@ export function RouteFocus() {
       '/my-trips': 'My trips',
       '/account': 'Account',
     };
-    document.title = `${titles[pathname] ?? (pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
+    document.title = `${titles[pathname] ?? (pathname.startsWith('/guides/') ? 'Trip guide' : pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
     document.getElementById('main-content')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -90,6 +91,9 @@ export function Header() {
         </NavLink>
         <NavLink className={`nav-link${planning ? ' active' : ''}`} to="/plan">
           Plan a trip
+        </NavLink>
+        <NavLink className="nav-link" to="/guides">
+          Guides
         </NavLink>
         {user ? (
           <NavLink className="nav-link" to="/my-trips">

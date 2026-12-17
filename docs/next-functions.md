@@ -483,3 +483,15 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - The day view labels these prices "found online" instead of "estimate".
 - Tests: `test_price_search.py` covers found, free, not found, a bad source number, the allowance used up, no AI, the cache and listed prices kept.
 - **Pending (owner):** create the free Tavily key and add `TAVILY_API_KEY` to `.env.ai.local`. After that, check it live (not done yet). Prices for stops added later by chat use the cache when available, otherwise estimates.
+
+## Checkpoint: ready-made trip guides done (17 December)
+
+- **Guides** link in the header. `/guides` lists our guides with a city search and a length filter (1–2 days / 3 days or more). `/guides/:slug` shows the photo, the interests, an estimated total (sights, meals and local travel, labelled as estimates; flights and the hotel are not included), the build date and the full day-by-day plan.
+- **Use this trip** asks for the departure city and the first day (both required; the date must be today or later). It looks the city up again, so the trip uses this installation's records, then copies the guide into the traveller's own trip: new id, the days moved to the chosen dates, and the origin set, so Getting there shows the way from that city. From there, written changes, locks and saving work as on any trip.
+- **Content:** 7 guides (Rome 3, Paris 3, London 2, Istanbul 3, Tokyo 3, New York 3, Beirut 2), built with our own AI pipeline (real places, checked walks, server validation). Nothing comes from Wanderlog. Stored as static files in `frontend/public/guides/`. Rebuild with `node scripts/build-guides.mjs [slug…]` while the app is running. Guides never keep anyone's origin, locks or journey.
+- **Bugs found while building, and fixed for every trip:**
+  - New York crashed ("Unknown format code 'd'"): times can be fractions of a minute. All clock helpers now round.
+  - A day whose walk crossed a river failed the whole build ("A walking transfer exceeds the selected limit"). The day is now split at that walk (`trim_long_walks`), keeping the must-see part.
+  - Arches, obelisks, columns and gates are now usually free (the Arch of Constantine showed 16 EUR).
+- Tests: `tests/frontend/guides.spec.ts` (list, filters, axe, validation, use as own trip, missing guide), plus Python tests for the split day, fractional clocks and the free arches.
+- **Found, not done:** "a sushi place for dinner" is not handled as a dinner swap. `meal_swap` only changes lunch; the edit runs with breakfast and dinner removed, and they are picked again afterwards. Next small task: honour a cuisine for dinner or breakfast in `around_edit` (pick a matching place near the day's last or first stop).

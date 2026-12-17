@@ -21,6 +21,8 @@ import { Budget } from './pages/Budget';
 import { MyTrips } from './pages/MyTrips';
 import { PhotoCredits } from './pages/PhotoCredits';
 import { SharedTrip } from './pages/SharedTrip';
+import { Guides } from './pages/Guides';
+import { Guide } from './pages/Guide';
 import { ForgotPassword, ResetPassword } from './pages/PasswordReset';
 
 function AccountGate({ children, next = 'trips' }: { children: ReactNode; next?: string }) {
@@ -53,6 +55,15 @@ export default function App() {
           <Route path="/help" element={<Navigate to="/#questions" replace />} />
           <Route path="/photo-credits" element={<PhotoCredits />} />
           <Route path="/shared/:token" element={<SharedTrip />} />
+          <Route path="/guides" element={<Guides />} />
+          <Route
+            path="/guides/:slug"
+            element={
+              <SessionGate>
+                <Guide />
+              </SessionGate>
+            }
+          />
           <Route
             path="/forgot-password"
             element={

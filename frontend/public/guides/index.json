@@ -1,0 +1,134 @@
+[
+  {
+    "slug": "rome-3",
+    "title": "3 days in Rome",
+    "city": "Rome",
+    "country": "Italy",
+    "query": "Rome, Italy",
+    "photo": "rome",
+    "days": 3,
+    "interests": "Ancient history, art and local food",
+    "currency": "EUR",
+    "estimated_total": "250.00",
+    "highlights": [
+      "Roman Forum",
+      "Trajan's Forum",
+      "San Luigi dei Francesi",
+      "Palazzo Farnese"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "paris-3",
+    "title": "3 days in Paris",
+    "city": "Paris",
+    "country": "France",
+    "query": "Paris, France",
+    "photo": "paris",
+    "days": 3,
+    "interests": "Art museums, architecture and cafés",
+    "currency": "EUR",
+    "estimated_total": "241.00",
+    "highlights": [
+      "Musée d'Orsay",
+      "Musée de l'Orangerie",
+      "Luxembourg Palace",
+      "Sacré-Cœur"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "london-2",
+    "title": "2 days in London",
+    "city": "London",
+    "country": "United Kingdom",
+    "query": "London, United Kingdom",
+    "photo": "london",
+    "days": 2,
+    "interests": "Museums, royal history and markets",
+    "currency": "GBP",
+    "estimated_total": "120.00",
+    "highlights": [
+      "Kensington Palace",
+      "Hyde Park",
+      "Leather Lane Market",
+      "St Martin-in-the-Fields"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "istanbul-3",
+    "title": "3 days in Istanbul",
+    "city": "Istanbul",
+    "country": "Republic of Türkiye",
+    "query": "Istanbul, Türkiye",
+    "photo": "istanbul",
+    "days": 3,
+    "interests": "Ottoman history, mosques, bazaars and food",
+    "currency": "EUR",
+    "estimated_total": "63.00",
+    "highlights": [
+      "Süleymaniye Mosque",
+      "Rüstem Pasha Mosque",
+      "Sultan Ahmed Mosque",
+      "Basilica Cistern"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "tokyo-3",
+    "title": "3 days in Tokyo",
+    "city": "Tokyo",
+    "country": "Japan",
+    "query": "Tokyo, Japan",
+    "photo": "tokyo",
+    "days": 3,
+    "interests": "Temples, gardens, neighbourhoods and food",
+    "currency": "JPY",
+    "estimated_total": "32600.00",
+    "highlights": [
+      "Meiji Jingū",
+      "Tōgō Shrine",
+      "Gōtoku-ji Temple",
+      "Hanegi Park"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "new-york-3",
+    "title": "3 days in New York",
+    "city": "New York",
+    "country": "United States",
+    "query": "New York, United States",
+    "photo": "new-york",
+    "days": 3,
+    "interests": "Art, architecture and parks",
+    "currency": "USD",
+    "estimated_total": "205.00",
+    "highlights": [
+      "Brooklyn Bridge Park",
+      "Museum of Modern Art",
+      "Madison Square and Madison Square Park",
+      "Brooklyn Museum"
+    ],
+    "built_at": "2026-12-17"
+  },
+  {
+    "slug": "beirut-2",
+    "title": "2 days in Beirut",
+    "city": "Beirut",
+    "country": "Lebanon",
+    "query": "Beirut, Lebanon",
+    "photo": "beirut",
+    "days": 2,
+    "interests": "History, the seafront and Lebanese food",
+    "currency": "USD",
+    "estimated_total": "50.00",
+    "highlights": [
+      "Mohammad Al-Amin Mosque",
+      "Martyrs' Square",
+      "Sursock Museum"
+    ],
+    "built_at": "2026-12-17"
+  }
+]

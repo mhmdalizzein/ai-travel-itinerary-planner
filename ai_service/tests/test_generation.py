@@ -731,3 +731,36 @@ def test_a_cheaper_day_swaps_paid_sights_for_free_places_nearby(inputs, provider
     assert (
         cheaper_swap(EditRequest(plan=plan, day_number=1, message="start day 1 at 10:00")) is None
     )
+
+
+def test_a_walk_over_the_limit_splits_the_day_instead_of_failing():
+    # New York: two places 2 km apart as the crow flies can be an hour's walk apart.
+    from datetime import date
+
+    from ai_service.generation import trim_long_walks
+    from ai_service.live_contract import Assignment, RouteLeg
+
+    now = datetime.now(timezone.utc)
+
+    def leg(a, b, minutes):
+        return RouteLeg(
+            origin_id=a,
+            destination_id=b,
+            minutes=minutes,
+            mode="WALK",
+            provider="osrm_foot",
+            checked_at=now,
+        )
+
+    day = Assignment(day_date=date(2027, 4, 12), area="Midtown", place_ids=["a", "b", "c"])
+    legs = [leg("a", "b", 12), leg("b", "c", 70)]
+    days, kept = trim_long_walks([day], legs, "walk")
+    assert days[0].place_ids == ["a", "b"] and [(x.origin_id, x.destination_id) for x in kept] == [
+        ("a", "b")
+    ]
+    # A must-see place decides which side is kept.
+    days, kept = trim_long_walks([day], legs, "walk", ["c"])
+    assert days[0].place_ids == ["c"] and kept == []
+    # Short-walk travellers have a 20-minute limit.
+    days, _ = trim_long_walks([day], [leg("a", "b", 25), leg("b", "c", 5)], "short")
+    assert days[0].place_ids == ["b", "c"]

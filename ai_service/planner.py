@@ -90,6 +90,7 @@ def stay_note(minutes):
 
 
 def clock(at):
+    at = int(round(at))
     return f"{at // 60:02d}:{at % 60:02d}"
 
 

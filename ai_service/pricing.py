@@ -34,7 +34,7 @@ FREE = re.compile(
     r"giardin\w*|jardin|square|piazza|plaza|place de|fountain|fontana|bridge|ponte|street|"
     r"via|walk|stroll|promenade|waterfront|beach|viewpoint|belvedere|steps|scalinata|"
     r"neighbou?rhood|quarter|district|market|mercato|souk|bazaar|monument|statue|memorial|"
-    r"lake|river|riverside|harbou?r|port|corniche|trail)\b"
+    r"lake|river|riverside|harbou?r|port|corniche|trail|arch|arco|obelisk|column|gate)\b"
 )
 PAID = re.compile(
     r"\b(museum|museo|musée|museu|gallery|galleria|galerie|palace|palazzo|palais|castle|"

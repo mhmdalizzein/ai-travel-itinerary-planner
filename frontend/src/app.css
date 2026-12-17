@@ -3162,3 +3162,150 @@ progress::-moz-progress-bar {
   color: var(--brand);
   font-weight: 600;
 }
+
+/* Trip guides */
+.guides-page,
+.guide-page {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.5rem 3rem;
+}
+.guides-head {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 44rem;
+}
+.guides-head h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+}
+.guides-head p {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+.guides-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.guides-filters label {
+  font-weight: 600;
+}
+.guides-filters input {
+  width: min(100%, 18rem);
+}
+.guides-length {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.guide-card:hover {
+  box-shadow: var(--shadow);
+  transform: translateY(-2px);
+}
+.guide-card img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.guide-card-body {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem 1.2rem;
+}
+.guide-card-body strong {
+  font-size: 1.2rem;
+}
+.guide-card-place,
+.guide-card-cost {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.guide-card-stops {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.guides-empty {
+  color: var(--muted);
+}
+.guide-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.75rem;
+}
+.guide-hero img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+.guide-hero > div {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.guide-hero h1 {
+  font-size: clamp(2rem, 4vw, 2.75rem);
+}
+.guide-hero p {
+  color: var(--ink-soft);
+}
+.guide-hero .guide-basis {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.guide-use {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--radius-lg);
+  background: var(--brand-soft);
+}
+.guide-use > p {
+  color: var(--ink-soft);
+}
+.guide-use-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+.guide-use .button {
+  justify-self: start;
+}
+@media (max-width: 760px) {
+  .guide-hero {
+    grid-template-columns: 1fr;
+  }
+}
