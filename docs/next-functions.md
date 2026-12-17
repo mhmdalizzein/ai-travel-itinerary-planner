@@ -340,11 +340,13 @@ Pending, not started. Keep the exact colour palette (forest green, white), typog
 ## Next session: where to resume (17 December, late)
 
 Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98dc6d). Owner's queue, in order:
-1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Still open: the cheaper alternative offered automatically when over budget, published entry fees from Wikidata, and an AI estimate for kinds the table cannot judge.
+1. ~~Prices on every activity~~ — done 17 December (see the checkpoint below). Cheaper option done ("make day N cheaper" swaps paid sights for free places). Still open: published entry fees from Wikidata, and an AI estimate for kinds the table cannot judge.
 2. ~~A proper sign-in and create-account page~~ — done 17 December.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
 5. ~~Scrolling to the top when switching pages and tabs~~ — done 17 December.
+
+**Start the next session with 3 or 4.** Both are multi-hour. Flights and hotels need the owner's free-tier provider keys, so list the exact keys first.
 
 ## Checkpoint, 17 December: chat changes search for real places
 
