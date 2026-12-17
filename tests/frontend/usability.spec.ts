@@ -203,7 +203,9 @@ test('the planner keeps Clear details in view while scrolling', async ({ page })
   await page.setViewportSize({ width: 1280, height: 700 });
   await page.goto('/plan');
   const clear = page.getByRole('button', { name: 'Clear details', exact: true });
-  await expect(clear).toBeVisible();
+  // The test server answers one request at a time; a slow one from an earlier test can delay
+  // the page's first load.
+  await expect(clear).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(clear).toBeInViewport();
   // A short screen: the summary scrolls inside its panel and the button stays in view.
