@@ -1,18 +1,11 @@
 import { test, expect } from './fixtures';
 import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { account, savedTrips, chatChange, postTrip } from './helpers';
+import { account, savedTrips, chatChange, postTrip, quickJourney } from './helpers';
 import { createEmptyPlan } from '../../frontend/src/planner/model';
 import { romeDetails } from '../../frontend/src/demo/rome';
 async function preview(page: Page) {
-  // These tests are about chat edits: the journey from the departure city answers at once.
-  await page.route('**/api/getting-there', (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: JSON.stringify({ error: 'Travel options are unavailable right now.' }),
-    }),
-  );
+  await quickJourney(page);
   await page.goto('/plan');
   await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();

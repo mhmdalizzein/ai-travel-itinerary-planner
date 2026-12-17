@@ -117,6 +117,7 @@ export function GuidedPlanner() {
   const latest = useRef(plan);
   latest.current = plan;
   const inFlight = useRef(false);
+  const stepShown = useRef(step);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -127,6 +128,9 @@ export function GuidedPlanner() {
         return;
       }
       title.current?.focus({ preventScroll: true });
+      // Opening the page starts at the top; only Next and Back bring the question into view.
+      if (stepShown.current === step) return;
+      stepShown.current = step;
       title.current?.closest('.question-card')?.scrollIntoView({ block: 'start' });
     });
     return () => cancelAnimationFrame(frame);

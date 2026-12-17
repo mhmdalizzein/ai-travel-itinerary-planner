@@ -35,3 +35,16 @@ export async function chatChange(page: Page, text: string) {
   await page.getByRole('button', { name: 'Preview change', exact: false }).click();
   await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
 }
+
+/** Chat and save tests: the journey from the departure city answers at once. The PHP
+ * development server on Windows handles one request at a time, so a slow offline lookup
+ * would otherwise hold up proposals and saves. */
+export async function quickJourney(page: Page) {
+  await page.route('**/api/getting-there', (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'Travel options are unavailable right now.' }),
+    }),
+  );
+}

@@ -2,10 +2,11 @@ import { test, expect } from './fixtures';
 import { chatChange } from './helpers';
 import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { account, savedTrips } from './helpers';
+import { account, savedTrips, quickJourney } from './helpers';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 
 async function examplePreview(page: Page) {
+  await quickJourney(page);
   await page.goto('/plan');
   await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
   await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();

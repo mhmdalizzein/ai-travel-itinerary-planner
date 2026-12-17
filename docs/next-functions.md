@@ -344,7 +344,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 2. ~~A proper sign-in and create-account page~~ — done 17 December.
 3. Chosen flights and hotels (the owner's brief; needs keyed providers, free tiers only).
 4. Ready-made guides (our own, not copied from Wanderlog; ask for the departure city first).
-5. Scrolling to the top when switching pages and tabs.
+5. ~~Scrolling to the top when switching pages and tabs~~ — done 17 December..
 
 ## Checkpoint, 17 December: chat changes search for real places
 
@@ -420,3 +420,11 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
   - Under the card, three reasons to have an account: saved trips with earlier versions, any device, private until shared.
 - Unchanged: validation, CSRF, show password, forgot password, Google sign-in when configured, and the `?next=` hand-over.
 - Checked at 375 px and 1280 px. 28 account browser tests and 38 planner/usability tests pass.
+
+## Checkpoint: pages and tabs open at the top (17 December)
+
+- Changing pages already scrolled to the top (`RouteFocus`). The planner then scrolled itself 320 px down to its question card on first load. It now does that only for Next/Back between steps.
+- Checked live: every itinerary section tab (Costs, Flights, Hotels, Packing, Itinerary) opens at 0 px from 900 px down. A test in `usability.spec.ts` covers pages and tabs.
+- After a build, the page still deliberately lands on the itinerary table (`#trip-preview`).
+- Test note: PHP's built-in server on Windows handles one request at a time (`PHP_CLI_SERVER_WORKERS` is not available there). A slow offline journey lookup therefore held up chat proposals and saves in tests. `quickJourney(page)` in `tests/frontend/helpers.ts` answers that lookup at once for the chat suites.
+- Still open: /example opens the finished Rome trip without asking for a departure city. Only the guided "Use the Rome example" asks for one.

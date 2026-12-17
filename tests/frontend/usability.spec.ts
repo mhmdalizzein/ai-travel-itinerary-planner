@@ -179,3 +179,18 @@ test('itinerary and help stay usable with enlarged text', async ({ page }) => {
     await expect(page.locator('h1')).toBeVisible();
   }
 });
+
+test('switching pages and itinerary tabs starts at the top of the new page', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, 2000));
+  await page.getByRole('banner').getByRole('link', { name: 'Plan a trip', exact: true }).click();
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.goto('/example');
+  const tabs = page.getByRole('navigation', { name: 'Itinerary sections' });
+  for (const name of ['Costs', 'Hotels', 'Packing', 'Itinerary']) {
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await tabs.getByRole('link', { name, exact: true }).click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  }
+});
