@@ -1,28 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
+import { todayIn } from '../planner/live';
 import { minutes, type Plan } from '../planner/model';
 import { useSavedTripOpener } from '../planner/useSavedTripOpener';
 import { dateLabel } from '../trips';
 import { findDestination, photo } from './city-photos';
 
 const dayMs = 86400000;
-
-function todayIn(timeZone?: string) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timeZone || undefined,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date());
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
-  return {
-    date: `${get('year')}-${get('month')}-${get('day')}`,
-    minute: Number(get('hour')) * 60 + Number(get('minute')),
-  };
-}
 
 function daysUntil(date: string) {
   const now = new Date();
@@ -165,7 +149,7 @@ export function TodayCard({ trip, open }: { trip: Plan; open: boolean }) {
       <button
         type="button"
         className="button"
-        onClick={() => (open ? navigate('/itinerary') : requestOpen(trip.id))}
+        onClick={() => (open ? navigate('/today') : requestOpen(trip.id))}
       >
         Open today’s plan
       </button>

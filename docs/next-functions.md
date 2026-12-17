@@ -501,3 +501,13 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - "Sushi for dinner on day 2" or "Italian breakfast" now changes that day's dinner or breakfast to a real matching place, near where the day ends (dinner) or near the hotel (breakfast). `edit_search.framed_meal_swap` runs in `day_frame.around_edit` before the meals are stripped, so the AI no longer reads it as adding a sight. Times, sights and other days stay; a locked meal is left alone.
 - Checked live on the Tokyo guide: CoCo ICHIBANYA became Sushi no Midori (6 min walk from Hanegi Park), then applied.
 - Known limit: a later written change to the same day picks dinner again. Lock the dinner to keep it.
+
+## Checkpoint: Live Trip Mode (17 December)
+
+- `/today` and a **Today** tab, shown first only while the trip is on (in the destination's time zone). Before the trip it says how many days are left; after the trip, that it has ended.
+- It shows the local time and today's forecast, the stop on now (until when), and the next stop with "Leave in 25 min (by 10:20)". The leave-by time is the start, minus the way there, minus 5 minutes.
+- "Directions from here" opens Google Maps walking directions from the traveller's location. It goes to the stop, to the hotel for "Back to…", or to a meal place by name.
+- Today's stops are marked Done / Now / Next and refresh every 30 seconds. Quick changes (I'm tired, It's raining, Make today cheaper, Something else) open the chat on today's day with the request written in.
+- `frontend/src/planner/live.ts` holds `today()`, `todayIn()` and `countdown()`. Home's Today card uses the same clock and opens /today.
+- Checked live (Rome trip starting today at 19:30: dinner now, back to the hotel next with directions; "I'm tired" opened day 1's chat) and at phone width. Tests: `tests/frontend/today.spec.ts` (time logic, time-frozen Today tab with axe, quick change, hidden before the trip).
+- Not done: alerts or notifications (the page must be open), and live public transport times.

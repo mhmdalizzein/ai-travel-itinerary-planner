@@ -33,6 +33,7 @@ export function RouteFocus() {
       '/start': 'Start a trip',
       '/plan': 'Plan a trip',
       '/guides': 'Trip guides',
+      '/today': 'Today',
       '/example': 'Rome example',
       '/workspace': 'My trips',
       '/trips/new': 'Plan a trip',

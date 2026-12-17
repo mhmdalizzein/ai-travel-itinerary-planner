@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
+import { today } from './live';
 import { isSample, unplannedDays, allActivities, estimate, money, cents } from './model';
 import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
@@ -126,6 +127,10 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
         </p>
       ) : null}
       <nav className="plan-tabs" aria-label="Itinerary sections">
+        {/* Live Trip Mode: only while the trip is happening. */}
+        {today(plan).phase === 'during' || section === 'today' ? (
+          <NavLink to="/today">Today</NavLink>
+        ) : null}
         <NavLink end to="/itinerary">
           Itinerary
         </NavLink>
