@@ -168,6 +168,39 @@ def top_up(selected, places, request, excluded_ids=()):
             continue
         added.append(place)
         have.add(place["id"])
+    # An outlying area (Belém from Lisbon) forms its own day; one sight there leaves the
+    # afternoon empty. Such a day gets the nearest unused listed place within the same walking
+    # radius the day check uses.
+    prefs = request.preferences
+    radius = 1.0 if prefs.walking == "short" else 2.5
+    zero = str(request.details.budget_amount) in {"0", "0.00"}
+    spare = [
+        p
+        for p in places
+        if p["id"] not in have
+        and p["id"] not in excluded_ids
+        and p.get("tag") != "Food"
+        and (p.get("free") or not zero)
+        and not excluded(p, prefs)
+    ]
+    for _ in range(request.details.day_count):
+        grew = False
+        for zone in geographic_groups(added, request.details.day_count):
+            inside = zone["places"]
+            if len(inside) >= 2:
+                continue
+            near = [
+                p
+                for p in spare
+                if p["id"] not in have and all(distance_km(p, q) <= radius for q in inside)
+            ]
+            if near:
+                pick = min(near, key=lambda p: distance_km(p, inside[0]))
+                added.append(pick)
+                have.add(pick["id"])
+                grew = True
+        if not grew:
+            break
     return added
 
 

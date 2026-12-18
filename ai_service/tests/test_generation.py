@@ -881,7 +881,16 @@ def test_too_few_chosen_places_are_topped_up_from_the_same_sources(inputs):
     from ai_service.generation import top_up
 
     def place(n, tag="History", name=None):
-        return {"id": f"p{n}", "name": name or f"Place {n}", "tag": tag, "avoidTags": []}
+        return {
+            "id": f"p{n}",
+            "name": name or f"Place {n}",
+            "tag": tag,
+            "avoidTags": [],
+            "free": True,
+            # One compact old town: every place within a few hundred metres.
+            "latitude": 41.89 + n * 0.0005,
+            "longitude": 12.48,
+        }
 
     request = inputs.model_copy(deep=True)
     request.preferences.exclude = "zoo"
@@ -901,3 +910,27 @@ def test_too_few_chosen_places_are_topped_up_from_the_same_sources(inputs):
     assert [p["id"] for p in chosen] == ["p1", "p5", "p6", "p7", "p8", "p9"]
     plenty = [place(n) for n in range(10, 17)]
     assert top_up(plenty, sources, request) == plenty  # enough already: nothing added
+
+
+def test_an_outlying_area_with_one_chosen_sight_gets_a_listed_neighbour(inputs):
+    from ai_service.generation import top_up
+
+    def place(n, lat, lon):
+        return {
+            "id": f"p{n}",
+            "name": f"Place {n}",
+            "tag": "History",
+            "avoidTags": [],
+            "free": True,
+            "latitude": lat,
+            "longitude": lon,
+        }
+
+    request = inputs.model_copy(deep=True)
+    request.details.day_count = 2
+    centre = [place(n, 38.711 + n * 0.001, -9.136) for n in range(1, 4)]
+    belem = place(10, 38.697, -9.206)  # about 6 km west of the centre
+    tower = place(11, 38.692, -9.216)  # next to it, not chosen by the model
+    far = place(12, 38.60, -9.40)  # too far from either
+    chosen = top_up([*centre, belem], [*centre, belem, far, tower], request)
+    assert [p["id"] for p in chosen] == ["p1", "p2", "p3", "p10", "p11"]
