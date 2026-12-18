@@ -4632,3 +4632,10 @@ progress::-moz-progress-bar {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* Line icons inside text, in place of emoji. */
+.glyph {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.14em;
+}

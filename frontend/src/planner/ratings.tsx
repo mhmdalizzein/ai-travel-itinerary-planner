@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Glyph } from '../components/Icon';
 import { useAuth } from '../auth';
 import { request } from '../api';
 
@@ -78,7 +79,7 @@ export function StopRating({
         onClick={() => onRate(value === 1 ? 0 : 1)}
         title="Good fit for me"
       >
-        <span aria-hidden="true">👍</span> Good fit
+        <Glyph name="up" /> Good fit
       </button>
       <button
         type="button"
@@ -86,7 +87,7 @@ export function StopRating({
         onClick={() => onRate(value === -1 ? 0 : -1)}
         title="Not for me"
       >
-        <span aria-hidden="true">👎</span> Not for me
+        <Glyph name="down" /> Not for me
       </button>
     </div>
   );

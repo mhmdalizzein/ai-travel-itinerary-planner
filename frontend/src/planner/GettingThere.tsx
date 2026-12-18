@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Glyph } from '../components/Icon';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { usePlanner } from './context';
@@ -25,7 +26,11 @@ type Route = {
   message: string;
 };
 
-const icons = { taxi: '🚕', bus_train: '🚆', flight: '✈' } as const;
+const icons = {
+  taxi: <Glyph name="car" />,
+  bus_train: <Glyph name="train" />,
+  flight: <Glyph name="plane" />,
+};
 const cache = new Map<string, Promise<Route>>();
 
 function duration(minutes: number) {

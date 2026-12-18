@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Glyph } from '../components/Icon';
 import type { Plan } from './model';
 import { tripCities } from './cities';
 import { stayName } from './stay';
@@ -16,7 +17,7 @@ export function TripChecklist({ plan }: { plan: Plan }) {
     <section className="trip-checklist" aria-label="Before you go">
       <Link className="checklist-item" to="/flights">
         <span className="checklist-icon" aria-hidden="true">
-          ✈
+          <Glyph name="plane" />
         </span>
         <span>
           <strong>Flights</strong>
@@ -25,7 +26,7 @@ export function TripChecklist({ plan }: { plan: Plan }) {
       </Link>
       <Link className="checklist-item" to="/hotels" data-done={stay ? 'true' : undefined}>
         <span className="checklist-icon" aria-hidden="true">
-          {stay ? '✓' : '⌂'}
+          <Glyph name={stay ? 'check' : 'bed'} />
         </span>
         <span>
           <strong>{stay ? stayName(stay) : 'Place to stay'}</strong>

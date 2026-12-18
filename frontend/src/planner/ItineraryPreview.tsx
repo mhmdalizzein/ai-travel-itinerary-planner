@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Glyph } from '../components/Icon';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { usePlanner } from './context';
 import { DayMap } from './DayMap';
@@ -47,7 +48,7 @@ function LockControl({
   return (
     <p className="lock-control" data-locked={mode}>
       <span>
-        <span aria-hidden="true">🔒 </span>
+        <Glyph name="lock" />{' '}
         {mode === 'time' ? `Locked at ${activity.start_time}` : 'Locked · time can change'}
       </span>
       <button
@@ -72,15 +73,15 @@ function LockControl({
 /** Breakfast, dinner and journey entries carry an icon instead of a stop number. */
 function frameIcon(id: string, title: string) {
   const kind = id.split('-')[1];
-  if (/^Travel (from|home)/.test(title)) return '🚆';
-  if (kind === 'breakfast' || kind === 'dinner') return '🍽';
-  if (kind === 'return' || kind === 'checkin' || kind === 'bags') return '🏨';
-  if (kind === 'leave') return '🚆';
-  if (kind === 'free') return '☕';
-  if (kind === 'evening') return '🌙';
-  if (kind === 'intercity') return /^Fly/.test(title) ? '✈' : '🚆';
-  if (kind === 'arrive' || kind === 'airport') return '✈';
-  return '🚕';
+  if (/^Travel (from|home)/.test(title)) return <Glyph name="train" />;
+  if (kind === 'breakfast' || kind === 'dinner') return <Glyph name="meal" />;
+  if (kind === 'return' || kind === 'checkin' || kind === 'bags') return <Glyph name="bed" />;
+  if (kind === 'leave') return <Glyph name="train" />;
+  if (kind === 'free') return <Glyph name="cup" />;
+  if (kind === 'evening') return <Glyph name="moon" />;
+  if (kind === 'intercity') return <Glyph name={/^Fly/.test(title) ? 'plane' : 'train'} />;
+  if (kind === 'arrive' || kind === 'airport') return <Glyph name="plane" />;
+  return <Glyph name="car" />;
 }
 
 export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
@@ -166,8 +167,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
         <ol className="route-strip" aria-label="Your route">
           {plan.planning?.preferences.origin ? (
             <li className="route-home">
-              {plan.planning.preferences.origin.split(',')[0]}
-              <span aria-hidden="true"> ✈</span>
+              {plan.planning.preferences.origin.split(',')[0]} <Glyph name="plane" />
             </li>
           ) : null}
           {tripCities(plan).map((city, n, all) => {
@@ -193,13 +193,17 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                 </button>
                 {n < all.length - 1 ? (
                   <span>
-                    <span aria-hidden="true">{flies ? ' ✈' : ' 🚆'}</span>
+                    {' '}
+                    <Glyph name={flies ? 'plane' : 'train'} />
                     <span className="visually-hidden">
                       {flies ? 'then fly to' : 'then by train or coach to'}
                     </span>
                   </span>
                 ) : plan.planning?.preferences.origin ? (
-                  <span aria-hidden="true"> ✈</span>
+                  <span>
+                    {' '}
+                    <Glyph name="plane" />
+                  </span>
                 ) : null}
               </li>
             );

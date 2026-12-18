@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Glyph } from './Icon';
 import { request } from '../api';
 import type { Plan } from '../planner/model';
 import { tripCities } from '../planner/cities';
@@ -146,7 +147,7 @@ export function TripLegs({
           return (
             <li key={n} className="trip-leg">
               <span className="trip-leg-icon" aria-hidden="true">
-                {leg.by === 'flight' ? '✈' : '🚆'}
+                <Glyph name={leg.by === 'flight' ? 'plane' : 'train'} />
               </span>
               <div>
                 <p className="trip-leg-when">
