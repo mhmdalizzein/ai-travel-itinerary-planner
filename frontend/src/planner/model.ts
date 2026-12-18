@@ -135,6 +135,34 @@ export function estimate(activities: Activity[], category?: Category) {
 export function allActivities(plan: Plan) {
   return plan.days.flatMap((day) => day.activities);
 }
+/** What a change does to the known costs, and where that leaves the budget. */
+export function budgetChange(before: Plan, after: Plan) {
+  const was = estimate(allActivities(before));
+  const now = estimate(allActivities(after));
+  const budget = cents(after.details.budget_amount);
+  return {
+    delta: now.known - was.known,
+    over: now.known - budget,
+    left: budget - now.known,
+    budget,
+    newUnknown: Math.max(0, now.unknown - was.unknown),
+    currency: after.details.currency_code,
+  };
+}
+/** The day (1-based) with the highest known costs, leaving out `except`; null if none costs. */
+export function priciestDay(plan: Plan, except?: number) {
+  let best: number | null = null;
+  let most = 0;
+  plan.days.forEach((day, index) => {
+    if (index + 1 === except) return;
+    const known = estimate(day.activities).known;
+    if (known > most) {
+      most = known;
+      best = index + 1;
+    }
+  });
+  return best;
+}
 export function minutes(value: string): number {
   if (!/^\d{2}:\d{2}$/.test(value)) throw new Error('Enter a valid time.');
   const [hours, mins] = value.split(':').map(Number);

@@ -10,6 +10,7 @@ import {
   estimate,
   isSample,
   money,
+  priciestDay,
   unplannedDays,
   type Category,
 } from '../planner/model';
@@ -97,6 +98,21 @@ export function Budget() {
         <p className="budget-notice warning" role="status">
           Known costs are {money(-left, currency)} over budget. You can adjust the budget or review
           your stops.
+          {priciestDay(plan) ? (
+            <>
+              {' '}
+              <Link
+                to={{
+                  pathname: '/itinerary',
+                  search: `?day=${priciestDay(plan)}`,
+                  hash: '#trip-chat',
+                }}
+                state={{ chatDraft: `Make day ${priciestDay(plan)} cheaper with free places` }}
+              >
+                Make day {priciestDay(plan)} cheaper ↓
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
       <div className="budget-grid">

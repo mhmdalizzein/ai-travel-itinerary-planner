@@ -3532,3 +3532,16 @@ progress::-moz-progress-bar {
 .offline-today p {
   margin: 0;
 }
+
+/* What a chat change does to the budget */
+.budget-impact {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+.budget-impact.over {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--ink);
+}

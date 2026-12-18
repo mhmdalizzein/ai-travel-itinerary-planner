@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { request } from '../api';
 import { usePlanner } from './context';
-import type { Plan } from './model';
+import { budgetChange, money, priciestDay, type Plan } from './model';
 import { isPlan } from './storage';
 import { runAIJob } from './ai-jobs';
 
@@ -59,6 +59,8 @@ export function TripChat({
     targetDay: number;
   } | null>(null);
   const [undo, setUndo] = useState<{ before: Plan; after: Plan } | null>(null);
+  // Over budget after an applied change: offer to make up for it on another day.
+  const [offer, setOffer] = useState<{ over: number; currency: string; day: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const latest = useRef(plan);
   latest.current = plan;
@@ -113,12 +115,13 @@ export function TripChat({
     setStatus('');
   }, [dayNumber]);
   if (!plan) return null;
-  async function send() {
-    const text = message.trim();
+  async function send(request?: string) {
+    const text = (request ?? message).trim();
     if (!text || sending.current || !plan) return;
     sending.current = true;
     setBusy(true);
     setPending(null);
+    setOffer(null);
     setStatus('');
     const current = plan;
     const mentionedDay = text.match(/\bday\s+(\d+)\b/i);
@@ -196,7 +199,7 @@ export function TripChat({
         const text =
           error instanceof Error ? error.message : 'The request failed. Your trip is unchanged.';
         setStatus(text);
-        setMessage(message);
+        setMessage(submittedText.current);
       }
     } finally {
       if (abort.current === controller) {
@@ -214,6 +217,13 @@ export function TripChat({
     }
     setPlan(pending.reply.plan);
     setUndo({ before: pending.original, after: pending.reply.plan });
+    const change = budgetChange(pending.original, pending.reply.plan);
+    const other = priciestDay(pending.reply.plan, pending.targetDay);
+    setOffer(
+      change.over > 0 && change.delta > 0 && other
+        ? { over: change.over, currency: change.currency, day: other }
+        : null,
+    );
     setPending(null);
     setStatus('Changes applied to the preview. Save the trip to update your account copy.');
     onApplied(pending.targetDay);
@@ -339,6 +349,7 @@ export function TripChat({
               </tbody>
             </table>
           </div>
+          <BudgetLine before={pending.original} after={pending.reply.plan} />
           <div className="action-row">
             <button className="button" onClick={apply}>
               Apply changes
@@ -360,6 +371,18 @@ export function TripChat({
           {status}
         </p>
       ) : null}
+      {offer && !pending && !busy ? (
+        <p className="budget-impact over">
+          The trip is now about {money(offer.over, offer.currency)} over your budget.{' '}
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => void send(`Make day ${offer.day} cheaper with free places`)}
+          >
+            Make day {offer.day} cheaper to make up for it
+          </button>
+        </p>
+      ) : null}
       {undo ? (
         <button
           className="text-button"
@@ -372,6 +395,7 @@ export function TripChat({
             }
             setPlan(undo.before);
             setUndo(null);
+            setOffer(null);
             setStatus('The last chat edit was undone.');
             onApplied();
           }}
@@ -380,5 +404,29 @@ export function TripChat({
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** What the proposed change does to the known costs and the budget. */
+function BudgetLine({ before, after }: { before: Plan; after: Plan }) {
+  const change = budgetChange(before, after);
+  const amount = (value: number) => money(Math.abs(value), change.currency);
+  const unknown = change.newUnknown
+    ? ` ${change.newUnknown} new ${change.newUnknown === 1 ? 'price is' : 'prices are'} not known yet and not counted.`
+    : '';
+  if (!change.delta && !unknown) return null;
+  let text: string;
+  if (change.delta > 0 && change.over > 0)
+    text = `This adds about ${amount(change.delta)} and puts the trip about ${amount(change.over)} over your ${amount(change.budget)} budget.`;
+  else if (change.delta > 0)
+    text = `This adds about ${amount(change.delta)}. The trip stays within budget, with about ${amount(change.left)} left.`;
+  else if (change.delta < 0)
+    text = `This saves about ${amount(change.delta)}${change.over > 0 ? `; the trip is still about ${amount(change.over)} over budget` : ''}.`;
+  else text = 'Known costs stay the same.';
+  return (
+    <p className={`budget-impact ${change.delta > 0 && change.over > 0 ? 'over' : ''}`}>
+      {text}
+      {unknown}
+    </p>
   );
 }

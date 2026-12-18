@@ -561,3 +561,14 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
   - `usability` Clear details: the sticky planner summary could be taller than the screen, pushing the button out of view. That was a real bug on short screens. The summary now scrolls inside a panel capped to the screen height, and the test also checks a 420 px screen.
   - `password-reset` timed out with no step named. Actions now have a 15 s limit (`actionTimeout`) and CI uploads `test-results/` (screenshots and traces) on failure, so the next run shows the cause.
   - The CI traces then showed the causes. `password-reset`: the test typed into the sign-in form's email field before the page changed to the reset form (a test race on the slower runner); it now waits for the reset heading. `usability`: `/api/session` waited because PHP's built-in server handles one request at a time and a slow earlier request held it. Running PHP with `PHP_CLI_SERVER_WORKERS=4` broke 8 other tests on CI (parallel requests within one session), so it was reverted; the planner test now allows 20 s for the first load instead.
+
+## Checkpoint: budget impact of chat changes (18 December)
+
+- From the owner's 17 December brief ("going over budget… must say so clearly and offer a cheaper alternative"). Every chat proposal now has a budget line under the before/after table (`BudgetLine` in `TripChat.tsx`, `budgetChange` in `model.ts`):
+  - "This adds about EUR x and puts the trip about EUR y over your EUR z budget." (highlighted);
+  - "This adds about EUR x. The trip stays within budget, with about EUR y left.";
+  - "This saves about EUR x";
+  - plus "N new prices are not known yet and not counted."
+- After a change that takes the trip over budget is applied, the chat offers "Make day N cheaper to make up for it". N is the priciest other day (`priciestDay`), so the requested change stays. The Costs page's over-budget warning links to the chat with "Make day N cheaper with free places" for the priciest day.
+- Live check (Rome guide, Gemini Free): "Make day 2 cheaper with free places" → Palazzo Farnese swapped for Church of the Gesù, "This saves about EUR 16.00." (A Castel Sant'Angelo request got an invalid Gemini reply and was refused safely.)
+- Test: `tests/frontend/budget-impact.spec.ts` (fixed planner reply: over-budget line, axe, the follow-up request after applying, the Costs link).
