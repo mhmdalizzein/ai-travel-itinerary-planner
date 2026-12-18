@@ -3638,6 +3638,13 @@ progress::-moz-progress-bar {
   font-weight: 700;
   transform: translateY(-50%);
 }
+@media (max-width: 640px) {
+  /* The card wraps on a phone: keep the number beside the hotel name, not mid-card. */
+  .hotel-pick:not(.skeleton)::before {
+    top: 1rem;
+    transform: none;
+  }
+}
 .hotel-pick.skeleton {
   display: grid;
   gap: 0.5rem;

@@ -377,7 +377,8 @@ export function Flights() {
         <TripLegs
           plan={plan}
           origin={originText}
-          originCode={validOrigin ? originText : ''}
+          // A typed city uses its main airport (the first suggestion) for the comparison links.
+          originCode={validOrigin ? originText : (suggestions[0]?.code ?? '')}
           firstAirport={destinationCode}
           adults={adults}
           direct={direct}
