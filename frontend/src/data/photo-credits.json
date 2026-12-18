@@ -61,5 +61,32 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Galata_Bridge_from_Galata_Tower.JPG",
     "file": "Galata_Bridge_from_Galata_Tower.JPG"
+  },
+  {
+    "slug": "eiffel",
+    "alt": "The Eiffel Tower in Paris against a blue sky",
+    "file": "Eiffel_Tower_blue_skies_(Unsplash).jpg",
+    "author": "Pedro Gandra",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Eiffel_Tower_blue_skies_(Unsplash).jpg"
+  },
+  {
+    "slug": "hallstatt",
+    "alt": "Hallstatt and its lake under the Alps in autumn, Austria",
+    "file": "Hallstatt_in_Autumn_(Unsplash).jpg",
+    "author": "Joss Woodhead",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Hallstatt_in_Autumn_(Unsplash).jpg"
+  },
+  {
+    "slug": "cappadocia",
+    "alt": "Hot-air balloons over the valleys of Cappadocia, Türkiye",
+    "file": "Hot_air_balloons.jpg",
+    "author": "Daniela Cuevas",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Hot_air_balloons.jpg"
   }
 ]

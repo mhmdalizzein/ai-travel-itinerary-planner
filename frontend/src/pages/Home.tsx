@@ -101,14 +101,17 @@ const frames: [string, string, string][][] = [
   [
     ['istanbul', 'Galata Bridge and the old city of Istanbul seen from Galata Tower', '45% 50%'],
     ['rome-hero', 'The Colosseum in Rome', '22% 50%'],
+    ['eiffel', 'The Eiffel Tower in Paris against a blue sky', '50% 40%'],
   ],
   [
     ['beirut-small', 'Raouché rocks on the Beirut coast', '68% 50%'],
     ['new-york-small', 'Central Park in New York from above', '55% 50%'],
+    ['hallstatt-small', 'Hallstatt and its lake under the Alps in autumn, Austria', '50% 50%'],
   ],
   [
     ['tokyo-small', 'Sensō-ji temple in Tokyo', '50% 50%'],
     ['london-small', 'Tower Bridge in London at dawn', '40% 50%'],
+    ['cappadocia-small', 'Hot-air balloons over the valleys of Cappadocia, Türkiye', '50% 60%'],
   ],
 ];
 const SWITCH_MS = 2000;

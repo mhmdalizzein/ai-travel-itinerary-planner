@@ -776,6 +776,7 @@ input[type='checkbox'] {
   .hero-photos {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr;
+    height: clamp(360px, 118vw, 500px);
   }
   .hero-frame.frame-1,
   .hero-frame.frame-2 {
