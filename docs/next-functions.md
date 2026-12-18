@@ -709,3 +709,26 @@ Owner asked that flights start from the airport of the city the traveller writes
 ## Two searches a trip, price questions in the chat (19 December)
 
 Owner: cut a new trip to 2 searches; let the traveller ask for a cheaper/faster flight or a cheaper/closer hotel, returning it when found and otherwise saying the current one is already the cheapest/fastest. Done (see docs/text-edits-and-flights.md). Also fixed: changing the hotel on guide/AI trips was always refused, because the official-price step repriced existing sights during the edit; edits now price only newly added sights, and `/v1/stay/change` has 25 s. Verified live on Beirut -> Paris: "Find a cheaper flight" -> TAROM USD 262 already the cheapest (no new search); "Find a cheaper hotel nearby" -> Lion d'Or USD 187/night, USD 114 less, applied; "closer to the Eiffel Tower" -> Pullman 7 min walk. Not done: flight answers cover only the trip's dates (no ±1 day search).
+
+## Wanderlog comparison (19 December) — ideas only, nothing built
+
+Owner asked to study wanderlog.com (explored as a guest on 19 Dec; no account; no content or design copied). Our own notes on what it does, for deciding what to build next.
+
+**What it offers**
+- Planner: trip list on the left, Google map on the right with numbered pins and per-day route lines. Each leg shows minutes, distance and a Directions link; each day shows its total. A row of nearby recommended places under every day, added with one click. Each stop: hours, photo, short description, add time, add cost, mark as visited, notes, checklists. Custom lists ("Places to visit", "Restaurants"); undo/redo.
+- Place card (click a place): description, Google rating with review count, AI review summary, hours for each day, phone, website, links to Google Maps/Tripadvisor, ready-made "ask AI" questions (hours, entry fee, kids, wheelchair access).
+- AI assistant: chat that writes an itinerary as text with place links; it does not fill the trip. 10 free messages, then paid.
+- Hotels: up to ~150 results (Airbnb, Expedia, Google, Kayak), nightly and total prices, ratings, map price pins, filters (price, property type, class, rated 8+), sorting, and a per-site price comparison (Google, Expedia, Hotels.com, Booking.com, Priceline).
+- Flights: no search. Only adding an already-booked flight (forward email, Gmail sync on Pro, or type airline and number).
+- Budget: manual expenses, set budget, category breakdown, split costs between tripmates. Invite tripmates, trip journal mode, language picker (offered Arabic first in Lebanon), many public destination pages (best places, weather, months, Q&A, maps).
+- Paid only: auto-fill day, route optimisation, export, attachments, Gmail sync. Guest flow keeps pushing sign-up; currency defaulted to LBP.
+
+**Where we are ahead:** whole trip built automatically (named places, meals near the hotel, times, checked walks), text edits with preview, official sight prices, real flight search, chat for cheaper/faster flights and cheaper/closer hotels, USD throughout.
+
+**Candidate features, best first (pending owner choice)**
+1. Map beside the day schedule with numbered pins and route lines (ours is behind "Show map").
+2. Full hotel search: many results, filters, map price pins, per-site prices (the Google Hotels `prices[]` list we already fetch; no extra searches).
+3. Richer place cards: photos, hours per day, phone, website from OpenStreetMap/Wikipedia (free). Google ratings/reviews would use the 250 monthly SerpApi searches; do not show invented ratings.
+4. "Nearby" suggestions under each day; a tap sends a text change request (keeps the text-only editing rule).
+5. Arabic language.
+6. Planning with friends and splitting costs (largest).
