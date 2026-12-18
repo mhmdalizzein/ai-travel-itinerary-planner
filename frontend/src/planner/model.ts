@@ -115,7 +115,7 @@ export function cents(value: string): number {
 export function decimal(value: number): string {
   return `${Math.floor(value / 100)}.${String(value % 100).padStart(2, '0')}`;
 }
-export function money(value: number, currency = 'EUR'): string {
+export function money(value: number, currency = 'USD'): string {
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
     currency,

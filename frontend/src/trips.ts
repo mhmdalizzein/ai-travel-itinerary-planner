@@ -47,7 +47,7 @@ export const emptyTrip = (): TripInput => ({
   start_date: '',
   end_date: '',
   budget_amount: '',
-  currency_code: 'EUR',
+  currency_code: 'USD',
   interest_ids: [],
 });
 

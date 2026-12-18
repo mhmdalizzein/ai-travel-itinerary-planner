@@ -664,3 +664,8 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Phone check (375 px) of the live Lisbon → Porto trip: Hotels and Flights fit with no sideways scroll. Fixed: the hotel pick number floated mid-card when the card wrapped; it now sits beside the hotel name. Fixed: the flight legs had only Google Flights when the traveller's home was a typed city ("Beirut"); they now use its main suggested airport, so Kayak and Skyscanner open BEY → LIS and OPO → BEY.
 - Note: `text-edits-flights.spec.ts:198` (fake clock + 20-minute fast-forward) can time out in heavy local parallel runs; it passes alone (3/3) and on CI.
 - Fixed: a day titled "Around wine lover bairro alto" (an OpenStreetMap name typed all in lower case). Local place names written entirely in lower case are now capitalised word by word; mixed-case names are left as they are. Test: `test_a_name_written_all_in_lower_case_is_capitalised`.
+
+## Owner request (18 December): USD by default, skippable leave-out step
+
+- New trips start in USD (the Currency field, the empty draft and the money formatter's default); the Rome example stays in EUR. Any currency can still be typed.
+- "Things to skip" has a Skip button next to Next: it clears the answer and goes to Review. Test: `the leave-out step can be skipped` (unified-planning.spec.ts).

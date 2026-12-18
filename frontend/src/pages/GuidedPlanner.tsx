@@ -717,7 +717,7 @@ export function GuidedPlanner() {
                         maxLength={3}
                         autoCapitalize="characters"
                         onChange={(e) => change('currency_code', e.target.value.toUpperCase())}
-                        placeholder="EUR"
+                        placeholder="USD"
                       />
                       {fieldError('currency_code')}
                     </div>
@@ -836,6 +836,19 @@ export function GuidedPlanner() {
                 ) : (
                   <span />
                 )}
+                {step === 3 ? (
+                  <button
+                    className="button secondary wizard-skip"
+                    type="button"
+                    onClick={() => {
+                      // Nothing to leave out: clear the answer and move on.
+                      setPreferences({ ...preferences, exclude: '', avoid: [] });
+                      go(4);
+                    }}
+                  >
+                    Skip
+                  </button>
+                ) : null}
                 <button className="button" type="submit">
                   {resolving
                     ? 'Finding destination…'

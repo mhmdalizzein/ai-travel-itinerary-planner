@@ -180,3 +180,15 @@ test('the Rome example asks where the trip starts before it can be built', async
   await expect(page.getByLabel('Travelling from')).toBeFocused();
   await expect(page.getByRole('button', { name: 'Build itinerary', exact: false })).toHaveCount(0);
 });
+
+test('the leave-out step can be skipped', async ({ page }) => {
+  await page.goto('/plan');
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
+  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
+  await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
+  await page.getByLabel('What should we leave out?').fill('Museums');
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Build itinerary', exact: true })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('Museums');
+});

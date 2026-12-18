@@ -1451,6 +1451,12 @@ progress::-moz-progress-bar {
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
 }
+.wizard-actions .wizard-skip {
+  margin-left: auto;
+}
+.wizard-actions .wizard-skip + .button {
+  margin-left: 0;
+}
 .wizard-actions .button:last-child {
   margin-left: auto;
 }

@@ -52,7 +52,7 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
         input.end_date ||
         input.budget_amount ||
         input.interest_ids.length ||
-        input.currency_code !== 'EUR' ||
+        input.currency_code !== 'USD' ||
         reviewed
           ? { input, reviewed, planId, preferences }
           : null;
