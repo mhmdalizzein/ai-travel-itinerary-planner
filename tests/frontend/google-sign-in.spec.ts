@@ -102,6 +102,39 @@ test('Google links to an existing email account instead of creating a second one
   expect((await google(page, token({ email, sub: `other-${sub}` }))).status()).toBe(409);
 });
 
+test('someone who registered an email they never confirmed loses it when its owner uses Google', async ({
+  page,
+  browser,
+}) => {
+  const email = `squatted-${crypto.randomUUID()}@example.test`;
+  const password = `Squatter-${crypto.randomUUID()}`;
+  // Another person registers the owner's address first and stays signed in.
+  const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const csrf = (await (await other.request.get('/api/session')).json()).csrf_token;
+  const created = await other.request.post('/api/auth/register', {
+    headers: { 'X-CSRF-Token': csrf },
+    data: { full_name: 'Not the owner', email, password },
+  });
+  expect(created.status()).toBe(201);
+  expect((await created.json()).user.email_verified).toBe(false);
+
+  // The owner proves the address with Google.
+  const owner = await google(page, token({ email }));
+  expect(owner.status(), await owner.text()).toBe(200);
+  expect((await (await page.request.get('/api/session')).json()).user.email).toBe(email);
+
+  // The other person's open session is over, and their password no longer works.
+  expect((await (await other.request.get('/api/session')).json()).user).toBeNull();
+  expect((await other.request.get('/api/trips')).status()).toBe(401);
+  const again = (await (await other.request.get('/api/session')).json()).csrf_token;
+  const login = await other.request.post('/api/auth/login', {
+    headers: { 'X-CSRF-Token': again },
+    data: { email, password },
+  });
+  expect(login.status()).toBe(401);
+  await other.close();
+});
+
 test('forged, expired, foreign and unverified Google tokens are refused', async ({ page }) => {
   const now = Math.floor(Date.now() / 1000);
   const refused: [string, number][] = [

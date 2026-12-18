@@ -104,18 +104,24 @@ function google_sign_in(PDO $pdo, array $body): array
     $claims = verify_google_credential($credential, $clientId);
     $email = strtolower($claims['email']);
 
-    $query = $pdo->prepare('SELECT user_id, full_name, email FROM users WHERE google_sub = ?');
+    $query = $pdo->prepare('SELECT user_id, full_name, email, password_hash FROM users WHERE google_sub = ?');
     $query->execute([$claims['sub']]);
     $user = $query->fetch();
     if (!$user) {
         // Google has verified this address, so an existing email account is linked to it.
-        $query = $pdo->prepare('SELECT user_id, full_name, email, google_sub FROM users WHERE email = ?');
+        $query = $pdo->prepare('SELECT user_id, full_name, email, google_sub, password_hash, email_verified_at FROM users WHERE email = ?');
         $query->execute([$email]);
         $user = $query->fetch();
         if ($user && $user['google_sub'] !== null) throw new HttpError(409, 'This email is already linked to a different Google account.');
         if ($user) {
-            $pdo->prepare('UPDATE users SET google_sub = ?, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE user_id = ? AND google_sub IS NULL')->execute([$claims['sub'], $user['user_id']]);
-            unset($user['google_sub']);
+            if ($user['email_verified_at'] === null) {
+                // Nobody ever proved they own this address, so whoever chose its password may be
+                // someone else. Google has proved it now: that password stops working, which also
+                // ends any session it opened. The owner can set a password later with a reset link.
+                $user['password_hash'] = password_hash(bin2hex(random_bytes(32)), PASSWORD_BCRYPT, ['cost' => 12]);
+            }
+            $pdo->prepare('UPDATE users SET google_sub = ?, password_hash = ?, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE user_id = ? AND google_sub IS NULL')->execute([$claims['sub'], $user['password_hash'], $user['user_id']]);
+            unset($user['google_sub'], $user['email_verified_at']);
         } else {
             rate_limit('register:' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'), (int)config('REGISTER_LIMIT', '10'), 3600);
             $name = is_string($claims['name'] ?? null) ? trim($claims['name']) : '';
@@ -128,10 +134,11 @@ function google_sign_in(PDO $pdo, array $body): array
                 if (($e->errorInfo[1] ?? 0) === 1062) throw new HttpError(409, 'This account was just created. Try signing in again.');
                 throw $e;
             }
-            $user = ['user_id' => (int)$pdo->lastInsertId(), 'full_name' => $name, 'email' => $email];
+            $user = ['user_id' => (int)$pdo->lastInsertId(), 'full_name' => $name, 'email' => $email, 'password_hash' => $unusable];
         }
     }
     $user['user_id'] = (int)$user['user_id'];
-    authenticate($user['user_id']);
+    authenticate($user['user_id'], $user['password_hash']);
+    unset($user['password_hash']);
     return $user;
 }

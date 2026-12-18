@@ -37,7 +37,7 @@ function register_user(PDO $pdo, array $body): array
         throw $e;
     }
     $id = (int) $pdo->lastInsertId();
-    authenticate($id);
+    authenticate($id, $hash);
     return ['user_id' => $id, 'full_name' => $name, 'email' => $email];
 }
 function login_user(PDO $pdo, array $body): array
@@ -63,10 +63,11 @@ function login_user(PDO $pdo, array $body): array
         throw new HttpError(401, 'The email or password is incorrect. Please try again.');
     }
     if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT, ['cost' => 12])) {
+        $user['password_hash'] = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
         $update = $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?');
-        $update->execute([password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), $user['user_id']]);
+        $update->execute([$user['password_hash'], $user['user_id']]);
     }
-    authenticate((int) $user['user_id']);
+    authenticate((int) $user['user_id'], $user['password_hash']);
     unset($user['password_hash']);
     $user['user_id'] = (int) $user['user_id'];
     return $user;

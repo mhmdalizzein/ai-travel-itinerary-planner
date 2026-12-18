@@ -41,13 +41,14 @@ function complete_password_reset(PDO $pdo, array $body): array
         $q->execute([hash('sha256', $token)]);
         $user = $q->fetch();
         if (!$user) throw $expired;
+        $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
         $pdo->prepare('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires_at = NULL, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()) WHERE user_id = ?')
-            ->execute([password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]), $user['user_id']]);
+            ->execute([$hash, $user['user_id']]);
         $pdo->commit();
     } catch (Throwable $error) {
         $pdo->rollBack();
         throw $error;
     }
-    authenticate((int)$user['user_id']);
+    authenticate((int)$user['user_id'], $hash);
     return ['user' => ['user_id' => (int)$user['user_id'], 'full_name' => $user['full_name'], 'email' => $user['email']], 'csrf_token' => $_SESSION['csrf_token']];
 }

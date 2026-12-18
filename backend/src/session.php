@@ -55,22 +55,32 @@ function renew_session(array $state): void
     $_SESSION = $state;
 }
 
-function authenticate(int $userId): void
+/**
+ * Signs this browser in. The session remembers a fingerprint of the account's password hash,
+ * so changing or removing the password ends every other session of that account.
+ */
+function authenticate(int $userId, string $passwordHash): void
 {
-    renew_session(['user_id' => $userId, 'authenticated_at' => time(), 'last_seen' => time(), 'csrf_token' => bin2hex(random_bytes(32))]);
+    renew_session(['user_id' => $userId, 'credential' => credential_mark($passwordHash), 'authenticated_at' => time(), 'last_seen' => time(), 'csrf_token' => bin2hex(random_bytes(32))]);
+}
+function credential_mark(string $passwordHash): string
+{
+    return hash('sha256', $passwordHash);
 }
 function current_user(PDO $pdo): ?array
 {
     if (!isset($_SESSION['user_id'])) {
         return null;
     }
-    $query = $pdo->prepare('SELECT user_id, full_name, email, email_verified_at FROM users WHERE user_id = ?');
+    $query = $pdo->prepare('SELECT user_id, full_name, email, email_verified_at, password_hash FROM users WHERE user_id = ?');
     $query->execute([$_SESSION['user_id']]);
     $user = $query->fetch();
-    if (!$user) {
-        unset($_SESSION['user_id']);
+    if (!$user || !hash_equals(credential_mark($user['password_hash']), (string)($_SESSION['credential'] ?? ''))) {
+        // The account is gone, or its password changed after this session signed in.
+        unset($_SESSION['user_id'], $_SESSION['credential']);
         return null;
     }
+    unset($user['password_hash']);
     $user['user_id'] = (int) $user['user_id'];
     $user['email_verified'] = $user['email_verified_at'] !== null;
     unset($user['email_verified_at']);
