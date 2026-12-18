@@ -37,11 +37,14 @@ function send_mail(string $to, string $subject, string $text): void
         CURLOPT_POST => true,
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 10,
-        // PHP on Windows ships without trusted certificates; use the system's own store.
-        ...(PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA') ? [CURLOPT_SSL_OPTIONS => CURLSSLOPT_NATIVE_CA] : []),
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . config('RESEND_API_KEY'), 'Content-Type: application/json'],
         CURLOPT_POSTFIELDS => json_encode(['from' => config('MAIL_FROM'), 'to' => [$to], 'subject' => $subject, 'text' => $text], JSON_THROW_ON_ERROR),
     ]);
+    // PHP on Windows ships without trusted certificates; use the system's own store. (Set
+    // on its own: unpacking an array with "..." renumbers these numeric option keys.)
+    if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+        curl_setopt($curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    }
     $result = curl_exec($curl);
     $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     $failure = curl_error($curl);
