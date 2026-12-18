@@ -11,6 +11,17 @@ from .models import Preferences
 from .planner import distance_km, excluded, normalized
 
 
+def _day_destination(body):
+    """The city the edited day is spent in (a trip may move between cities)."""
+    from .multi_city import city_of_day
+
+    where = city_of_day(body.plan)
+    index = getattr(body, "day_number", 1) - 1
+    if 0 <= index < len(where) and where[index][0]:
+        return where[index][0]
+    return body.plan["details"]["destination"]
+
+
 def candidates(body):
     if body._discovery_places is not None:
         # Includes places just searched for this request (any planning method).
@@ -22,7 +33,7 @@ def candidates(body):
 
             prefs = body.plan["planning"]["preferences"]
             body._discovery_places = discover_places(
-                Destination.model_validate(body.plan["details"]["destination"]),
+                Destination.model_validate(_day_destination(body)),
                 "",
                 prefs.get("exclude", ""),
             )
@@ -34,11 +45,7 @@ def candidates(body):
         )
     )
     city = next(
-        (
-            c
-            for c in catalog
-            if c["destinationId"] == body.plan["details"]["destination"]["destination_id"]
-        ),
+        (c for c in catalog if c["destinationId"] == _day_destination(body).get("destination_id")),
         None,
     )
     return [p for area in city["neighborhoods"] for p in area["places"]] if city else []

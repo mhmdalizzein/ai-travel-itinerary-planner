@@ -8,6 +8,7 @@ import { NearMe } from '../planner/NearMe';
 import { PlanLayout } from '../planner/PlanLayout';
 import { usePlanner } from '../planner/context';
 import { useTripWeather, weatherLine } from '../planner/weather';
+import { cityOfDay } from '../planner/cities';
 import { dateLabel } from '../trips';
 
 const MEAL = /^(?:free time, then )?(?:breakfast|lunch|dinner) at /i;
@@ -47,12 +48,19 @@ export function TodayPage() {
   }, []);
   const state = plan ? today(plan, at) : null;
   const date = state?.phase === 'during' ? state.date : '';
-  const weather = useTripWeather(plan?.details.destination.destination_id ?? 0, date, date);
+  // On a trip through several cities, today's city and hotel are the ones of this day.
+  const here =
+    plan && state?.phase === 'during' ? cityOfDay(plan, Math.max(0, state.dayNumber - 1)) : null;
+  const weather = useTripWeather(
+    (here?.destination ?? plan?.details.destination)?.destination_id ?? 0,
+    date,
+    date,
+  );
   if (!plan || !state) return <EmptyPlan />;
-  const city = plan.details.destination.city_name;
+  const city = (here?.destination ?? plan.details.destination).city_name;
   const way =
     state.phase === 'during' && state.next
-      ? target(state.next, city, plan.planning?.preferences.stay)
+      ? target(state.next, city, here ? here.stay : plan.planning?.preferences.stay)
       : null;
   const forecast = weather?.kind === 'forecast' ? weather.days.find((d) => d.date === date) : null;
   // A quick change opens the chat on today's day, with the request written in.

@@ -24,9 +24,11 @@ export type Picks = {
 // One lookup per trip shape, shared by the itinerary checklist and the Hotels tab.
 const cache = new Map<string, Promise<Picks>>();
 
-function key(plan: Plan) {
+function key(plan: Plan, city: number) {
   return JSON.stringify([
     plan.id,
+    city,
+    plan.planning?.preferences.cities?.map((c) => [c.destination.destination_id, c.days]),
     plan.details.budget_amount,
     plan.details.currency_code,
     plan.details.start_date,
@@ -36,13 +38,13 @@ function key(plan: Plan) {
 }
 
 /** Real hotels near the plan's stops, in the class the trip's budget points to. */
-export function useHotelPicks(plan: Plan, enabled = true) {
+export function useHotelPicks(plan: Plan, enabled = true, city = 0) {
   const { post } = useAuth();
   const send = useRef(post);
   send.current = post;
   const [picks, setPicks] = useState<Picks | null>(null);
   const [error, setError] = useState('');
-  const id = key(plan);
+  const id = key(plan, city);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
@@ -50,10 +52,13 @@ export function useHotelPicks(plan: Plan, enabled = true) {
     setError('');
     let request = cache.get(id);
     if (!request) {
-      request = send.current<Picks>('/hotels/pick', { plan }).then((result) => {
-        if (!Array.isArray(result?.picks)) throw new Error('Hotel suggestions could not be read.');
-        return result;
-      });
+      request = send
+        .current<Picks>('/hotels/pick', city ? { plan, city } : { plan })
+        .then((result) => {
+          if (!Array.isArray(result?.picks))
+            throw new Error('Hotel suggestions could not be read.');
+          return result;
+        });
       cache.set(id, request);
       // A failure may be temporary; the next visit asks again.
       request.catch(() => cache.delete(id));

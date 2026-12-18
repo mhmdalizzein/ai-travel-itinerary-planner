@@ -5,6 +5,8 @@ import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import { dateLabel } from '../trips';
+import { tripCities } from '../planner/cities';
+import { TripLegs } from '../components/TripLegs';
 type Segment = {
   from: string;
   to: string;
@@ -56,7 +58,8 @@ export function Flights() {
       () => plan?.planning?.preferences.origin?.split(',')[0]?.trim().slice(0, 60) ?? '',
     ),
     [adults, setAdults] = useState(1),
-    [roundTrip, setRoundTrip] = useState(true),
+    // A trip through several cities ends somewhere else: one-way tickets fit it better.
+    [roundTrip, setRoundTrip] = useState(() => !plan || tripCities(plan).length < 2),
     [direct, setDirect] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -371,6 +374,14 @@ export function Flights() {
             <p className="flight-note">Enter where you’re flying from to compare prices.</p>
           )}
         </section>
+        <TripLegs
+          plan={plan}
+          origin={originText}
+          originCode={validOrigin ? originText : ''}
+          firstAirport={destinationCode}
+          adults={adults}
+          direct={direct}
+        />
         {error ? (
           <p role="alert" className="form-error">
             {error}

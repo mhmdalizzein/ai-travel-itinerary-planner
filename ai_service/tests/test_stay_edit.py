@@ -108,3 +108,48 @@ def test_endpoint_turns_several_matches_into_a_question(payload, monkeypatch):  
     reply = api.post("/v1/stay/change", json=body, headers={"X-Service-Token": token}).json()
     assert reply["kind"] == "clarification"
     assert "Hotel A, Rome; Hotel B, Rome" in reply["message"]
+
+
+FRASCATI = {
+    "destination_id": 77,
+    "city_name": "Frascati",
+    "country_code": "IT",
+    "timezone_name": "Europe/Rome",
+    "latitude": 41.8085,
+    "longitude": 12.6797,
+}
+
+
+def two_cities(payload):  # noqa: F811
+    plan = trip(payload)
+    plan["planning"]["preferences"]["cities"] = [{"destination": FRASCATI, "days": 1}]
+    return plan
+
+
+def test_a_named_city_gets_the_new_hotel_and_only_its_days_move(payload):  # noqa: F811
+    plan = two_cities(payload)
+    with client([TERMINI_HOTEL]) as c:
+        result = change_stay(
+            StayChange(plan=plan, query="Hotel Diana in Frascati", day_number=1), c
+        )
+    changed = result["plan"]
+    prefs = changed["planning"]["preferences"]
+    assert prefs["cities"][0]["stay"]["label"].startswith("Hotel Diana")
+    assert prefs.get("stay") is None
+    assert result["changes"][0]["label"] == "Place to stay in Frascati"
+    assert changed["days"][:2] == plan["days"][:2]
+    assert changed["days"][2]["activities"][0]["travel_minutes_before"] == stay_leg(
+        prefs["cities"][0]["stay"], changed["days"][2]["activities"][0]["place"]
+    )
+
+
+def test_without_a_city_name_the_day_decides(payload):  # noqa: F811
+    plan = two_cities(payload)
+    with client([TERMINI_HOTEL]) as c:
+        first = change_stay(StayChange(plan=plan, query="Hotel Diana", day_number=2), c)
+        last = change_stay(StayChange(plan=plan, query="Hotel Diana", day_number=3), c)
+    assert first["plan"]["planning"]["preferences"]["stay"]["label"].startswith("Hotel Diana")
+    assert "stay" not in first["plan"]["planning"]["preferences"]["cities"][0]
+    assert first["plan"]["days"][2] == plan["days"][2]
+    assert last["plan"]["planning"]["preferences"]["cities"][0]["stay"]
+    assert last["plan"]["planning"]["preferences"].get("stay") is None

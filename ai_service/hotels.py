@@ -10,6 +10,7 @@ import time
 from decimal import Decimal
 
 import httpx
+from pydantic import Field
 
 from . import geography
 from .geography import USER_AGENT
@@ -63,6 +64,8 @@ _PICKS = {}
 
 class HotelRequest(StrictModel):
     plan: dict
+    # Which city of a trip through several (0 is the first).
+    city: int = Field(default=0, ge=0, le=3)
 
 
 def budget_tier(details):
@@ -185,9 +188,24 @@ def fit(hotel, tier):
     return 1 if tier != "comfort" else 3
 
 
+def city_part(plan, city):
+    """The days of one city of the trip and that city's destination, for picking its hotel."""
+    from .multi_city import city_of_day
+
+    where = city_of_day(plan)
+    if city and not any(index == city for _d, _s, index, _f in where):
+        raise ValueError("This trip has no such city.")
+    days = [day for day, (_d, _s, index, _f) in zip(plan.get("days", []), where) if index == city]
+    destination = next(
+        (dest for dest, _s, index, _f in where if index == city),
+        plan.get("details", {}).get("destination", {}),
+    )
+    return {**plan, "days": days}, destination
+
+
 def hotel_picks(body: HotelRequest, client=None):
-    plan = body.plan
-    details = plan.get("details", {})
+    plan, destination = city_part(body.plan, body.city)
+    details = {**body.plan.get("details", {}), "destination": destination}
     points = stops(plan)
     # The median point ignores a lone far-off day trip, so the hotel sits where most days are.
     centre = (

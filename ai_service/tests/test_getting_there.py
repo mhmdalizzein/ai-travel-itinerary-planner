@@ -94,3 +94,23 @@ def test_a_medium_domestic_trip_offers_trains_and_a_flight():
 def test_starting_in_the_destination_needs_no_journey():
     result = options("Beirut", trip("Beirut", "LB", 33.8938, 35.5018))
     assert result["options"] == [] and "already there" in result["message"]
+
+
+def test_a_trip_through_several_cities_flies_one_way_and_home_from_the_last():
+    plan = trip("Rome", "IT", 41.8933, 12.4829)
+    plan["days"] = [{}, {}, {}]
+    milan = {**CITIES["Milan"], "destination_id": 5}
+    plan["planning"] = {"preferences": {"cities": [{"destination": milan, "days": 1}]}}
+    result = options("Beirut", plan)
+    out = result["options"][0]
+    assert out["link"].endswith("2027-04-12+one+way")
+    assert out["second_link"].endswith("/270412/")
+    home = result["home"]
+    assert home["from"] == "Milan"
+    back = home["options"][0]
+    assert back["title"] == "Fly Milan → Beirut"
+    assert "2027-04-14+one+way" in back["link"] and back["second_link"].endswith("/270414/")
+
+
+def test_a_one_city_trip_has_no_separate_way_home():
+    assert options("Beirut", trip("Rome", "IT", 41.8933, 12.4829))["home"] is None

@@ -15,6 +15,7 @@ import {
   type Category,
 } from '../planner/model';
 import { dateLabel } from '../trips';
+import { cityOfDay, cityPlan, tripCities } from '../planner/cities';
 const categories: Category[] = ['activity', 'food', 'local_travel'];
 export function Budget() {
   const { plan } = usePlanner();
@@ -115,6 +116,42 @@ export function Budget() {
           ) : null}
         </p>
       ) : null}
+      {tripCities(plan).length > 1 ? (
+        <section className="city-costs" aria-labelledby="city-costs-title">
+          <h3 id="city-costs-title">By city</h3>
+          <table className="cost-table">
+            <thead>
+              <tr>
+                <th scope="col">City</th>
+                <th scope="col">Days</th>
+                <th scope="col">Known cost</th>
+                <th scope="col">A day</th>
+                <th scope="col">Missing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tripCities(plan).map((city) => {
+                const part = cityPlan(plan, city.index).plan;
+                const cost = estimate(allActivities(part));
+                const days = part.days.length;
+                return (
+                  <tr key={city.index}>
+                    <th scope="row">{city.destination.city_name}</th>
+                    <td>{days}</td>
+                    <td data-testid={`city-cost-${city.index}`}>{money(cost.known, currency)}</td>
+                    <td>{days ? money(Math.round(cost.known / days), currency) : '—'}</td>
+                    <td>{cost.unknown || '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="flight-note">
+            The day you change city includes the journey; its fare is to confirm, so it isn’t
+            counted.
+          </p>
+        </section>
+      ) : null}
       <div className="budget-grid">
         <section className="cost-breakdown">
           <h3>By category</h3>
@@ -165,7 +202,11 @@ export function Budget() {
                     <span>
                       Day {index + 1}
                       <small>
-                        {dateLabel(day.day_date)} · {day.day_title}
+                        {dateLabel(day.day_date)} ·{' '}
+                        {tripCities(plan).length > 1
+                          ? `${cityOfDay(plan, index).destination.city_name} · `
+                          : ''}
+                        {day.day_title}
                       </small>
                     </span>
                     <strong>

@@ -134,7 +134,7 @@ def ground_link(origin, destination):
     }
 
 
-def flights(origin, destination, details):
+def flights(origin, destination, details, one_way=False):
     froms = airports_near(origin["latitude"], origin["longitude"], radius_km=150, limit=3)
     tos = airports_near(destination["latitude"], destination["longitude"], radius_km=150, limit=3)
     # Fly from your own country's airport when there is one (Beirut, not Damascus).
@@ -145,11 +145,13 @@ def flights(origin, destination, details):
     a, b = froms[0], tos[0]
     km = distance_km(a, b)
     start, end = details.get("start_date", ""), details.get("end_date", "")
+    if one_way:
+        end = ""
     # Searching by city covers every airport there (Fiumicino and Ciampino for Rome).
     google = "https://www.google.com/travel/flights?" + urlencode(
         {
             "q": f"Flights from {origin['city_name']} to {destination['city_name']} "
-            f"on {start} through {end}"
+            + (f"on {start} one way" if one_way else f"on {start} through {end}")
         }
     )
 
@@ -161,7 +163,7 @@ def flights(origin, destination, details):
 
     sky = (
         f"https://www.skyscanner.net/transport/flights/{a['code'].lower()}/{b['code'].lower()}/"
-        f"{compact(start)}/{compact(end)}/"
+        f"{compact(start)}/" + (f"{compact(end)}/" if end else "")
     )
     return {
         "mode": "flight",
@@ -176,6 +178,23 @@ def flights(origin, destination, details):
         "second_link": sky,
         "second_label": "Skyscanner ↗",
     }
+
+
+def _ways(origin, destination, details, currency, one_way=False):
+    """Taxi, coach or train, and flight options between two places, best first."""
+    km = road_km(origin, destination)
+    same_country = origin["country_code"] == destination["country_code"]
+    options = []
+    road = frozenset((origin["country_code"], destination["country_code"])) not in NO_ROAD
+    if road and km <= 450:
+        options.append(taxi(origin, destination, km, currency))
+    if road and 25 <= km <= 1500:
+        options.append(ground_link(origin, destination))
+    if km >= (350 if same_country else 150):
+        flight = flights(origin, destination, details, one_way=one_way)
+        if flight:
+            options.insert(0 if km > 700 else len(options), flight)
+    return options
 
 
 def getting_there(body: GettingThere, client=None):
@@ -193,7 +212,6 @@ def getting_there(body: GettingThere, client=None):
     km = road_km(origin, destination)
     currency = details.get("currency_code", "EUR")
     same_country = origin["country_code"] == destination["country_code"]
-    options = []
     if distance_km(origin, destination) < 3:
         return {
             "origin": origin["city_name"],
@@ -202,20 +220,34 @@ def getting_there(body: GettingThere, client=None):
             "options": [],
             "message": "You're already there: no trip to the start needed.",
         }
-    road = frozenset((origin["country_code"], destination["country_code"])) not in NO_ROAD
-    if road and km <= 450:
-        options.append(taxi(origin, destination, km, currency))
-    if road and 25 <= km <= 1500:
-        options.append(ground_link(origin, destination))
-    if km >= (350 if same_country else 150):
-        flight = flights(origin, destination, details)
-        if flight:
-            options.insert(0 if km > 700 else len(options), flight)
+    # A trip through several cities ends in another one: one way there, one way home.
+    from .multi_city import city_of_day
+
+    last = (city_of_day(body.plan) or [(dest,)])[-1][0] or dest
+    several = last.get("city_name") != dest.get("city_name") and last.get("latitude") is not None
+    options = _ways(origin, destination, details, currency, one_way=several)
+    home = None
+    if several:
+        end = details.get("end_date", "")
+        back = {
+            "city_name": last.get("city_name", ""),
+            "country_code": last.get("country_code", ""),
+            "latitude": last["latitude"],
+            "longitude": last["longitude"],
+        }
+        if distance_km(back, origin) >= 3:
+            home = {
+                "from": back["city_name"],
+                "options": _ways(
+                    back, origin, {**details, "start_date": end}, currency, one_way=True
+                ),
+            }
     return {
         "origin": f"{origin['city_name']}, {origin.get('country_name') or origin['country_code']}",
         "distance_km": round(km),
         "same_country": same_country,
         "options": options,
+        "home": home,
         "message": "Times are estimates. Flight, bus and train prices are on the linked sites; "
         "taxi prices are a rough range.",
     }

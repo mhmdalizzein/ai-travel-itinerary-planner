@@ -8,8 +8,8 @@ import { distanceKm, sourcePlace } from './curated';
 import { listedHours, openDuring } from './hours';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, stayLeg } from './stay';
-import { cityOfDay, tripCities } from './cities';
-import { useTripWeather, weatherLine } from './weather';
+import { cityOfDay, cityPlan, tripCities } from './cities';
+import { usePlanWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
 import { useAuth } from '../auth';
 import { StopRating, useStopRatings } from './ratings';
@@ -116,11 +116,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
     });
     return () => cancelAnimationFrame(frame);
   }, [hash]);
-  const weather = useTripWeather(
-    plan?.details.destination.destination_id ?? 0,
-    plan?.details.start_date ?? '',
-    plan?.details.end_date ?? '',
-  );
+  const weather = usePlanWeather(plan);
   const { user } = useAuth();
   // Ratings belong to a saved trip in the traveller's own account.
   const canRate = Boolean(!shared && user && own?.saved_at);
@@ -166,6 +162,53 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
           </a>
         )}
       </div>
+      {multi ? (
+        <ol className="route-strip" aria-label="Your route">
+          {plan.planning?.preferences.origin ? (
+            <li className="route-home">
+              {plan.planning.preferences.origin.split(',')[0]}
+              <span aria-hidden="true"> ✈</span>
+            </li>
+          ) : null}
+          {tripCities(plan).map((city, n, all) => {
+            const first = cityPlan(plan, city.index).firstDay;
+            const move = n < all.length - 1 ? cityPlan(plan, n + 1).firstDay : -1;
+            const flies = plan.days[move]?.activities.some(
+              (a) => a.activity_id.startsWith('frame-intercity-') && a.title.startsWith('Fly'),
+            );
+            return (
+              <li key={city.index}>
+                <button
+                  type="button"
+                  aria-pressed={here.index === city.index}
+                  onClick={() => {
+                    setIndex(first);
+                    setSelected(null);
+                  }}
+                >
+                  <strong>{city.destination.city_name}</strong>
+                  <small>
+                    {city.days} {city.days === 1 ? 'day' : 'days'}
+                  </small>
+                </button>
+                {n < all.length - 1 ? (
+                  <span>
+                    <span aria-hidden="true">{flies ? ' ✈' : ' 🚆'}</span>
+                    <span className="visually-hidden">
+                      {flies ? 'then fly to' : 'then by train or coach to'}
+                    </span>
+                  </span>
+                ) : plan.planning?.preferences.origin ? (
+                  <span aria-hidden="true"> ✈</span>
+                ) : null}
+              </li>
+            );
+          })}
+          {plan.planning?.preferences.origin ? (
+            <li className="route-home">{plan.planning.preferences.origin.split(',')[0]}</li>
+          ) : null}
+        </ol>
+      ) : null}
       <div className="day-pills preview-day-tabs" role="group" aria-label="Preview a day">
         {plan.days.map((d, n) => (
           <button

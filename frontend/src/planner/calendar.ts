@@ -1,4 +1,5 @@
 import type { Plan } from './model';
+import { cityOfDay } from './cities';
 
 function escape(value: string) {
   return value
@@ -34,9 +35,13 @@ function fold(line: string) {
 
 /** Builds an iCalendar file with one event per planned stop, in the destination's local time. */
 export function planCalendar(plan: Plan): string {
-  const zone = plan.details.destination.timezone_name;
-  const at = (date: string, time: string) =>
-    zone ? `;TZID=${zone}:${stamp(date, time)}` : `:${stamp(date, time)}`;
+  // Each day is in its own city's time zone (a trip may cross into another).
+  const at = (date: string, time: string) => {
+    const index = plan.days.findIndex((d) => d.day_date === date);
+    const zone = (index >= 0 ? cityOfDay(plan, index).destination : plan.details.destination)
+      .timezone_name;
+    return zone ? `;TZID=${zone}:${stamp(date, time)}` : `:${stamp(date, time)}`;
+  };
   const now = new Date()
     .toISOString()
     .replace(/[-:]/g, '')

@@ -204,6 +204,8 @@ def create_app(service_token: str):
             return hotel_picks(body)
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
 
     @app.post("/v1/airports/search", dependencies=[Depends(authorize)])
     def airport_search(body: AirportSearch):

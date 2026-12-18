@@ -202,3 +202,42 @@ def test_arriving_around_midday_puts_lunch_first(map_search):
         times[i][1] <= times[i + 1][0] for i in range(len(times) - 1)
     )
     assert times[0][0] < "14:00"  # lunch at lunchtime, not mid-afternoon
+
+
+def test_a_change_on_a_later_city_day_looks_for_places_in_that_city(monkeypatch):
+    from ai_service import discovery
+    from ai_service.catalog_edits import candidates
+
+    asked = []
+    monkeypatch.setattr(
+        discovery, "discover_places", lambda dest, *a: asked.append(dest.city_name) or []
+    )
+    plan = {
+        "details": {"destination": {"destination_id": 1, "city_name": "Granada"}},
+        "planning": {
+            "method": "discovery",
+            "preferences": {
+                "exclude": "",
+                "cities": [
+                    {
+                        "destination": {
+                            "destination_id": 2,
+                            "city_name": "Seville",
+                            "country_code": "ES",
+                            "timezone_name": "Europe/Madrid",
+                        },
+                        "days": 1,
+                    }
+                ],
+            },
+        },
+        "days": [{}, {}, {}],
+    }
+
+    class Body:
+        _discovery_places = None
+        day_number = 3
+
+    Body.plan = plan
+    candidates(Body())
+    assert asked == ["Seville"]

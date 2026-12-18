@@ -1681,33 +1681,42 @@ progress::-moz-progress-bar {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.stay-cities {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-}
-.stay-cities ul {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  list-style: none;
-}
-.stay-cities li {
+.stay-city-nav {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--line);
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
 }
-.stay-cities li:first-child {
-  border-top: 0;
+.stay-city-nav a {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink, inherit);
+  font-weight: 700;
+  text-decoration: none;
 }
-.stay-cities p {
+.stay-city-nav a:hover {
+  border-color: var(--brand);
+}
+.stay-city-nav small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.stay-city {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--line);
+  scroll-margin-top: 6rem;
+}
+.stay-city-head h3 {
   margin: 0;
+  font-size: 1.35rem;
+}
+.stay-city-head p {
+  margin: 0.2rem 0 0;
   color: var(--muted);
 }
 
@@ -2662,6 +2671,7 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1.25rem;
 }
+.city-costs,
 .cost-breakdown,
 .daily-costs {
   padding: 1.25rem;
@@ -2669,9 +2679,20 @@ progress::-moz-progress-bar {
   background: var(--surface);
   border: 1px solid var(--line);
 }
+.city-costs h3,
 .cost-breakdown h3,
 .daily-costs h3 {
   margin-bottom: 0.75rem;
+}
+.city-costs {
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+}
+.city-costs .cost-table {
+  width: 100%;
+}
+.city-costs .flight-note {
+  margin: 0.75rem 0 0;
 }
 .cost-table th,
 .cost-table td {
@@ -4493,5 +4514,121 @@ progress::-moz-progress-bar {
 }
 .save-signin {
   color: var(--brand);
+  font-weight: 600;
+}
+
+/* Flights: every journey of a trip through several cities */
+.trip-legs {
+  margin-top: 1.75rem;
+}
+.trip-legs > p {
+  color: var(--muted);
+  max-width: 46rem;
+}
+.trip-legs ol {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.trip-leg {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.trip-leg-icon {
+  font-size: 1.25rem;
+  text-align: center;
+}
+.trip-leg strong {
+  display: block;
+}
+.trip-leg small {
+  color: var(--muted);
+}
+.trip-leg-when {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand);
+}
+.trip-leg-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  justify-content: flex-end;
+}
+.trip-leg-links a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .trip-leg {
+    grid-template-columns: 2rem 1fr;
+  }
+  .trip-leg-links {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+.getting-home {
+  margin-top: 1.25rem;
+}
+.getting-home h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.getting-home .flight-note {
+  margin: 0.25rem 0 0.6rem;
+}
+
+/* Itinerary: the route of a trip through several cities */
+.route-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+}
+.route-strip li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.route-strip button {
+  display: grid;
+  justify-items: start;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.route-strip button small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.route-strip button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.route-strip button[aria-pressed='true'] small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.route-home {
+  color: var(--muted);
   font-weight: 600;
 }

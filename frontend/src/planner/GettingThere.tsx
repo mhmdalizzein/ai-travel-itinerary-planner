@@ -20,6 +20,8 @@ type Route = {
   distance_km: number | null;
   same_country: boolean;
   options: Option[];
+  /** A trip through several cities: the way home from the last one. */
+  home?: { from: string; options: Option[] } | null;
   message: string;
 };
 
@@ -50,6 +52,7 @@ export function GettingThere({ plan }: { plan: Plan }) {
     plan.details.start_date,
     plan.details.end_date,
     plan.details.currency_code,
+    plan.planning?.preferences.cities?.map((c) => c.destination.destination_id),
   ]);
 
   useEffect(() => {
@@ -150,54 +153,17 @@ export function GettingThere({ plan }: { plan: Plan }) {
       ) : null}
       {route ? (
         <>
-          {route.options.length ? (
-            <ul className="getting-there-list">
-              {route.options.map((option) => (
-                <li key={option.mode} className="getting-there-option">
-                  <span className="checklist-icon" aria-hidden="true">
-                    {icons[option.mode]}
-                  </span>
-                  <div>
-                    <strong>{option.title}</strong>
-                    <span className="hotel-pick-meta">
-                      {[
-                        option.airports,
-                        option.minutes
-                          ? `about ${duration(option.minutes)}${option.mode === 'flight' ? ' flying' : ''}`
-                          : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                    {option.price ? (
-                      <span className="getting-there-price">
-                        {option.price.currency} {option.price.low}–{option.price.high}{' '}
-                        <small>estimate · {option.price.basis}</small>
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="hotel-pick-actions">
-                    {option.link ? (
-                      <a
-                        className="button secondary"
-                        href={option.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {option.link_label}
-                      </a>
-                    ) : null}
-                    {option.second_link ? (
-                      <a href={option.second_link} target="_blank" rel="noopener noreferrer">
-                        {option.second_label}
-                      </a>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          {route.options.length ? <OptionList options={route.options} /> : null}
           {route.options.length ? <BookedTimes plan={plan} route={route} /> : null}
+          {route.home?.options.length ? (
+            <div className="getting-home">
+              <h3>Going home from {route.home.from}</h3>
+              <p className="flight-note">
+                Your trip ends in {route.home.from}, so these are one-way, on your last day.
+              </p>
+              <OptionList options={route.home.options} />
+            </div>
+          ) : null}
           <p className="flight-note">
             {route.options.length ? route.message : route.message || 'No travel options found.'}{' '}
             <button type="button" className="text-button" onClick={() => setOrigin('')}>
@@ -395,5 +361,55 @@ function BookedTimes({ plan, route }: { plan: Plan; route: Route }) {
         </p>
       ) : null}
     </form>
+  );
+}
+
+function OptionList({ options }: { options: Option[] }) {
+  return (
+    <ul className="getting-there-list">
+      {options.map((option) => (
+        <li key={option.mode} className="getting-there-option">
+          <span className="checklist-icon" aria-hidden="true">
+            {icons[option.mode]}
+          </span>
+          <div>
+            <strong>{option.title}</strong>
+            <span className="hotel-pick-meta">
+              {[
+                option.airports,
+                option.minutes
+                  ? `about ${duration(option.minutes)}${option.mode === 'flight' ? ' flying' : ''}`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {option.price ? (
+              <span className="getting-there-price">
+                {option.price.currency} {option.price.low}–{option.price.high}{' '}
+                <small>estimate · {option.price.basis}</small>
+              </span>
+            ) : null}
+          </div>
+          <div className="hotel-pick-actions">
+            {option.link ? (
+              <a
+                className="button secondary"
+                href={option.link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {option.link_label}
+              </a>
+            ) : null}
+            {option.second_link ? (
+              <a href={option.second_link} target="_blank" rel="noopener noreferrer">
+                {option.second_label}
+              </a>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -76,6 +76,7 @@ def test_ai_tips_are_added_deduplicated_and_failures_fall_back(payload, monkeypa
     assert texts(result["groups"])["Suggested for this trip"] == ["Small coin purse"]
     assert set(seen) == {
         "city",
+        "cities",
         "country",
         "start_date",
         "end_date",
@@ -120,3 +121,67 @@ def test_slow_ai_tips_do_not_hold_back_the_list(payload, monkeypatch):  # noqa: 
     assert result["mode"] == "rules"
     assert "Suggested for this trip" not in texts(result["groups"])
     assert texts(result["groups"])["Essentials"]
+
+
+def two_cities(payload):  # noqa: F811
+    plan = trip(payload)
+    florence = {
+        "destination_id": 99,
+        "city_name": "Florence",
+        "country_code": "IT",
+        "timezone_name": "Europe/Rome",
+        "latitude": 43.77,
+        "longitude": 11.25,
+    }
+    plan["planning"]["preferences"]["cities"] = [{"destination": florence, "days": 1}]
+    return plan
+
+
+def test_each_city_gets_its_own_weather_days(payload, monkeypatch):  # noqa: F811
+    plan = two_cities(payload)
+    asked = []
+
+    def fake(lat, lon, tz, first, last):
+        asked.append((round(lat), first.isoformat(), last.isoformat()))
+        high = 30 if round(lat) == 42 else 18
+        days = []
+        day = first
+        while day <= last:
+            days.append(
+                {"date": day.isoformat(), "condition": "Clear", "high_c": high, "low_c": 12}
+            )
+            day = day.fromordinal(day.toordinal() + 1)
+        return {"kind": "forecast", "days": days}
+
+    monkeypatch.setattr(packing_module, "trip_weather", fake)
+    weather = packing_module._weather(plan)
+    start = plan["details"]["start_date"]
+    # Rome for the first two days, Florence for the last.
+    assert asked[0][1] == start and asked[1][1] == asked[1][2] == plan["days"][2]["day_date"]
+    assert [d["city"] for d in weather["days"]] == ["Rome", "Rome", "Florence"]
+    groups = rule_list(plan, weather)
+    found = {i["text"]: i["reason"] for g in groups for i in g["items"]}
+    assert found["Sunscreen, sunglasses and a hat"] == "Highs up to 30° in Rome in the forecast."
+    assert found["Clothes for both warmer and cooler cities"] == (
+        "Highs 30° in Rome, 18° in Florence in the forecast."
+    )
+    assert "Rome → Florence" in found["A bag you can carry on a train or plane"]
+    assert "Every hotel's address and booking" in found
+
+
+def test_a_city_without_weather_leaves_the_others(payload, monkeypatch):  # noqa: F811
+    plan = two_cities(payload)
+
+    def fake(lat, lon, tz, first, last):
+        if round(lat) == 44:
+            raise ProviderError("down")
+        return {
+            "kind": "past",
+            "observed_year": 2026,
+            "days": [{"date": first.isoformat(), "condition": "Rain", "high_c": 20, "low_c": 9}],
+        }
+
+    monkeypatch.setattr(packing_module, "trip_weather", fake)
+    weather = packing_module._weather(plan)
+    assert weather["kind"] == "past" and weather["observed_year"] == 2026
+    assert [d["city"] for d in weather["days"]] == ["Rome"]

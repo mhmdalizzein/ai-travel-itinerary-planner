@@ -69,7 +69,7 @@ function propose_itinerary_edit(PDO $pdo, array $body): array
     $day = $body['day_number'] ?? null;
     if (!is_string($message) || trim($message) === '' || mb_strlen($message) > 500 || !is_int($day) || $day < 1 || $day > count($plan['days'])) throw new HttpError(422, 'Choose a day and enter a request of up to 500 characters.');
     $stay = stay_request(trim($message));
-    if ($stay !== null) return propose_stay_change($pdo, $plan, $stay);
+    if ($stay !== null) return propose_stay_change($pdo, $plan, $stay, $day);
     $response = planning_service('/v1/edit', ['plan'=>$plan, 'message'=>trim($message), 'day_number'=>$day]);
     if (($response['kind'] ?? '') === 'proposal') {
         $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
@@ -108,18 +108,27 @@ function stay_request(string $message): ?string
 }
 
 /** A new place to stay may change each day's times and first walk, and nothing else. */
-function propose_stay_change(PDO $pdo, array $plan, string $query): array
+function propose_stay_change(PDO $pdo, array $plan, string $query, int $day = 1): array
 {
-    $response = planning_service('/v1/stay/change', ['plan' => $plan, 'query' => $query]);
+    $response = planning_service('/v1/stay/change', ['plan' => $plan, 'query' => $query, 'day_number' => $day]);
     if (($response['kind'] ?? '') === 'clarification' && is_string($response['message'] ?? null)) return ['kind' => 'clarification', 'message' => mb_substr($response['message'], 0, 900), 'mode' => 'guided'];
     if (($response['kind'] ?? '') !== 'proposal') throw new HttpError(503, 'No usable change was returned.');
     $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
     $bad = new HttpError(503, 'The proposed change touched more than your place to stay. Your plan is unchanged.');
     if ($changed['id'] !== $plan['id'] || $changed['title'] !== $plan['title'] || $changed['details'] !== $plan['details'] || count($changed['days']) !== count($plan['days'])) throw $bad;
-    $newStay = $changed['planning']['preferences']['stay'] ?? null;
-    if (!is_array($newStay)) throw $bad;
+    // Exactly one hotel changes: the trip's own, or one of its other cities'.
+    $stays = function (array $p): array {
+        $all = [$p['preferences']['stay'] ?? null];
+        foreach ($p['preferences']['cities'] ?? [] as $c) $all[] = $c['stay'] ?? null;
+        return $all;
+    };
+    $was = $stays($plan['planning'] ?? []);
+    $now = $stays($changed['planning']);
+    $moved = array_keys(array_filter($now, fn($s, $i) => $s !== ($was[$i] ?? null), ARRAY_FILTER_USE_BOTH));
+    if (count($was) !== count($now) || count($moved) !== 1 || !is_array($now[$moved[0]])) throw $bad;
     $strip = function (array $p): array {
         unset($p['preferences']['stay'], $p['routes'], $p['checkedAt']);
+        foreach ($p['preferences']['cities'] ?? [] as $i => $c) unset($p['preferences']['cities'][$i]['stay']);
         return $p;
     };
     if ($strip($changed['planning']) !== $strip($plan['planning'] ?? [])) throw $bad;
@@ -181,7 +190,9 @@ function trip_hotel_picks(PDO $pdo, array $body): array
 {
     rate_limit('hotels:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
     $plan = validate_plan($pdo, $body['plan'] ?? null);
-    $result = planning_service('/v1/hotels/pick', ['plan' => $plan]);
+    $city = $body['city'] ?? 0;
+    if (!is_int($city) || $city < 0 || $city > count($plan['planning']['preferences']['cities'] ?? [])) throw new HttpError(422, 'Choose a city of this trip.');
+    $result = planning_service('/v1/hotels/pick', ['plan' => $plan, 'city' => $city]);
     $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
     $tier = in_array($result['tier'] ?? '', ['budget', 'mid', 'comfort'], true) ? $result['tier'] : null;
     if ($tier === null) throw new HttpError(503, 'Hotel suggestions are unavailable right now.');
@@ -260,8 +271,9 @@ function trip_getting_there(PDO $pdo, array $body): array
     $result = planning_service('/v1/getting-there', ['origin' => $origin, 'plan' => $plan]);
     $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
     $link = fn($v, $host) => is_string($v) && preg_match('#^https://' . $host . '(?:[/?][^\s<>"]{0,400})?$#', $v) ? $v : '';
+    $cleanOptions = function ($list) use ($clean, $link): array {
     $options = [];
-    foreach (array_slice(is_array($result['options'] ?? null) ? $result['options'] : [], 0, 4) as $o) {
+    foreach (array_slice(is_array($list) ? $list : [], 0, 4) as $o) {
         if (!is_array($o) || !in_array($o['mode'] ?? '', ['taxi', 'bus_train', 'flight'], true)) continue;
         $price = null;
         if (is_array($o['price'] ?? null)) {
@@ -282,7 +294,14 @@ function trip_getting_there(PDO $pdo, array $body): array
             'second_label' => $clean($o['second_label'] ?? '', 60),
         ];
     }
+    return $options;
+    };
+    $options = $cleanOptions($result['options'] ?? null);
+    $home = is_array($result['home'] ?? null) && is_string($result['home']['from'] ?? null)
+        ? ['from' => $clean($result['home']['from'], 120), 'options' => $cleanOptions($result['home']['options'] ?? null)]
+        : null;
     return [
+        'home' => $home,
         'origin' => $clean($result['origin'] ?? '', 150),
         'distance_km' => is_int($result['distance_km'] ?? null) ? $result['distance_km'] : null,
         'same_country' => ($result['same_country'] ?? false) === true,

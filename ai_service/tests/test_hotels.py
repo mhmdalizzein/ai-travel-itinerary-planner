@@ -172,3 +172,25 @@ def test_no_hotel_found_leaves_the_plan_as_it_was(auto_hotel):
     with httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))) as c:
         add_hotel(trip, c)
     assert trip["planning"]["preferences"]["stay"] is None
+
+
+def test_each_city_gets_hotels_near_its_own_days():
+    trip = plan("600.00", days=2)
+    porto = {"city_name": "Porto", "country_code": "PT", "latitude": 41.15, "longitude": -8.61}
+    trip["days"].append(
+        {"activities": [{"place": {"name": "Ribeira", "latitude": 41.1406, "longitude": -8.6131}}]}
+    )
+    trip["planning"] = {"preferences": {"cities": [{"destination": porto, "days": 1}]}}
+    boxes = []
+
+    def handler(request):
+        boxes.append(request.url.params["viewbox"])
+        return httpx.Response(200, json=[osm("Porto Inn", stars=3, lat=41.141, lon=-8.613)])
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        picks = hotel_picks(HotelRequest(plan=trip, city=1), c)
+    # The search is around Porto's stop, not Lisbon's.
+    assert all("41.1" in box for box in boxes)
+    assert picks["picks"][0]["name"] == "Porto Inn"
+    with pytest.raises(ValueError):
+        hotel_picks(HotelRequest(plan=trip, city=2), client())

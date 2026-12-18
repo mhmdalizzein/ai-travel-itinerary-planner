@@ -3,6 +3,7 @@ import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
+import { tripCities } from '../planner/cities';
 
 type Item = { text: string; reason: string };
 type Packing = {
@@ -83,6 +84,9 @@ function PackingList() {
   const done =
     packing?.groups.flatMap((g) => g.items).filter((i) => ticked.includes(i.text)).length ?? 0;
   const share = total ? Math.round((done / total) * 100) : 0;
+  const names = tripCities(plan!).map((c) => c.destination.city_name);
+  const where =
+    names.length > 1 ? ` in ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : '';
   return (
     <PlanLayout section="packing">
       <section className="flight-search packing" aria-labelledby="packing-title">
@@ -92,8 +96,8 @@ function PackingList() {
             <p>
               {packing.weather
                 ? packing.weather.kind === 'forecast'
-                  ? 'Based on the forecast'
-                  : `Based on the weather on these dates in ${packing.weather.observed_year}`
+                  ? `Based on the forecast${where}`
+                  : `Based on the weather${where} on these dates in ${packing.weather.observed_year}`
                 : 'Weather unavailable, so check before you go'}
               {packing.mode === 'ai' ? ' · with AI suggestions' : ''}
             </p>

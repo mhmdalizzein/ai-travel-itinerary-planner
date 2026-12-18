@@ -1,10 +1,12 @@
 import type { Plan } from './model';
 import { durationLabel, estimate, minutes, money } from './model';
 import { dateLabel } from '../trips';
+import { cityOfDay, tripCities } from './cities';
 
 /** Every day of the trip on paper. Hidden on screen; shown only when printing. */
 export function PrintItinerary({ plan }: { plan: Plan }) {
   const currency = plan.details.currency_code;
+  const multi = tripCities(plan).length > 1;
   return (
     <section className="print-only print-itinerary" aria-hidden="true">
       {plan.days.map((day, index) => {
@@ -12,7 +14,9 @@ export function PrintItinerary({ plan }: { plan: Plan }) {
         return (
           <div className="print-day" key={day.day_date}>
             <h2>
-              Day {index + 1} · {dateLabel(day.day_date)} · {day.day_title}
+              Day {index + 1} · {dateLabel(day.day_date)} ·{' '}
+              {multi ? `${cityOfDay(plan, index).destination.city_name} · ` : ''}
+              {day.day_title}
             </h2>
             {day.activities.length ? (
               <table>

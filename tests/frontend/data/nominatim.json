@@ -23,5 +23,14 @@
       "osm_type": "node",
       "osm_id": 6782516460
     }
+  ],
+  "hotel triana in seville": [
+    {
+      "lat": "37.3846",
+      "lon": "-5.9990",
+      "display_name": "Hotel Triana, 12, Calle Betis, Triana, Seville, Spain",
+      "osm_type": "node",
+      "osm_id": 4242
+    }
   ]
 }

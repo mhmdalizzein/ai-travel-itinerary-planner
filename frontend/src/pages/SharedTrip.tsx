@@ -7,6 +7,7 @@ import { PrintItinerary } from '../planner/PrintItinerary';
 import { TripTools } from '../planner/TripTools';
 import { isPlan } from '../planner/storage';
 import type { Plan } from '../planner/model';
+import { routeName } from '../planner/cities';
 import { dateLabel } from '../trips';
 
 /** Someone else's trip, opened from a share link: view, print or add to calendar only. */
@@ -51,7 +52,7 @@ export function SharedTrip() {
         <p className="shared-tag">Shared itinerary · view only</p>
         <h1>{plan.title}</h1>
         <p>
-          {plan.details.destination.city_name} · {dateLabel(plan.details.start_date)} –{' '}
+          {routeName(plan)} · {dateLabel(plan.details.start_date)} –{' '}
           {dateLabel(plan.details.end_date)} · {plan.days.length}{' '}
           {plan.days.length === 1 ? 'day' : 'days'}
         </p>

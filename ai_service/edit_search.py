@@ -58,7 +58,9 @@ def _centre(body, day_number):
             statistics.fmean(p["latitude"] for p in found),
             statistics.fmean(p["longitude"] for p in found),
         )
-    dest = body.plan["details"]["destination"]
+    from .catalog_edits import _day_destination
+
+    dest = _day_destination(body)
     if dest.get("latitude") is None:
         return None
     return dest["latitude"], dest["longitude"]

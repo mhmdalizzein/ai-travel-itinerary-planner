@@ -1,5 +1,6 @@
 import { normalizeBudget, type ReviewedTrip } from '../trips';
 import type { PlanningInfo } from './curated';
+import { cityOfDay, routeName, tripCities } from './cities';
 
 export type Category = 'activity' | 'food' | 'local_travel';
 export type Cost = { category: Category; estimated_amount: string | null; estimate_source: string };
@@ -81,7 +82,7 @@ export function planText(plan: Plan): string {
   const total = estimate(allActivities(plan));
   return [
     plan.title,
-    `${plan.details.destination.city_name} · ${plan.details.start_date} to ${plan.details.end_date}`,
+    `${routeName(plan)} · ${plan.details.start_date} to ${plan.details.end_date}`,
     `Budget: ${money(cents(plan.details.budget_amount), currency)}`,
     `Known costs: ${money(total.known, currency)}${total.unknown ? ` (${total.unknown} estimates still missing)` : ''}`,
     isSample(plan)
@@ -89,7 +90,7 @@ export function planText(plan: Plan): string {
       : 'Your itinerary. Check prices, travel times and opening hours before travelling.',
     ...plan.days.flatMap((day, index) => [
       '',
-      `DAY ${index + 1} · ${day.day_date} · ${day.day_title}`,
+      `DAY ${index + 1} · ${day.day_date} · ${tripCities(plan).length > 1 ? `${cityOfDay(plan, index).destination.city_name} · ` : ''}${day.day_title}`,
       ...day.activities.flatMap((activity, position) => [
         `${position + 1}. ${activity.start_time}–${activity.end_time}  ${activity.title}`,
         ...(activity.place ? [`   ${activity.place.name}`] : []),

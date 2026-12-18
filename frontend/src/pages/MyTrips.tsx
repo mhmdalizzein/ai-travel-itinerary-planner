@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { allActivities, estimate, money, unplannedDays, type Plan } from '../planner/model';
 import { dateLabel } from '../trips';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
+import { routeName, tripCities } from '../planner/cities';
 import { TravelIcon } from '../components/Icon';
 
 function countdown(trip: Plan, today: string) {
@@ -51,7 +52,7 @@ export function MyTrips() {
     .filter(
       (trip) =>
         (filter === 'All trips' || state(trip) === filter) &&
-        `${trip.title} ${trip.details.destination.city_name}`.toLocaleLowerCase().includes(query),
+        `${trip.title} ${routeName(trip)}`.toLocaleLowerCase().includes(query),
     )
     .sort((a, b) =>
       sort === 'departure'
@@ -206,10 +207,13 @@ export function MyTrips() {
                   </div>
                   <div className="saved-trip-main">
                     <small>
-                      {trip.details.destination.city_name}
-                      {trip.details.destination.country_name
-                        ? `, ${trip.details.destination.country_name}`
-                        : ''}
+                      {tripCities(trip).length > 1
+                        ? routeName(trip)
+                        : `${trip.details.destination.city_name}${
+                            trip.details.destination.country_name
+                              ? `, ${trip.details.destination.country_name}`
+                              : ''
+                          }`}
                     </small>
                     <h2>{trip.title}</h2>
                     <p>

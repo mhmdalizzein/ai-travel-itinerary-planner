@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
-import { todayIn } from '../planner/live';
+import { today, todayIn } from '../planner/live';
 import { minutes, type Plan } from '../planner/model';
 import { useSavedTripOpener } from '../planner/useSavedTripOpener';
 import { dateLabel } from '../trips';
+import { cityOfDay, routeName } from '../planner/cities';
 import { findDestination, photo, photoCredit } from './city-photos';
 
 const dayMs = 86400000;
@@ -90,7 +91,7 @@ export function YourTrips({ rows }: { rows: ReturnType<typeof homeTrips> }) {
                 <span className="trip-status">{statusLabel(status, trip)}</span>
               </div>
               <div className="trip-card-body">
-                <h3>{trip.details.destination.city_name}</h3>
+                <h3>{routeName(trip)}</h3>
                 <p>
                   {dateLabel(trip.details.start_date)} – {dateLabel(trip.details.end_date)} ·{' '}
                   {trip.days.length} {trip.days.length === 1 ? 'day' : 'days'}
@@ -124,9 +125,11 @@ export function YourTrips({ rows }: { rows: ReturnType<typeof homeTrips> }) {
 export function TodayCard({ trip, open }: { trip: Plan; open: boolean }) {
   const navigate = useNavigate();
   const { requestOpen, confirmation } = useSavedTripOpener();
-  const now = todayIn(trip.details.destination.timezone_name);
+  const state = today(trip);
+  const now = state.phase === 'during' ? state : todayIn(trip.details.destination.timezone_name);
   const day = trip.days.find((d) => d.day_date === now.date);
   const index = day ? trip.days.indexOf(day) : -1;
+  const here = index >= 0 ? cityOfDay(trip, index).destination : trip.details.destination;
   const next = day?.activities.find((a) => minutes(a.start_time) > now.minute);
   const leave = next ? minutes(next.start_time) - (next.travel_minutes_before ?? 0) - 5 : null;
   const clock = (m: number) =>
@@ -135,7 +138,7 @@ export function TodayCard({ trip, open }: { trip: Plan; open: boolean }) {
     <section className="today-card" aria-labelledby="today-title">
       <div>
         <span className="today-kicker">
-          Today in {trip.details.destination.city_name}
+          Today in {here.city_name}
           {index >= 0 ? ` · day ${index + 1} of ${trip.days.length}` : ''}
         </span>
         <h2 id="today-title">

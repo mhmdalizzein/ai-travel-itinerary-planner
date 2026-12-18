@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import re
 
 from pydantic import Field, ValidationError
 
@@ -15,6 +16,28 @@ from .planner import LONG_WALK, destination_center, stay_leg, walk_minutes
 class StayChange(StrictModel):
     plan: dict
     query: str = Field(min_length=3, max_length=150)
+    # The day the traveller is looking at; on a trip through several cities its city is changed.
+    day_number: int | None = Field(default=None, ge=1, le=30)
+
+
+def _which_city(plan, query, day_number):
+    """The city whose hotel changes: the one the request names, else the day's city."""
+    from .multi_city import city_of_day
+
+    where = city_of_day(plan)
+    names = {}
+    for dest, _stay, index, _first in where:
+        names.setdefault(index, dest)
+    if len(names) < 2:
+        return 0, where
+    text = query.casefold()
+    for index, dest in names.items():
+        name = (dest.get("city_name") or "").casefold()
+        if name and re.search(rf"\b(?:in|at|for)\s+{re.escape(name)}\b", text):
+            return index, where
+    if day_number and day_number <= len(where):
+        return where[day_number - 1][2], where
+    return 0, where
 
 
 def _point(place):
@@ -32,7 +55,12 @@ def change_stay(body: StayChange, client=None):
         EditRequest.model_validate({"plan": plan, "day_number": 1, "message": "stay"})
     except ValidationError as error:
         raise ValueError("This trip couldn't be read. Reload it and try again.") from error
-    destination = plan["details"]["destination"]
+    target, where = _which_city(plan, body.query, body.day_number)
+    destination = (
+        next(dest for dest, _s, index, _f in where if index == target)
+        if where
+        else (plan["details"]["destination"])
+    )
     city = {
         "destination_id": destination.get("destination_id"),
         "city_name": destination["city_name"],
@@ -53,19 +81,24 @@ def change_stay(body: StayChange, client=None):
         raise ValueError(
             "This trip was made without planning answers. Plan it again with a place to stay."
         )
-    before = preferences.get("stay")
+    if target:
+        slot = preferences["cities"][target - 1]
+    else:
+        slot = preferences
+    before = slot.get("stay")
     if before and before.get("label") == stay["label"]:
         return {"kind": "clarification", "message": f"You're already staying at {stay['label']}."}
-    preferences["stay"] = stay
+    slot["stay"] = stay
+    several = len({index for *_x, index, _f in where}) > 1
     changes = [
         {
-            "label": "Place to stay",
+            "label": f"Place to stay in {destination['city_name']}" if several else "Place to stay",
             "before": before["label"] if before else "Not set",
             "after": stay["label"],
         }
     ]
     for number, day in enumerate(changed["days"], start=1):
-        if not day["activities"]:
+        if not day["activities"] or (where and where[number - 1][2] != target):
             continue
         first = day["activities"][0]
         place = _point(first.get("place"))
@@ -107,6 +140,11 @@ def change_stay(body: StayChange, client=None):
         "kind": "proposal",
         "plan": changed,
         "changes": changes,
-        "message": "Here's your trip from the new place to stay. Each day starts and ends there; travel times are estimates.",
+        "message": (
+            f"Here are your days in {destination['city_name']} from the new place to stay."
+            if several
+            else "Here's your trip from the new place to stay."
+        )
+        + " Each day starts and ends there; travel times are estimates.",
         "mode": "guided",
     }

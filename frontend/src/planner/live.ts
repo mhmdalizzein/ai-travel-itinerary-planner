@@ -1,4 +1,5 @@
 import { minutes, type Activity, type Plan } from './model';
+import { cityOfDay } from './cities';
 
 /** The date and minute of the day in the trip's own time zone. */
 export function todayIn(timeZone?: string, at = new Date()) {
@@ -36,7 +37,17 @@ export type Today =
 
 /** Where the traveller is in the trip right now. */
 export function today(plan: Plan, at = new Date()): Today {
-  const now = todayIn(plan.details.destination.timezone_name, at);
+  let now = todayIn(plan.details.destination.timezone_name, at);
+  // After a move to a city in another time zone, the clock is that city's.
+  const found = plan.days.findIndex((d) => d.day_date === now.date);
+  if (found > 0) {
+    const zone = cityOfDay(plan, found).destination.timezone_name;
+    if (zone && zone !== plan.details.destination.timezone_name) {
+      const local = todayIn(zone, at);
+      const there = plan.days.findIndex((d) => d.day_date === local.date);
+      if (there >= 0 && cityOfDay(plan, there).destination.timezone_name === zone) now = local;
+    }
+  }
   const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86400000;
   if (now.date < plan.details.start_date)
     return { phase: 'before', daysToGo: day(plan.details.start_date) - day(now.date) };

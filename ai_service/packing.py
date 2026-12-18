@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .ai import configured, structured
 from .geography import USER_AGENT
 from .models import StrictModel
+from .multi_city import city_of_day
 from .planner import destination_center
 from .providers import ProviderError
 from .weather import trip_weather
@@ -44,14 +45,12 @@ def _item(text, reason=""):
     return {"text": text, "reason": reason}
 
 
-def _weather(plan):
-    details = plan["details"]
-    destination = details["destination"]
+def _city_weather(destination, first, last):
     center = destination_center(
         {
             "destination_id": destination.get("destination_id"),
-            "city_name": destination["city_name"],
-            "country_code": destination["country_code"],
+            "city_name": destination.get("city_name") or "",
+            "country_code": destination.get("country_code") or "",
             **{k: destination[k] for k in ("latitude", "longitude") if k in destination},
         }
     )
@@ -62,11 +61,51 @@ def _weather(plan):
             center["latitude"],
             center["longitude"],
             destination.get("timezone_name") or "UTC",
-            date.fromisoformat(details["start_date"]),
-            date.fromisoformat(details["end_date"]),
+            first,
+            last,
         )
     except (ProviderError, ValueError):
         return None
+
+
+def _weather(plan):
+    """Each city's weather on its own days, joined; a city without weather is left out."""
+    details = plan["details"]
+    start = date.fromisoformat(details["start_date"])
+    spans = []  # (destination, first day index, last day index)
+    for n, (dest, _stay, index, _first) in enumerate(city_of_day(plan)):
+        if spans and spans[-1][3] == index:
+            spans[-1][2] = n
+        else:
+            spans.append([dest, n, n, index])
+    if not spans:
+        spans = [[details["destination"], 0, max(0, len(plan["days"]) - 1), 0]]
+    days, kinds, years = [], set(), set()
+    for dest, first, last, _index in spans:
+        found = _city_weather(dest, start + timedelta(days=first), start + timedelta(days=last))
+        if not found:
+            continue
+        kinds.add(found["kind"])
+        if "observed_year" in found:
+            years.add(found["observed_year"])
+        days += [{**d, "city": dest.get("city_name") or ""} for d in found["days"]]
+    if not days:
+        return None
+    # A forecast for some days and a past year for others is described as the past year.
+    kind = "past" if "past" in kinds else "forecast"
+    return {
+        "kind": kind,
+        "days": days,
+        **({"observed_year": max(years)} if kind == "past" and years else {}),
+    }
+
+
+def _where(days, multi):
+    """' in Seville' for the cities these days are in, when the trip has several."""
+    names = list(dict.fromkeys(d.get("city") for d in days if d.get("city")))
+    if not multi or not names:
+        return ""
+    return " in " + (names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1])
 
 
 def rule_list(plan, weather):
@@ -82,6 +121,23 @@ def rule_list(plan, weather):
         _item("Power adapter", "Check whether your plugs fit at your destination."),
         _item("Payment card and some cash", "Small places and tips are often cash only."),
     ]
+    cities = list(dict.fromkeys(dest.get("city_name") for dest, *_ in city_of_day(plan)))
+    multi = len(cities) > 1
+    if multi:
+        moves = len(cities) - 1
+        essentials.append(
+            _item(
+                "A bag you can carry on a train or plane",
+                f"You change city {'once' if moves == 1 else f'{moves} times'}"
+                f" ({' → '.join(cities)}) with all your luggage.",
+            )
+        )
+        essentials.append(
+            _item(
+                "Every hotel's address and booking",
+                "Each city has its own check-in; keep them offline on your phone.",
+            )
+        )
     if nights:
         essentials.append(
             _item(
@@ -109,26 +165,48 @@ def rule_list(plan, weather):
             if weather["kind"] == "forecast"
             else f"on these dates in {weather.get('observed_year')}"
         )
+        hot = [d for d in days if d["high_c"] == max(highs)]
+        cold = [d for d in days if d["low_c"] == min(lows)]
+        snow = [d for d in days if d["condition"] == "Snow"]
         if wet:
             weather_items.append(
                 _item(
                     "Umbrella or light rain jacket",
-                    f"Rain on {len(wet)} of {len(days)} days {basis}.",
+                    f"Rain on {len(wet)} of {len(days)} days{_where(wet, multi)} {basis}.",
                 )
             )
         if max(highs) >= 25:
             weather_items.append(
-                _item("Sunscreen, sunglasses and a hat", f"Highs up to {max(highs)}° {basis}.")
+                _item(
+                    "Sunscreen, sunglasses and a hat",
+                    f"Highs up to {max(highs)}°{_where(hot, multi)} {basis}.",
+                )
             )
             weather_items.append(_item("Refillable water bottle", "Long warm days on foot."))
         if min(lows) <= 10:
             weather_items.append(
                 _item(
-                    "A warm layer for mornings and evenings", f"Lows down to {min(lows)}° {basis}."
+                    "A warm layer for mornings and evenings",
+                    f"Lows down to {min(lows)}°{_where(cold, multi)} {basis}.",
                 )
             )
-        if any(d["condition"] == "Snow" for d in days):
-            weather_items.append(_item("Waterproof boots and gloves", f"Snow {basis}."))
+        if snow:
+            weather_items.append(
+                _item("Waterproof boots and gloves", f"Snow{_where(snow, multi)} {basis}.")
+            )
+        # Cities whose weather differs a lot need different clothes.
+        warmest = {}
+        for d in days:
+            if d.get("city"):
+                warmest[d["city"]] = max(warmest.get(d["city"], -99), d["high_c"])
+        if multi and len(warmest) > 1 and max(warmest.values()) - min(warmest.values()) >= 7:
+            ranked = sorted(warmest.items(), key=lambda item: -item[1])
+            weather_items.append(
+                _item(
+                    "Clothes for both warmer and cooler cities",
+                    "Highs " + ", ".join(f"{t}° in {city}" for city, t in ranked) + f" {basis}.",
+                )
+            )
     plans = []
     if walking >= 60 or len(activities) >= 6:
         plans.append(
@@ -167,12 +245,13 @@ _INSTRUCTIONS = (
 def ai_tips(plan, weather, groups, client):
     payload = {
         "city": plan["details"]["destination"]["city_name"],
+        "cities": list(dict.fromkeys(d.get("city_name") for d, *_ in city_of_day(plan))),
         "country": plan["details"]["destination"]["country_code"],
         "start_date": plan["details"]["start_date"],
         "end_date": plan["details"]["end_date"],
         "stops": [a["title"] for day in plan["days"] for a in day["activities"]][:40],
         "weather": [
-            {k: d[k] for k in ("date", "condition", "high_c", "low_c")}
+            {k: d[k] for k in ("date", "condition", "high_c", "low_c", "city") if k in d}
             for d in (weather or {}).get("days", [])
         ],
         "already_listed": [i["text"] for g in groups for i in g["items"]],
