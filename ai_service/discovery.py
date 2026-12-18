@@ -721,24 +721,29 @@ def build_discovery_preview(request):
         )
     client = httpx.Client(headers={"User-Agent": USER_AGENT})
     try:
-        places = discover_places(
-            request.details.destination,
-            request.preferences.interests_text,
-            request.preferences.exclude,
-            client,
-        )
-        plan = _preview_from(request, places)
-        add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
-        add_hotel(plan, client)
-        plan = frame_days(
-            plan, client, request.preferences.interests_text, request.preferences.exclude
-        )
-        from .hours import sight_hours
-        from .price_search import add_web_prices
+        from .multi_city import join, segments
 
-        return add_web_prices(sight_hours(plan, client), client)
+        plans = [_discover_city(part, client) for part in segments(request)]
+        return join(request, plans, client)
     finally:
         client.close()
+
+
+def _discover_city(request, client):
+    places = discover_places(
+        request.details.destination,
+        request.preferences.interests_text,
+        request.preferences.exclude,
+        client,
+    )
+    plan = _preview_from(request, places)
+    add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
+    add_hotel(plan, client)
+    plan = frame_days(plan, client, request.preferences.interests_text, request.preferences.exclude)
+    from .hours import sight_hours
+    from .price_search import add_web_prices
+
+    return add_web_prices(sight_hours(plan, client), client)
 
 
 def _preview_from(request, places):

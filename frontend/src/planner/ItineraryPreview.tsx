@@ -8,6 +8,7 @@ import { distanceKm, sourcePlace } from './curated';
 import { listedHours, openDuring } from './hours';
 import { googlePlaceUrl } from './google-maps';
 import { stayName, stayLeg } from './stay';
+import { cityOfDay, tripCities } from './cities';
 import { useTripWeather, weatherLine } from './weather';
 import { dateLabel } from '../trips';
 import { useAuth } from '../auth';
@@ -77,6 +78,7 @@ function frameIcon(id: string, title: string) {
   if (kind === 'leave') return '🚆';
   if (kind === 'free') return '☕';
   if (kind === 'evening') return '🌙';
+  if (kind === 'intercity') return /^Fly/.test(title) ? '✈' : '🚆';
   if (kind === 'arrive' || kind === 'airport') return '✈';
   return '🚕';
 }
@@ -133,7 +135,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
       ? 'Prices to confirm'
       : `${money(total.known, currency)}${total.unknown ? ' + prices to confirm' : ' estimated'}`;
   const dayWeather = weather?.days.find((w) => w.date === day.day_date);
-  const stay = plan.planning?.preferences.stay;
+  // On a multi-city trip each day has its own city and hotel.
+  const multi = tripCities(plan).length > 1;
+  const here = cityOfDay(plan, dayIndex);
+  const stay = here.stay;
   const lastPlace = [...day.activities].reverse().find((a) => coordinates(a.place))?.place;
   // A planned "Back to the hotel" entry replaces the generic return line.
   const framedReturn = day.activities.some((a) => a.activity_id.startsWith('frame-return'));
@@ -173,7 +178,10 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
             }}
           >
             <strong>Day {n + 1}</strong>
-            <span>{dateLabel(d.day_date)}</span>
+            <span>
+              {dateLabel(d.day_date)}
+              {multi ? ` · ${cityOfDay(plan, n).destination.city_name}` : ''}
+            </span>
           </button>
         ))}
       </div>
@@ -181,6 +189,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
         <div className="preview-schedule">
           <div className="preview-day-heading">
             <div>
+              {multi ? <p className="day-city">{here.destination.city_name}</p> : null}
               <h3>{day.day_title}</h3>
               <p>
                 {day.activities.length} {day.activities.length === 1 ? 'stop' : 'stops'}

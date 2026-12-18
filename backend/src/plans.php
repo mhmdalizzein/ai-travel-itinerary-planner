@@ -25,6 +25,29 @@ function plan_time(mixed $value): int
     return (int) substr($value, 0, 2) * 60 + (int) substr($value, 3, 2);
 }
 
+/**
+ * Further cities of a multi-city trip, in order. Each is reloaded from the destinations table,
+ * so the browser never chooses a city's coordinates or time zone. $dayTotal 0 skips the count.
+ */
+function valid_cities(PDO $pdo, mixed $cities, int $mainId, int $dayTotal): array
+{
+    if (!is_array($cities) || !array_is_list($cities) || count($cities) > 3) throw new HttpError(422, 'Check the cities on this trip.');
+    $clean = []; $used = 0; $ids = [$mainId];
+    $q = $pdo->prepare('SELECT destination_id,city_name,country_code,timezone_name,location_metadata FROM destinations WHERE destination_id=?');
+    foreach ($cities as $c) {
+        $id = is_array($c) ? ($c['destination']['destination_id'] ?? null) : null; $n = is_array($c) ? ($c['days'] ?? null) : null;
+        if (!is_int($id) || in_array($id, $ids, true) || !is_int($n) || $n < 1 || $n > 29) throw new HttpError(422, 'Check the cities on this trip.');
+        $q->execute([$id]);
+        if (!($row = $q->fetch())) throw new HttpError(422, 'Check the cities on this trip.');
+        $meta = $row['location_metadata'] ? json_decode($row['location_metadata'], true) : [];
+        $city = ['destination' => ['destination_id'=>(int)$row['destination_id'], 'city_name'=>$row['city_name'], 'country_code'=>$row['country_code'], 'timezone_name'=>$row['timezone_name'], ...array_intersect_key(is_array($meta) ? $meta : [], array_flip(['latitude','longitude','country_name','region','geonames_id','source_url','resolved_at']))], 'days' => $n];
+        if (isset($c['stay'])) $city['stay'] = valid_stay($c['stay']);
+        $clean[] = $city; $used += $n; $ids[] = $id;
+    }
+    if ($dayTotal && $used >= $dayTotal) throw new HttpError(422, 'Leave at least one day for the first city.');
+    return $clean;
+}
+
 function validate_plan(PDO $pdo, mixed $value): array
 {
     if (!$value instanceof stdClass) throw new HttpError(422, 'Send a valid itinerary.');
@@ -60,7 +83,11 @@ function validate_plan(PDO $pdo, mixed $value): array
             foreach ($prefs['resolved_exclusions'] as $term) plan_text($term,100);
         }
         if (isset($prefs['stay'])) $prefs['stay'] = valid_stay($prefs['stay']);
-        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin','journey','locks']))];
+        if (isset($prefs['cities'])) {
+            $clean = valid_cities($pdo, $prefs['cities'], (int)($p['details']['destination']['destination_id'] ?? 0), is_array($p['days'] ?? null) ? count($p['days']) : 0);
+            if ($clean) $prefs['cities'] = $clean; else unset($prefs['cities']);
+        }
+        $p['planning'] = ['method'=>$meta['method'],'routes'=>$meta['routes'],'preferences'=>array_intersect_key($prefs,array_flip(['focus','pace','start','walking','avoid','exclude','interests_text','day_style','resolved_exclusions','stay','origin','journey','locks','cities']))];
         if ($meta['routes'] === 'checked' && isset($meta['checkedAt'])) {
             $stamp = $meta['checkedAt'];
             if (!is_string($stamp) || !preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{3})?Z\z/', $stamp)) throw new HttpError(422, 'Check the route-check timestamp.');

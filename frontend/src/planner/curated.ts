@@ -1,6 +1,6 @@
 import catalog from '../../../database/curated-places.json';
 import { createEmptyPlan, clock, minutes, type Plan, type Activity } from './model';
-import type { ReviewedTrip } from '../trips';
+import type { Destination, ReviewedTrip } from '../trips';
 
 export type Stay = { label: string; latitude: number; longitude: number; source_url?: string };
 export type PlanningPreferences = {
@@ -18,6 +18,8 @@ export type PlanningPreferences = {
   origin?: string;
   /** Locked activities: id -> keep the place, or keep the place and its time. */
   locks?: Record<string, 'place' | 'time'>;
+  /** Further cities after the trip's destination, in order, each with its days and hotel. */
+  cities?: { destination: Destination; days: number; stay?: Stay }[];
   journey?: {
     arrive: string;
     depart: string;

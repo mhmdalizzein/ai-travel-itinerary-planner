@@ -1672,6 +1672,85 @@ progress::-moz-progress-bar {
   }
 }
 
+/* Multi-city: the city above a day, and the other cities' hotels. */
+.day-city {
+  margin: 0 0 0.15rem;
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.stay-cities {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.stay-cities ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  list-style: none;
+}
+.stay-cities li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--line);
+}
+.stay-cities li:first-child {
+  border-top: 0;
+}
+.stay-cities p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Multi-city: further cities under the dates. */
+.city-stops {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px dashed var(--line-strong);
+}
+.city-stops legend {
+  padding: 0;
+  font-weight: 600;
+}
+.city-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+.city-remove {
+  min-height: 2.75rem;
+}
+.city-split {
+  margin: 0;
+  color: var(--ink-soft);
+}
+.add-city {
+  justify-self: start;
+}
+@media (max-width: 520px) {
+  .city-stop {
+    grid-template-columns: minmax(0, 1fr) 8rem;
+  }
+  .city-remove {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 2rem;
+  }
+}
+
 /* ==========================================================================
    Trip workspace (itinerary, costs, flights)
    ========================================================================== */

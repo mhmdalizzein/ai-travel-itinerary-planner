@@ -558,80 +558,98 @@ def generate(request, *, client=None, progress=lambda s: None, checkpoint=lambda
     if owned:
         client = httpx.Client(headers={"User-Agent": USER_AGENT})
     try:
-        checkpoint()
-        progress("Finding source-listed places")
-        places = discover_places(
-            request.details.destination,
-            request.preferences.interests_text,
-            request.preferences.exclude,
-            client,
-        )
-        if request.details.budget_amount == "0.00" and not any(p["free"] for p in places):
-            raise PlanningError(
-                "The sources did not confirm free admission. A zero-budget plan cannot be verified; adjust the budget or use the example."
+        from .multi_city import join, segments
+
+        parts = segments(request)
+        plans = []
+        for part in parts:
+            city = part.details.destination.city_name
+            plans.append(
+                _generate_city(
+                    part,
+                    client,
+                    (lambda s, c=city: progress(f"{c}: {s}")) if len(parts) > 1 else progress,
+                    checkpoint,
+                )
             )
-        checkpoint()
-        progress("Understanding your interests and exclusions")
-        effective, selected, selection = select_places(request, places, client, checkpoint)
-        checkpoint()
-        progress("Grouping nearby stops")
-        assignments = assign_places(effective, selected, selection.must_visit_ids)
-        scheduled = {i for d in assignments for i in d.place_ids}
-        now = datetime.now(timezone.utc)
-        venues = [
-            Venue(
-                id=p["id"],
-                name=p["name"],
-                latitude=p["latitude"],
-                longitude=p["longitude"],
-                tag=p["tag"],
-                avoid_tags=p["avoidTags"],
-                unverified_constraints=["Hills and stairs", "Busy landmarks"],
-                known_free=p["free"],
-                visit_minutes=p["duration"],
-                opening_windows={},
-                hours_basis="unknown",
-                source_url=p["source"],
-                retrieved_at=now,
-                attributions=[
-                    "OpenStreetMap contributors (ODbL)"
-                    if p["id"].startswith("osm-")
-                    else "Wikidata/Wikipedia; destination resolved through Open-Meteo/GeoNames"
-                ],
-            )
-            for p in selected
-            if p["id"] in scheduled
-        ]
-        progress("Checking walking routes")
-        legs = walking_legs(assignments, venues, client, checkpoint)
-        assignments, legs = trim_long_walks(
-            assignments, legs, effective.preferences.walking, selection.must_visit_ids
-        )
-        if not set(selection.must_visit_ids) <= {i for d in assignments for i in d.place_ids}:
-            raise PlanningError(
-                "A must-see place is too far to walk from the rest of its day. Adjust the days or priorities."
-            )
-        kept = {i for d in assignments for i in d.place_ids}
-        venues = [v for v in venues if v.id in kept]
-        stay_checked = stay_walks(effective.preferences.stay, assignments, venues, client)
-        evidence = Evidence(venues=venues, days=assignments, legs=legs)
-        proposal = assemble(effective, evidence, client, checkpoint, progress)
-        checkpoint()
-        progress("Validating your itinerary")
-        plan = to_plan(effective, evidence, proposal, stay_checked)
-        progress("Choosing places for lunch")
-        add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
-        progress("Choosing a hotel for your budget")
-        add_hotel(plan, client)
-        progress("Choosing breakfast and dinner near your days")
-        plan = frame_days(
-            plan, client, request.preferences.interests_text, request.preferences.exclude
-        )
-        progress("Checking opening hours")
-        plan = sight_hours(plan, client)
-        # Current prices and hours from the web, with their source; estimates stay otherwise.
-        plan = add_web_prices(plan, client, progress)
-        return {"plan": plan}
+        if len(plans) > 1:
+            progress("Joining the cities and the journeys between them")
+        return {"plan": join(request, plans, client)}
     finally:
         if owned:
             client.close()
+
+
+def _generate_city(request, client, progress, checkpoint):
+    """One city, from its sources to a validated day-by-day plan."""
+    checkpoint()
+    progress("Finding source-listed places")
+    places = discover_places(
+        request.details.destination,
+        request.preferences.interests_text,
+        request.preferences.exclude,
+        client,
+    )
+    if request.details.budget_amount == "0.00" and not any(p["free"] for p in places):
+        raise PlanningError(
+            "The sources did not confirm free admission. A zero-budget plan cannot be verified; adjust the budget or use the example."
+        )
+    checkpoint()
+    progress("Understanding your interests and exclusions")
+    effective, selected, selection = select_places(request, places, client, checkpoint)
+    checkpoint()
+    progress("Grouping nearby stops")
+    assignments = assign_places(effective, selected, selection.must_visit_ids)
+    scheduled = {i for d in assignments for i in d.place_ids}
+    now = datetime.now(timezone.utc)
+    venues = [
+        Venue(
+            id=p["id"],
+            name=p["name"],
+            latitude=p["latitude"],
+            longitude=p["longitude"],
+            tag=p["tag"],
+            avoid_tags=p["avoidTags"],
+            unverified_constraints=["Hills and stairs", "Busy landmarks"],
+            known_free=p["free"],
+            visit_minutes=p["duration"],
+            opening_windows={},
+            hours_basis="unknown",
+            source_url=p["source"],
+            retrieved_at=now,
+            attributions=[
+                "OpenStreetMap contributors (ODbL)"
+                if p["id"].startswith("osm-")
+                else "Wikidata/Wikipedia; destination resolved through Open-Meteo/GeoNames"
+            ],
+        )
+        for p in selected
+        if p["id"] in scheduled
+    ]
+    progress("Checking walking routes")
+    legs = walking_legs(assignments, venues, client, checkpoint)
+    assignments, legs = trim_long_walks(
+        assignments, legs, effective.preferences.walking, selection.must_visit_ids
+    )
+    if not set(selection.must_visit_ids) <= {i for d in assignments for i in d.place_ids}:
+        raise PlanningError(
+            "A must-see place is too far to walk from the rest of its day. Adjust the days or priorities."
+        )
+    kept = {i for d in assignments for i in d.place_ids}
+    venues = [v for v in venues if v.id in kept]
+    stay_checked = stay_walks(effective.preferences.stay, assignments, venues, client)
+    evidence = Evidence(venues=venues, days=assignments, legs=legs)
+    proposal = assemble(effective, evidence, client, checkpoint, progress)
+    checkpoint()
+    progress("Validating your itinerary")
+    plan = to_plan(effective, evidence, proposal, stay_checked)
+    progress("Choosing places for lunch")
+    add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
+    progress("Choosing a hotel for your budget")
+    add_hotel(plan, client)
+    progress("Choosing breakfast and dinner near your days")
+    plan = frame_days(plan, client, request.preferences.interests_text, request.preferences.exclude)
+    progress("Checking opening hours")
+    plan = sight_hours(plan, client)
+    # Current prices and hours from the web, with their source; estimates stay otherwise.
+    return add_web_prices(plan, client, progress)

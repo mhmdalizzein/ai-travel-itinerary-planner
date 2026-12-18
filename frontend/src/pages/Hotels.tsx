@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { Plan } from '../planner/model';
 import { useHotelPicks, type Pick } from '../planner/hotel-picks';
 import { usePlanner } from '../planner/context';
+import { tripCities } from '../planner/cities';
 import { PlanLayout } from '../planner/PlanLayout';
 import { EmptyPlan } from '../planner/EmptyPlan';
 import { bestArea, hotelLinks, nights } from '../planner/hotels';
@@ -48,6 +49,26 @@ export function Hotels() {
                 {anyTransit ? ', on foot or by bus, train or taxi' : ' on foot'} (estimate).
               </p>
             ) : null}
+          </div>
+        ) : null}
+
+        {tripCities(plan).length > 1 ? (
+          <div className="stay-cities">
+            <h3>Hotels in your other cities</h3>
+            <ul>
+              {tripCities(plan)
+                .slice(1)
+                .map((c) => (
+                  <li key={c.destination.destination_id}>
+                    <strong>{c.destination.city_name}</strong>
+                    <span>
+                      {c.days} {c.days === 1 ? 'day' : 'days'} ·{' '}
+                      {c.stay ? stayName(c.stay) : 'Hotel to choose'}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+            <p>Picked for your budget when the trip was built. Compare prices before you book.</p>
           </div>
         ) : null}
 

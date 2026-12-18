@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
 import { today } from './live';
+import { tripCities } from './cities';
 import { isSample, allActivities, estimate, money, cents } from './model';
 import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
@@ -66,7 +67,11 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
           <div>
             <div className="trip-meta-line">
               <strong className="destination-label">
-                {destination.city_name}, {country}
+                {tripCities(plan).length > 1
+                  ? tripCities(plan)
+                      .map((c) => c.destination.city_name)
+                      .join(' → ')
+                  : `${destination.city_name}, ${country}`}
               </strong>
               {isSample(plan) ? <span className="sample-tag">Example</span> : null}
             </div>

@@ -93,12 +93,16 @@ class JobManager:
             return {"job_id": job_id}
 
     def _run(self, job_id, kind, request):
+        # Each further city is planned in full, so a multi-city trip gets more time.
+        more = len(getattr(getattr(request, "preferences", None), "cities", None) or [])
+        limit = min(300 + 150 * more, 660)
+
         def checkpoint():
             with self.lock:
                 job = self.jobs[job_id]
                 if job["cancel"].is_set():
                     raise Cancelled()
-                if self.now() - job["started"] > 300:
+                if self.now() - job["started"] > limit:
                     raise ProviderError(
                         "AI planning took too long. Your old trip and answers are unchanged."
                     )

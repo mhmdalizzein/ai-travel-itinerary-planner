@@ -11,6 +11,7 @@ import { PlanningChoices } from '../components/PlanningChoices';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { TripOutline } from '../components/TripOutline';
 import { IdeaChips } from '../components/IdeaChips';
+import { CityStops } from '../components/CityStops';
 import { detailsInput, romeDetails } from '../demo/rome';
 import catalog from '../demo/catalog.json';
 import {
@@ -94,6 +95,15 @@ export function GuidedPlanner() {
   const [buildStage, setBuildStage] = useState('');
   const [buildSteps, setBuildSteps] = useState<string[]>([]);
   const [placeChoices, setPlaceChoices] = useState<string[]>([]);
+  // Further cities as typed; each is looked up when the traveller moves on from step 1.
+  const [stops, setStops] = useState<{ text: string; days: number; destination?: Destination }[]>(
+    () =>
+      (preferences.cities ?? []).map((c) => ({
+        text: cityLabel(c.destination),
+        days: c.days,
+        destination: c.destination,
+      })),
+  );
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   useEffect(() => {
     const abort = new AbortController();
@@ -248,6 +258,7 @@ export function GuidedPlanner() {
           if (!abort.signal.aborted) setResolving(false);
         }
       }
+      if (!(await resolveStops(current))) return;
     }
     const invalid = validateTrip(current, catalog);
     if (step === 0 && !preferences.origin?.trim())
@@ -275,7 +286,61 @@ export function GuidedPlanner() {
     }
     go(step + 1);
   }
+  /** Checks and looks up the further cities. False when the traveller has something to fix. */
+  async function resolveStops(current: TripInput) {
+    const total = dayCount(current.start_date, current.end_date) ?? 0;
+    const filled = stops.filter((s) => s.text.trim());
+    if (filled.length !== stops.length) setStops(filled);
+    const fail = (text: string) => {
+      setErrors({ cities: text });
+      setMessage('Check the cities on your trip.');
+      requestAnimationFrame(() => feedback.current?.focus());
+      return false;
+    };
+    if (filled.length && filled.reduce((n, s) => n + s.days, 0) >= total)
+      return fail(
+        `Your ${total} days must leave at least one day for ${current.destination?.city_name ?? 'the first city'}.`,
+      );
+    const resolved: typeof stops = [];
+    for (const stop of filled) {
+      if (stop.destination) {
+        resolved.push(stop);
+        continue;
+      }
+      setResolving(true);
+      setMessage(`Finding ${stop.text.trim()}…`);
+      try {
+        const { destination: d } = await post<{ destination: Destination }>(
+          '/destinations/resolve',
+          { query: stop.text.trim() },
+        );
+        if (!d || !Number.isInteger(d.destination_id)) throw new Error('not found');
+        resolved.push({ ...stop, text: cityLabel(d), destination: d });
+      } catch (e) {
+        setResolving(false);
+        return fail(
+          e instanceof Error && e.message !== 'not found'
+            ? `${stop.text.trim()}: ${e.message}`
+            : `We couldn’t find ${stop.text.trim()}. Check the spelling or add the country.`,
+        );
+      }
+      setResolving(false);
+    }
+    const ids = [
+      current.destination?.destination_id,
+      ...resolved.map((s) => s.destination!.destination_id),
+    ];
+    if (new Set(ids).size !== ids.length) return fail('Add each city once.');
+    setStops(resolved);
+    const cities = resolved.map((s) => ({ destination: s.destination!, days: s.days }));
+    const { cities: _old, ...rest } = preferences;
+    void _old;
+    setPreferences(cities.length ? { ...rest, cities } : rest);
+    setMessage('');
+    return true;
+  }
   function useExample() {
+    setStops([]);
     update({
       ...detailsInput(romeDetails()),
       destination: romeDetails().destination,
@@ -410,6 +475,20 @@ export function GuidedPlanner() {
   const rows = [
     ['Travelling from', preferences.origin?.trim() || 'Add where you’re travelling from', 0],
     ['Destination', city ? cityLabel(city) : 'Choose a city', 0],
+    ...(preferences.cities?.length
+      ? [
+          [
+            'Route',
+            [
+              `${city?.city_name ?? 'First city'}: ${(dayCount(input.start_date, input.end_date) ?? 0) - preferences.cities.reduce((n, c) => n + c.days, 0)} days`,
+              ...preferences.cities.map(
+                (c) => `${c.destination.city_name}: ${c.days} ${c.days === 1 ? 'day' : 'days'}`,
+              ),
+            ].join(' → '),
+            0,
+          ] as const,
+        ]
+      : []),
     [
       'Dates',
       dayCount(input.start_date, input.end_date) !== null
@@ -598,6 +677,19 @@ export function GuidedPlanner() {
                       </div>
                     ))}
                   </div>
+                  {!input.example_mode ? (
+                    <CityStops
+                      stops={stops}
+                      total={dayCount(input.start_date, input.end_date) ?? 0}
+                      first={city?.city_name ?? input.destination_text?.split(',')[0] ?? ''}
+                      error={errors.cities}
+                      onChange={(next) => {
+                        setStops(next);
+                        setErrors({});
+                        setMessage('');
+                      }}
+                    />
+                  ) : null}
                 </div>
               ) : null}
               {step === 1 ? (
@@ -682,7 +774,14 @@ export function GuidedPlanner() {
                       />
                     ) : null}
                     <div>
-                      <strong>{city?.city_name}</strong>
+                      <strong>
+                        {[
+                          city?.city_name,
+                          ...(preferences.cities ?? []).map((c) => c.destination.city_name),
+                        ]
+                          .filter(Boolean)
+                          .join(' → ')}
+                      </strong>
                       <p>{dayCount(input.start_date, input.end_date)} days, at your pace</p>
                     </div>
                   </div>

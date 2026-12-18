@@ -45,6 +45,10 @@ function shared_trip(PDO $pdo): array
             $plan['planning']['preferences'],
             array_flip(['interests_text', 'day_style', 'exclude', 'resolved_exclusions', 'stay', 'origin', 'journey', 'locks'])
         ) + ['exclude' => ''];
+        // The cities and their days stay; the hotel in each does not.
+        foreach ($plan['planning']['preferences']['cities'] ?? [] as $i => $city) {
+            unset($plan['planning']['preferences']['cities'][$i]['stay']);
+        }
     }
     unset($plan['version'], $plan['saved_at']);
     return ['plan' => $plan];

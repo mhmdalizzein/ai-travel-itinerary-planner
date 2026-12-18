@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { Plan } from './model';
+import { tripCities } from './cities';
 import { stayName } from './stay';
 import { nights } from './hotels';
 import { useHotelPicks } from './hotel-picks';
@@ -30,7 +31,13 @@ export function TripChecklist({ plan }: { plan: Plan }) {
           <strong>{stay ? stayName(stay) : 'Place to stay'}</strong>
           <small>
             {stay
-              ? 'Each day starts and ends here'
+              ? tripCities(plan).length > 1
+                ? `In ${plan.details.destination.city_name}; ${tripCities(plan)
+                    .slice(1)
+                    .map((c) => (c.stay ? `${stayName(c.stay)} in ${c.destination.city_name}` : ''))
+                    .filter(Boolean)
+                    .join(', ')}`
+                : 'Each day starts and ends here'
               : count
                 ? top
                   ? `${top.matches ? `${picks!.tier_label} pick` : 'Suggested'}: ${top.name}${top.stars ? ` ${'★'.repeat(top.stars)}` : ''}`

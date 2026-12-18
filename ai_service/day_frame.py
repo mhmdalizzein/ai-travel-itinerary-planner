@@ -184,11 +184,6 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
     }
     plan = unframe(plan)
     prefs = (plan.get("planning") or {}).get("preferences") or {}
-    stay = _point(prefs.get("stay")) if prefs.get("stay") else None
-    if stay:
-        stay["name"] = (
-            re.sub(r"\s*★+$", "", prefs["stay"].get("label", "your hotel")) or "your hotel"
-        )
     used = {
         m.group(1)
         for d in plan.get("days", [])
@@ -200,36 +195,65 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
         for entry, _ in held.values()
     }
     cafe_cat = next(c for c in CATEGORIES if c["key"] == "cafe")
-    breakfast_spots = []
-    if stay:
-        try:
-            breakfast_spots = [
-                c
-                for c in search_category(
-                    cafe_cat, stay["latitude"], stay["longitude"], client, interests, rng
+    # On a multi-city trip each day has its own city and hotel.
+    from .multi_city import city_of_day
+
+    where = city_of_day(plan)
+    stays, cafes = {}, {}
+
+    def stay_of(index, raw):
+        if index not in stays:
+            point = _point(raw) if raw else None
+            if point:
+                point["name"] = (
+                    re.sub(r"\s*★+$", "", raw.get("label", "your hotel")) or "your hotel"
                 )
-                if c["_km"] <= 0.6
-                and not re.search(
-                    # Not breakfast places, even when the map calls them a café.
-                    r"bubble tea|ice cream|juice|shisha|hookah|\bgelat|\bice\b|pizz|burger|"
-                    r"kebab|sushi|ramen|steak|grill|wine bar|cocktail|\bpub\b|brewery",
-                    f"{c['name']} {c['description']}",
-                    re.I,
-                )
-            ]
-        except ProviderError:
-            breakfast_spots = []
+            stays[index] = point
+        return stays[index]
+
+    def breakfast_near(index, stay):
+        if index in cafes:
+            return cafes[index]
+        found = []
+        if stay:
+            try:
+                found = [
+                    c
+                    for c in search_category(
+                        cafe_cat, stay["latitude"], stay["longitude"], client, interests, rng
+                    )
+                    if c["_km"] <= 0.6
+                    and not re.search(
+                        # Not breakfast places, even when the map calls them a café.
+                        r"bubble tea|ice cream|juice|shisha|hookah|\bgelat|\bice\b|pizz|burger|"
+                        r"kebab|sushi|ramen|steak|grill|wine bar|cocktail|\bpub\b|brewery",
+                        f"{c['name']} {c['description']}",
+                        re.I,
+                    )
+                ]
+            except ProviderError:
+                found = []
+        cafes[index] = found
+        return found
+
     journey = prefs.get("journey") or {}
     details = plan.get("details", {})
-    dest = details.get("destination", {})
     origin = prefs.get("origin", "")
     abroad = bool(journey.get("abroad", True))
     days = plan.get("days", [])
     for number, day in enumerate(days):
+        dest, raw_stay, city, first_here = where[number]
+        stay = stay_of(city, raw_stay)
+        breakfast_spots = breakfast_near(city, stay)
         acts = day.get("activities", [])
         before, after, ready, cutoff = [], [], None, None
         if number == 0 and journey.get("arrive"):
             before, acts, ready = _arrival(acts, journey, stay, dest, details, origin)
+        elif first_here and city > 0:
+            prev_dest, prev_raw, prev_city, _ = where[number - 1]
+            before, acts, ready = _intercity(
+                acts, prev_dest, dest, stay_of(prev_city, prev_raw), stay
+            )
         if number == len(days) - 1 and journey.get("depart"):
             after, acts, cutoff = _departure(acts, journey, stay, dest, details, origin, abroad)
             if ready is not None and cutoff < ready:
@@ -547,6 +571,55 @@ def _arrival(acts, journey, stay, dest, details, origin):
             )
         )
         ready = arrive
+    return _settle(entries, acts, ready, stay, base)
+
+
+def _intercity(acts, prev, dest, prev_stay, stay):
+    """The first day in a new city: check out, travel, check in, then that city's visits."""
+    from .multi_city import leg_between
+
+    by, minutes, how = leg_between(prev, dest)
+    entries = []
+    leave = 9 * 60 + 30
+    if prev_stay:
+        entries.append(
+            _entry(
+                "bags",
+                f"Check out of {prev_stay['name']}",
+                leave - 30,
+                leave,
+                "Confirm check-out time with the hotel; many keep bags for a few hours.",
+                cost={
+                    "category": "activity",
+                    "estimated_amount": "0.00",
+                    "estimate_source": "Included in your hotel stay",
+                },
+            )
+        )
+    city = dest.get("city_name") or "the next city"
+    hours = f"{minutes // 60} h {minutes % 60:02d} min" if minutes % 60 else f"{minutes // 60} h"
+    entries.append(
+        _entry(
+            "intercity",
+            f"Fly to {city}" if by == "flight" else f"Train or coach to {city}",
+            leave,
+            leave + minutes,
+            f"From {prev.get('city_name') or 'the last city'}: {how}. About {hours} door to door "
+            "(estimate, not a timetable). Compare times and fares before you book; nothing is "
+            "booked.",
+            cost={
+                "category": "local_travel",
+                "estimated_amount": None,
+                "estimate_source": "Fare to confirm",
+            },
+        )
+    )
+    base = stay or {**dest, "name": "the city centre"}
+    return _settle(entries, acts, leave + minutes, stay, base)
+
+
+def _settle(entries, acts, ready, stay, base):
+    """Check in, then move the day's visits after it, while they still end by 18:30."""
     if stay:
         entries.append(
             _entry(
@@ -564,6 +637,22 @@ def _arrival(acts, journey, stay, dest, details, origin):
             )
         )
         ready += 30
+    lunch = next((a for a in acts if re.match(r"lunch\b", a.get("title", ""), re.I)), None)
+    if lunch and acts[0] is not lunch and 11 * 60 + 30 <= ready <= 14 * 60 + 30:
+        # Arriving around midday: lunch first, then the visits one after another.
+        kept, cursor, prev = [], ready + 5, base
+        for a in [lunch] + [x for x in acts if x is not lunch]:
+            place = _point(a.get("place"))
+            travel = stay_leg(prev, place) if place else 0
+            begin = _up5(cursor + travel + 5)
+            end = begin + _minute(a["end_time"]) - _minute(a["start_time"])
+            if end > 18 * 60 + 30:
+                break
+            a["start_time"], a["end_time"] = _clock(begin), _clock(end)
+            a["travel_minutes_before"] = travel if place else a.get("travel_minutes_before")
+            kept.append(a)
+            cursor, prev = end, place or prev
+        return entries, kept, ready
     # The day's visits move to after check-in, in the same order, while they still end by 18:30.
     kept, delta, seen_place = [], None, False
     for a in acts:

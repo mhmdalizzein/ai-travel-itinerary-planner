@@ -16,7 +16,7 @@ export async function runAIJob<T>(
   onTerminal: () => void,
 ): Promise<T> {
   let jobId: string | undefined;
-  const combined = AbortSignal.any([signal, AbortSignal.timeout(360000)]);
+  const combined = AbortSignal.any([signal, AbortSignal.timeout(720000)]);
   const cancel = () => {
     onTerminal();
     void post('/planning/cancel', jobId ? { job_id: jobId } : { request_id: requestId }).catch(

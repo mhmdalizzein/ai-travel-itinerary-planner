@@ -47,6 +47,8 @@ function preview_itinerary(PDO $pdo, array $body, bool $discover = false): array
     $details = validate_trip_details($pdo, (array)$body['details']);
     $preferences = (array)$body['preferences'];
     $preferences['focus'] = array_column($details['interests'], 'name');
+    // Further cities come from the destinations table, never from the browser.
+    if (isset($preferences['cities'])) { $cities = valid_cities($pdo, json_decode(json_encode($preferences['cities'], JSON_THROW_ON_ERROR), true), (int)$details['destination']['destination_id'], (int)($details['day_count'] ?? 0)); if ($cities) $preferences['cities'] = $cities; else unset($preferences['cities']); }
     // PHP resolves trusted city, dates, budget and interests before the private Python boundary.
     $response = planning_service($discover ? '/v1/discover' : '/v1/preview', ['details'=>$details, 'preferences'=>$preferences]);
     if (!is_array($response['plan'] ?? null)) throw new HttpError(503, 'No usable itinerary was returned.');

@@ -46,40 +46,6 @@ class Journey(StrictModel):
     abroad: bool = True
 
 
-class Preferences(StrictModel):
-    focus: list[InterestName] = Field(min_length=1, max_length=6)
-    pace: Literal[2, 3]
-    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
-    walking: Literal["walk", "short"]
-    avoid: list[AvoidName] = Field(max_length=4)
-    exclude: str = Field(max_length=1000)
-    interests_text: str = Field(default="", max_length=1000)
-    day_style: str = Field(default="", max_length=1000)
-    resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
-    stay: Stay | None = None
-    origin: str = Field(default="", max_length=150)
-    journey: Journey | None = None
-    # Locked activities: id -> "place" (keep it) or "time" (keep it and its time).
-    locks: dict[str, Literal["place", "time"]] = Field(default_factory=dict, max_length=200)
-
-    @field_validator("locks", mode="before")
-    @classmethod
-    def empty_locks(cls, value):
-        return {} if value == [] else value  # an empty PHP array arrives as []
-
-    @model_validator(mode="after")
-    def unique_choices(self):
-        if len(set(self.focus)) != len(self.focus) or len(set(self.avoid)) != len(self.avoid):
-            raise ValueError("Choose each preference once")
-        if any(ord(c) < 32 and c not in "\n\t" for c in self.exclude):
-            raise ValueError("Invalid exclusion text")
-        if any(not term.strip() or len(term) > 100 for term in self.resolved_exclusions):
-            raise ValueError("Invalid resolved exclusions")
-        if any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,149}", k) for k in self.locks):
-            raise ValueError("Invalid locked activity")
-        return self
-
-
 class Destination(StrictModel):
     destination_id: int = Field(strict=True, ge=1)
     city_name: str = Field(min_length=1, max_length=100)
@@ -101,6 +67,50 @@ class Destination(StrictModel):
         except ZoneInfoNotFoundError as error:
             raise ValueError("Unknown destination time zone") from error
         return value
+
+
+class CityStop(StrictModel):
+    """A further city on a multi-city trip, after the trip's main destination."""
+
+    destination: Destination
+    days: int = Field(strict=True, ge=1, le=29)
+    stay: Stay | None = None
+
+
+class Preferences(StrictModel):
+    focus: list[InterestName] = Field(min_length=1, max_length=6)
+    pace: Literal[2, 3]
+    start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    walking: Literal["walk", "short"]
+    avoid: list[AvoidName] = Field(max_length=4)
+    exclude: str = Field(max_length=1000)
+    interests_text: str = Field(default="", max_length=1000)
+    day_style: str = Field(default="", max_length=1000)
+    resolved_exclusions: list[str] = Field(default_factory=list, max_length=30)
+    stay: Stay | None = None
+    origin: str = Field(default="", max_length=150)
+    journey: Journey | None = None
+    # Locked activities: id -> "place" (keep it) or "time" (keep it and its time).
+    locks: dict[str, Literal["place", "time"]] = Field(default_factory=dict, max_length=200)
+    # Further cities, in order, each with its share of the days; the first city gets the rest.
+    cities: list[CityStop] = Field(default_factory=list, max_length=3)
+
+    @field_validator("locks", mode="before")
+    @classmethod
+    def empty_locks(cls, value):
+        return {} if value == [] else value  # an empty PHP array arrives as []
+
+    @model_validator(mode="after")
+    def unique_choices(self):
+        if len(set(self.focus)) != len(self.focus) or len(set(self.avoid)) != len(self.avoid):
+            raise ValueError("Choose each preference once")
+        if any(ord(c) < 32 and c not in "\n\t" for c in self.exclude):
+            raise ValueError("Invalid exclusion text")
+        if any(not term.strip() or len(term) > 100 for term in self.resolved_exclusions):
+            raise ValueError("Invalid resolved exclusions")
+        if any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,149}", k) for k in self.locks):
+            raise ValueError("Invalid locked activity")
+        return self
 
 
 class Interest(StrictModel):
@@ -146,4 +156,13 @@ class PlanningRequest(StrictModel):
             center = destination_center(self.details.destination.model_dump())
             if center is None or distance_km(stay.model_dump(), center) > 40:
                 raise ValueError("The place you are staying must be near the destination")
+        cities = self.preferences.cities
+        if cities:
+            if sum(c.days for c in cities) >= self.details.day_count:
+                raise ValueError("Leave at least one day for the first city")
+            ids = [self.details.destination.destination_id] + [
+                c.destination.destination_id for c in cities
+            ]
+            if len(set(ids)) != len(ids):
+                raise ValueError("Add each city once")
         return self
