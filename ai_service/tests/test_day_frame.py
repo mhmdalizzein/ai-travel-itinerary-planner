@@ -319,3 +319,25 @@ def test_quiet_evenings_and_written_exclusions_skip_the_evening_walk(map_search)
         for a in frame_days(trip(), None, exclusion="viewpoints")["days"][0]["activities"]
     ]
     assert not any(t.startswith("Evening walk") for t in titles)
+
+
+def test_a_change_keeps_the_days_meals_when_they_still_fit(map_search):
+    from ai_service.day_frame import meals_of
+
+    map_search.answers["cafe"] = [hit("Kalei Coffee", "amenity", "cafe", osm_id=7)]
+    map_search.answers["restaurant"] = [
+        hit("Em Sherif", "amenity", "restaurant", lat=LAT + 0.0045, osm_id=10),
+        hit("Liza", "amenity", "restaurant", lat=LAT + 0.0046, osm_id=12),
+    ]
+    had = {("2027-05-04", "dinner"): "Liza", ("2027-05-04", "breakfast"): "Kalei Coffee"}
+    # Without a preference the nearer Em Sherif wins; with one, the day keeps Liza.
+    plain = frame_days(trip(), None, rng=random.Random(1))
+    kept = frame_days(trip(), None, rng=random.Random(1), prefer=had)
+    assert "Dinner at Em Sherif" in [a["title"] for a in plain["days"][0]["activities"]]
+    assert "Dinner at Liza" in [a["title"] for a in kept["days"][0]["activities"]]
+    assert meals_of(kept) == had
+    # A dinner that is no longer an option is simply chosen again.
+    gone = frame_days(
+        trip(), None, rng=random.Random(1), prefer={**had, ("2027-05-04", "dinner"): "Closed"}
+    )
+    assert "Dinner at Em Sherif" in [a["title"] for a in gone["days"][0]["activities"]]

@@ -164,8 +164,25 @@ def _number(day):
         a["sequence_no"] = n
 
 
-def frame_days(plan, client, interests="", exclusion="", rng=None):
-    """Add breakfast, dinner, an evening walk and the return to the hotel to every planned day."""
+def meals_of(plan):
+    """{(date, "breakfast"|"dinner"): place name} for the meals a plan already has."""
+    found = {}
+    for day in plan.get("days", []):
+        for a in day.get("activities", []):
+            kind = str(a.get("activity_id", "")).split("-")[1] if is_frame(a) else ""
+            m = re.match(r"(?:breakfast|dinner) at (.+)$", a.get("title", ""), re.I)
+            if kind in ("breakfast", "dinner") and m:
+                found[(day.get("day_date"), kind)] = m.group(1)
+    return found
+
+
+def frame_days(plan, client, interests="", exclusion="", rng=None, prefer=None):
+    """Add breakfast, dinner, an evening walk and the return to the hotel to every planned day.
+
+    `prefer` names the meals a day had before a change: when one is still a fitting option,
+    it is kept, so a change elsewhere in the day does not pick a new restaurant.
+    """
+    prefer = prefer or {}
     if os.environ.get("DAY_FRAME") == "0":
         return price_plan(plan)
     rng = rng or random.Random()
@@ -285,7 +302,8 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                 # Only cafés not listed as closed at that hour on that day.
                 spots = not_closed(breakfast_spots, day["day_date"], end - 50, end)
                 if spots:
-                    spot = spots[number % len(spots)]
+                    had = prefer.get((day["day_date"], "breakfast"))
+                    spot = next((o for o in spots if o["name"] == had), spots[number % len(spots)])
                     before.append(
                         _entry(
                             "breakfast",
@@ -328,6 +346,8 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
             begin = max(DINNER, _up5(last_end + 30))
             options = not_closed(options, day["day_date"], begin, begin + 90)
             options = [o for o in options if o["_km"] <= 0.8] or options
+            had = prefer.get((day["day_date"], "dinner"))
+            options = sorted(options, key=lambda o: o["name"] != had)  # stable: keeps the order
             if options:
                 pick = options[0]
                 used.add(pick["name"])
@@ -430,7 +450,7 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
     return price_plan(plan)
 
 
-def reframe(plan, client=None):
+def reframe(plan, client=None, prefer=None):
     """Rebuild the frame after an edit, from the trip's own written interests."""
     import httpx
 
@@ -443,7 +463,13 @@ def reframe(plan, client=None):
     try:
         from .hours import sight_hours
 
-        plan = frame_days(plan, client, prefs.get("interests_text", ""), prefs.get("exclude", ""))
+        plan = frame_days(
+            plan,
+            client,
+            prefs.get("interests_text", ""),
+            prefs.get("exclude", ""),
+            prefer=prefer,
+        )
         # A sight added by the edit gets its listed hours too (places seen before are cached).
         return sight_hours(plan, client)
     finally:
@@ -467,7 +493,17 @@ def around_edit(edit_fn):
         request = request.model_copy(update={"plan": unframe(original)})
         result = edit_fn(request, *args, **kwargs)
         if isinstance(result, dict) and isinstance(result.get("plan"), dict):
-            plan = reframe(result["plan"])
+            # The changed day keeps its breakfast and dinner when they still fit, unless the
+            # request is about that meal.
+            prefer = meals_of(original)
+            text = str(getattr(request, "message", "")).casefold()
+            for kind, words in (
+                ("dinner", r"dinner|supper|evening meal|restaurant|eat|food|cheap"),
+                ("breakfast", r"breakfast|brunch|caf[eé]|coffee|morning|eat|food|cheap"),
+            ):
+                if re.search(rf"\b(?:{words})", text):
+                    prefer = {k: v for k, v in prefer.items() if k[1] != kind}
+            plan = reframe(result["plan"], prefer=prefer)
             day_number = getattr(request, "day_number", None)
             if day_number and len(plan.get("days", [])) == len(original.get("days", [])):
                 # A day edit changes that day only: the others keep their meals exactly.
