@@ -67,6 +67,8 @@ class HotelRequest(StrictModel):
     plan: dict
     # Which city of a trip through several (0 is the first).
     city: int = Field(default=0, ge=0, le=3)
+    # Price the suggestions too (the Hotels tab); otherwise only the chosen hotel is priced.
+    prices: bool = False
 
 
 def budget_tier(details):
@@ -276,19 +278,32 @@ def hotel_picks(body: HotelRequest, client=None):
     stay = next(
         (s for _d, s, index, _f in city_of_stays(body.plan) if index == body.city and s), None
     )
-    asks = [(hotel["name"], (hotel["latitude"], hotel["longitude"])) for hotel in ranked]
-    if isinstance(stay, dict):
-        asks.append((_stay_label(stay.get("label")), (stay.get("latitude"), stay.get("longitude"))))
+    asks = (
+        [(hotel["name"], (hotel["latitude"], hotel["longitude"])) for hotel in ranked]
+        if body.prices
+        else []
+    )
+    stay_ask = (
+        (_stay_label(stay.get("label")), (stay.get("latitude"), stay.get("longitude")))
+        if isinstance(stay, dict)
+        else None
+    )
+    # The chosen hotel is often one of the picks: one search serves both.
+    if stay_ask and all(stay_ask[0] != name for name, _near in asks):
+        asks.append(stay_ask)
     # The searches run side by side so the answer stays quick.
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        prices = list(
-            pool.map(
-                lambda ask: hotel_price(
-                    ask[0], city_name, check_in, check_out, currency, near=ask[1]
+        found = dict(
+            zip(
+                [name for name, _near in asks],
+                pool.map(
+                    lambda ask: hotel_price(
+                        ask[0], city_name, check_in, check_out, currency, near=ask[1]
+                    ),
+                    asks,
                 ),
-                asks,
             )
         )
     picks = [
@@ -296,11 +311,11 @@ def hotel_picks(body: HotelRequest, client=None):
             **hotel,
             "walk_minutes": walk_minutes(hotel, centre) if points else None,
             "matches": fit(hotel, tier) == 0,
-            "price": price,
+            "price": found.get(hotel["name"]) if body.prices else None,
         }
-        for hotel, price in zip(ranked, prices)
+        for hotel in ranked
     ]
-    stay_price = prices[len(ranked)] if isinstance(stay, dict) else None
+    stay_price = found.get(stay_ask[0]) if stay_ask else None
     return {
         "tier": tier,
         "tier_label": TIERS[tier]["label"],

@@ -54,8 +54,48 @@ def _now():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
-def _search(params, client=None):
-    """SerpApi's answer for these parameters, from the day's cache when possible; None on failure."""
+# Automatic prices (itinerary, hotel list) stop here so a few searches stay for questions
+# the traveller asks in the chat.
+RESERVE = 10
+_left = {"at": None, "value": None}
+
+
+def searches_left(client=None):
+    """Searches left on the free plan, from SerpApi's account page (which costs none), checked
+    at most hourly; None when it can't be read."""
+    if not enabled():
+        return None
+    at = _left["at"]
+    if at and _now() - at < datetime.timedelta(hours=1):
+        return _left["value"]
+    owned = client is None
+    if owned:
+        client = httpx.Client()
+    try:
+        data = client.get(
+            "https://serpapi.com/account.json", params={"api_key": key()}, timeout=10
+        ).json()
+        value = int(data.get("total_searches_left", data.get("plan_searches_left")))
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
+        value = None
+    finally:
+        if owned:
+            client.close()
+    _left.update(at=_now(), value=value)
+    return value
+
+
+def used_up(asked=False, client=None):
+    """True when this month's free searches are spent (or only the reserve is left)."""
+    left = searches_left(client)
+    return left is not None and left <= (0 if asked else RESERVE)
+
+
+def _search(params, client=None, asked=False):
+    """SerpApi's answer for these parameters, from the day's cache when possible; None on failure.
+
+    asked: the traveller asked for this in the chat, so the reserve may be used.
+    """
     if not enabled():
         return None
     name = json.dumps(params, sort_keys=True)
@@ -69,6 +109,8 @@ def _search(params, client=None):
                 return hit["data"]
         except (KeyError, TypeError, ValueError):
             pass
+    if used_up(asked, client):
+        return None
     owned = client is None
     if owned:
         client = httpx.Client()
@@ -83,6 +125,8 @@ def _search(params, client=None):
     if response.status_code != 200 or not isinstance(data, dict) or data.get("error"):
         # Out of searches, refused key, or no results: the links still work.
         return None
+    if _left["value"] is not None:
+        _left["value"] -= 1
     with _lock:
         cache = _load()
         cache[name] = {"at": _now().isoformat(), "data": data}
@@ -143,8 +187,8 @@ def _offer(raw, currency):
     }
 
 
-def flight_fares(froms, tos, start, end="", currency="USD", client=None):
-    """The best real fares for these airports and dates, or None.
+def flight_offers(froms, tos, start, end="", currency="USD", client=None, asked=False):
+    """Every real fare Google Flights lists for these airports and dates, cheapest first, or None.
 
     froms/tos: airport codes, nearest first. A round trip when end is given.
     """
@@ -162,7 +206,7 @@ def flight_fares(froms, tos, start, end="", currency="USD", client=None):
     }
     if end:
         params["return_date"] = end
-    data = _search(params, client)
+    data = _search(params, client, asked)
     if not data:
         return None
     raw = (data.get("best_flights") or []) + (data.get("other_flights") or [])
@@ -170,20 +214,32 @@ def flight_fares(froms, tos, start, end="", currency="USD", client=None):
     if not offers:
         return None
     offers.sort(key=lambda o: (float(o["price"]), o["stops"], o["minutes"]))
-    cheapest = offers[0]
-    quickest = min(offers, key=lambda o: (o["stops"], o["minutes"], float(o["price"])))
-    shown = (
-        [cheapest]
-        + ([quickest] if quickest is not cheapest else [])
-        + [o for o in offers if o is not cheapest and o is not quickest]
-    )
     return {
-        "offers": shown[:3],
+        "offers": offers,
         "round_trip": bool(end),
         "link": str(data.get("search_metadata", {}).get("google_flights_url", "")),
         "checked": _now().date().isoformat(),
         "source": "Google Flights",
     }
+
+
+def fastest(offers):
+    return min(offers, key=lambda o: (o["minutes"] or 10**6, float(o["price"])))
+
+
+def flight_fares(froms, tos, start, end="", currency="USD", client=None):
+    """The cheapest, the fastest and the next cheapest real fares, or None."""
+    found = flight_offers(froms, tos, start, end, currency, client)
+    if not found:
+        return None
+    offers = found["offers"]
+    cheapest, quickest = offers[0], fastest(offers)
+    shown = (
+        [cheapest]
+        + ([quickest] if quickest is not cheapest else [])
+        + [o for o in offers if o is not cheapest and o is not quickest]
+    )
+    return {**found, "offers": shown[:3]}
 
 
 def _words(text):
@@ -267,4 +323,67 @@ def hotel_price(name, city, check_in, check_out, currency="USD", client=None, ne
         "link": str(data.get("search_metadata", {}).get("google_hotels_url", "")),
         "checked": _now().date().isoformat(),
         "source": "Google Hotels",
+    }
+
+
+def hotel_list(
+    query, check_in, check_out, currency="USD", client=None, cheapest=False, max_price=None
+):
+    """Hotels Google Hotels lists for a search such as "hotels near the Louvre, Paris", with
+    their real price for these nights. Asked for in the chat, so the reserve may be used."""
+    if not _future(check_in) or currency != "USD":
+        return None
+    try:
+        nights = (
+            datetime.date.fromisoformat(check_out) - datetime.date.fromisoformat(check_in)
+        ).days
+    except (TypeError, ValueError):
+        return None
+    if nights < 1:
+        return None
+    params = {
+        "engine": "google_hotels",
+        "q": query,
+        "check_in_date": check_in,
+        "check_out_date": check_out,
+        "adults": "1",
+        "currency": currency,
+        "hl": "en",
+        "gl": "us",
+    }
+    if cheapest:
+        params["sort_by"] = "3"
+    if max_price:
+        params["max_price"] = str(int(max_price))
+    data = _search(params, client, asked=True)
+    if not data:
+        return None
+    hotels = []
+    for item in data.get("properties") or []:
+        try:
+            night = float(item["rate_per_night"]["extracted_lowest"])
+            total = float((item.get("total_rate") or {}).get("extracted_lowest") or night * nights)
+            spot = item["gps_coordinates"]
+            lat, lon = float(spot["latitude"]), float(spot["longitude"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if night <= 0 or str(item.get("type", "hotel")).lower() != "hotel":
+            continue
+        hotels.append(
+            {
+                "name": str(item.get("name", ""))[:120],
+                "latitude": lat,
+                "longitude": lon,
+                "per_night": f"{night:.2f}",
+                "total": f"{total:.2f}",
+                "nights": nights,
+                "currency": currency,
+                "stars": item.get("extracted_hotel_class"),
+                "rating": item.get("overall_rating"),
+            }
+        )
+    return {
+        "hotels": hotels,
+        "link": str(data.get("search_metadata", {}).get("google_hotels_url", "")),
+        "checked": _now().date().isoformat(),
     }

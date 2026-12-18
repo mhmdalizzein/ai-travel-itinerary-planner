@@ -65,7 +65,7 @@ def serp(monkeypatch):
     monkeypatch.setenv("SERPAPI_API_KEY", "test-key")
     calls = []
 
-    def answer(params, client=None):
+    def answer(params, client=None, asked=False):
         calls.append(params)
         return {"google_flights": FLIGHTS, "google_hotels": HOTEL}[params["engine"]]
 
@@ -104,7 +104,7 @@ def test_a_list_without_this_hotel_gives_no_price(monkeypatch):
     monkeypatch.setattr(
         live_prices,
         "_search",
-        lambda params, client=None: {
+        lambda params, client=None, asked=False: {
             "properties": [{"name": "Another Inn", "rate_per_night": {"extracted_lowest": 90}}]
         },
     )
@@ -116,6 +116,8 @@ def test_searches_are_kept_for_a_day_and_failures_are_not(monkeypatch):
     asked = []
 
     def handler(request):
+        if "account.json" in str(request.url):
+            return httpx.Response(200, json={"total_searches_left": 200})
         asked.append(str(request.url))
         if "fail" in str(request.url):
             return httpx.Response(200, json={"error": "Your account has run out of searches."})
@@ -159,7 +161,7 @@ def test_flights_tab_search_returns_google_offers(serp):
 def test_a_hotel_far_from_the_chosen_one_gives_no_price(monkeypatch):
     monkeypatch.setenv("SERPAPI_API_KEY", "test-key")
     found = {**HOTEL, "gps_coordinates": {"latitude": 43.77, "longitude": 11.25}}
-    monkeypatch.setattr(live_prices, "_search", lambda params, client=None: found)
+    monkeypatch.setattr(live_prices, "_search", lambda params, client=None, asked=False: found)
     assert live_prices.hotel_price(
         "Hotel Regency", "Florence", LATER, BACK, near=(43.7705, 11.2502)
     )
@@ -180,7 +182,7 @@ def test_a_differently_named_hotel_down_the_street_gives_no_price(monkeypatch):
             }
         ]
     }
-    monkeypatch.setattr(live_prices, "_search", lambda params, client=None: other)
+    monkeypatch.setattr(live_prices, "_search", lambda params, client=None, asked=False: other)
     assert (
         live_prices.hotel_price("Hotel Regency", "Florence", LATER, BACK, near=(43.7705, 11.2502))
         is None

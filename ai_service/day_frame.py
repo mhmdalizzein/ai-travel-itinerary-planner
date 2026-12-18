@@ -541,7 +541,29 @@ def around_edit(edit_fn):
                 # A stop the edit added gets its real price too (most come from the cache).
                 from .official_prices import apply as apply_official
 
-                plan = apply_official(plan)
+                # Stops already in the trip keep their prices: a hotel change or a new start
+                # time never changes what a sight costs (the server checks exactly that).
+                had = {
+                    a.get("activity_id")
+                    for d in original.get("days", [])
+                    for a in d.get("activities", [])
+                }
+                before = {
+                    a.get("activity_id"): (copy.deepcopy(a.get("costs")), a.get("notes"))
+                    for d in plan.get("days", [])
+                    for a in d.get("activities", [])
+                }
+                # Meals and the way back are rebuilt with new ids; only a new sight needs a price.
+                if any(
+                    key not in had and not str(key).startswith(("frame-", "break-"))
+                    for key in before
+                ):
+                    plan = apply_official(plan)
+                for day in plan.get("days", []):
+                    for activity in day.get("activities", []):
+                        key = activity.get("activity_id")
+                        if key in had and key in before:
+                            activity["costs"], activity["notes"] = before[key]
             guard(original, plan)  # never drop, replace or move a locked activity
             result = {**result, "plan": plan}
         return result

@@ -21,6 +21,8 @@ from .models import Journey, PlanningRequest, StrictModel
 from .nearby import NearbyRequest, nearby
 from .packing import PackingRequest, packing_list
 from .planner import PlanningError, build_catalog_preview
+from .price_chat import PriceAsk
+from .price_chat import answer as answer_prices
 from .providers import ProviderError
 from .stay_edit import StayChange, change_stay
 from .weather import WeatherQuery, trip_weather
@@ -113,6 +115,20 @@ def create_app(service_token: str):
                 body.start_date,
                 body.end_date,
             )
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/prices/ask", dependencies=[Depends(authorize)])
+    def prices_ask(body: PriceAsk):
+        try:
+            return answer_prices(body)
+        except AmbiguousPlace as error:
+            return {
+                "kind": "answer",
+                "message": "Which one do you mean? " + "; ".join(error.choices),
+            }
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:

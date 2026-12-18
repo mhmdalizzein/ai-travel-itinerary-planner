@@ -244,7 +244,7 @@ function BudgetPicks({
   Heading: 'h3' | 'h4';
 }) {
   const navigate = useNavigate();
-  const { picks, error } = useHotelPicks(plan, true, city);
+  const { picks, error } = useHotelPicks(plan, true, city, true);
   const name = part.details.destination.city_name;
 
   return (

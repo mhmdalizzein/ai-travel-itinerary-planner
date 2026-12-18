@@ -142,19 +142,6 @@ export function Flights() {
     );
     return () => clearTimeout(timer);
   }, [results]);
-  // Opening the tab shows current fares from where the traveller said they set off, once.
-  const searchNow = useRef<() => void>(() => undefined);
-  const searchedOnOpen = useRef(false);
-  const savedOrigin = useRef(origin);
-  useEffect(() => {
-    const text = origin.trim();
-    // Only the city saved with the trip; a city the traveller types waits for Find flights.
-    if (!text || origin !== savedOrigin.current) searchedOnOpen.current = true;
-    const code = /^[A-Z]{3}$/.test(text) ? text : suggestions[0]?.code;
-    if (searchedOnOpen.current || !available || !code || !arrival) return;
-    searchedOnOpen.current = true;
-    searchNow.current();
-  }, [available, origin, suggestions, arrival]);
   if (!plan) return <EmptyPlan />;
   const currentPlan = plan;
   const originText = origin.trim();
@@ -237,7 +224,6 @@ export function Flights() {
       if (controller.current === abort && !abort.signal.aborted) setBusy(false);
     }
   }
-  searchNow.current = () => void search();
   return (
     <PlanLayout section="flights">
       <section className="flight-search" aria-labelledby="flights-title">

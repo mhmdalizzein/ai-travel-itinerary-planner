@@ -134,7 +134,8 @@ def ground_link(origin, destination):
     }
 
 
-def flights(origin, destination, details, one_way=False):
+def airports_for(origin, destination):
+    """(airports to leave from, airports to land at), nearest first, or None."""
     froms = airports_near(origin["latitude"], origin["longitude"], radius_km=150, limit=3)
     tos = airports_near(destination["latitude"], destination["longitude"], radius_km=150, limit=3)
     # Fly from your own country's airport when there is one (Beirut, not Damascus).
@@ -142,6 +143,36 @@ def flights(origin, destination, details, one_way=False):
     tos = [x for x in tos if x["country_code"] == destination["country_code"]] or tos
     if not froms or not tos or froms[0]["code"] == tos[0]["code"]:
         return None
+    return froms, tos
+
+
+def trip_journey(plan, origin_text, client=None):
+    """The flight the "Getting to" box prices: (from city, to city, airports, start, end)."""
+    details = plan.get("details", {})
+    dest = details.get("destination") or {}
+    if dest.get("latitude") is None or dest.get("longitude") is None:
+        raise ValueError("This trip's destination has no map position yet.")
+    origin = resolve_city(origin_text, client)
+    destination = {
+        "city_name": dest.get("city_name", ""),
+        "country_code": dest.get("country_code", ""),
+        "latitude": dest["latitude"],
+        "longitude": dest["longitude"],
+    }
+    from .multi_city import city_of_day
+
+    last = (city_of_day(plan) or [(dest,)])[-1][0] or dest
+    several = last.get("city_name") != dest.get("city_name") and last.get("latitude") is not None
+    pair = airports_for(origin, destination)
+    start = details.get("start_date", "")
+    return origin, destination, pair, start, "" if several else details.get("end_date", "")
+
+
+def flights(origin, destination, details, one_way=False):
+    pair = airports_for(origin, destination)
+    if not pair:
+        return None
+    froms, tos = pair
     a, b = froms[0], tos[0]
     km = distance_km(a, b)
     start, end = details.get("start_date", ""), details.get("end_date", "")

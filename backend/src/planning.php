@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there','/v1/journey'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there','/v1/journey','/v1/prices/ask','/v1/stay/change'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -68,6 +68,7 @@ function propose_itinerary_edit(PDO $pdo, array $body): array
     $message = $body['message'] ?? null;
     $day = $body['day_number'] ?? null;
     if (!is_string($message) || trim($message) === '' || mb_strlen($message) > 500 || !is_int($day) || $day < 1 || $day > count($plan['days'])) throw new HttpError(422, 'Choose a day and enter a request of up to 500 characters.');
+    if (price_request(trim($message))) return answer_price_request($pdo, $plan, trim($message), $day);
     $stay = stay_request(trim($message));
     if ($stay !== null) return propose_stay_change($pdo, $plan, $stay, $day);
     $response = planning_service('/v1/edit', ['plan'=>$plan, 'message'=>trim($message), 'day_number'=>$day]);
@@ -108,9 +109,32 @@ function stay_request(string $message): ?string
 }
 
 /** A new place to stay may change each day's times and first walk, and nothing else. */
-function propose_stay_change(PDO $pdo, array $plan, string $query, int $day = 1): array
+/** "Find a cheaper flight", "a faster one", "a hotel closer to the Louvre": a price question. */
+function price_request(string $message): bool
 {
-    $response = planning_service('/v1/stay/change', ['plan' => $plan, 'query' => $query, 'day_number' => $day]);
+    if (stay_request($message) !== null) return false;
+    if (preg_match('/\b(flights?|fly|flying|tickets?|fares?|airfares?|planes?|airlines?)\b/iu', $message) && preg_match('/\b(cheap\w*|less expensive|lower price|afford\w*|fast\w*|quick\w*|shortest|direct|non-?stop|under|below|less than|find|search|look(?:ing)? for|show me|any|better|another|other|different)\b/iu', $message)) return true;
+    return preg_match('/\b(cheap\w*|less expensive|better|closer|nearer|another|different|other|new|a)\s+(hotels?|hostels?|accommodation|place to stay|rooms?)\b|\b(hotels?|hostels?|accommodation|place to stay)\s+(?:that\'?s\s+|which is\s+|that is\s+)?(cheap\w*|closer|nearer|near|next to|by|under|below|less|within walking|in walking)/iu', $message) && preg_match('/\b(cheap\w*|less expensive|lower price|budget|afford\w*|better|clos\w*|near\w*|next to|walking distance|under|below|less than|find|search|look(?:ing)? for|show me|any|is there|are there|want|need|switch|move)\b/iu', $message);
+}
+
+/** Real Google Flights / Google Hotels answer; a better hotel comes as a change to apply. */
+function answer_price_request(PDO $pdo, array $plan, string $message, int $day): array
+{
+    $response = planning_service('/v1/prices/ask', ['plan' => $plan, 'message' => $message, 'day_number' => $day]);
+    if (($response['kind'] ?? '') !== 'answer' || !is_string($response['message'] ?? null)) throw new HttpError(503, 'Prices could not be checked just now. Your trip is unchanged.');
+    $text = mb_substr(preg_replace('/[\x00-\x08\x0B-\x1F<>]/u', '', $response['message']), 0, 1500);
+    $stay = $response['stay'] ?? null;
+    if (is_array($stay) && is_string($stay['label'] ?? null) && is_numeric($stay['latitude'] ?? null) && is_numeric($stay['longitude'] ?? null)) {
+        $place = ['label' => mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $stay['label']), 0, 150), 'latitude' => (float)$stay['latitude'], 'longitude' => (float)$stay['longitude']];
+        $proposal = propose_stay_change($pdo, $plan, $place['label'], $day, $place);
+        if (($proposal['kind'] ?? '') === 'proposal') return ['message' => $text] + $proposal;
+    }
+    return ['kind' => 'clarification', 'message' => $text, 'mode' => 'guided'];
+}
+
+function propose_stay_change(PDO $pdo, array $plan, string $query, int $day = 1, ?array $place = null): array
+{
+    $response = planning_service('/v1/stay/change', ['plan' => $plan, 'query' => $query, 'day_number' => $day] + ($place ? ['place' => $place] : []));
     if (($response['kind'] ?? '') === 'clarification' && is_string($response['message'] ?? null)) return ['kind' => 'clarification', 'message' => mb_substr($response['message'], 0, 900), 'mode' => 'guided'];
     if (($response['kind'] ?? '') !== 'proposal') throw new HttpError(503, 'No usable change was returned.');
     $changed = validate_plan($pdo, json_decode(json_encode($response['plan'] ?? null, JSON_THROW_ON_ERROR)));
@@ -192,7 +216,7 @@ function trip_hotel_picks(PDO $pdo, array $body): array
     $plan = validate_plan($pdo, $body['plan'] ?? null);
     $city = $body['city'] ?? 0;
     if (!is_int($city) || $city < 0 || $city > count($plan['planning']['preferences']['cities'] ?? [])) throw new HttpError(422, 'Choose a city of this trip.');
-    $result = planning_service('/v1/hotels/pick', ['plan' => $plan, 'city' => $city]);
+    $result = planning_service('/v1/hotels/pick', ['plan' => $plan, 'city' => $city, 'prices' => ($body['prices'] ?? false) === true]);
     $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
     $tier = in_array($result['tier'] ?? '', ['budget', 'mid', 'comfort'], true) ? $result['tier'] : null;
     if ($tier === null) throw new HttpError(503, 'Hotel suggestions are unavailable right now.');

@@ -287,3 +287,34 @@ def test_the_server_never_reads_a_private_address(monkeypatch):
         "https://web.archive.org/web/2007/http://museum.example/",
     ):
         assert not op._public_host(url)
+
+
+def test_an_edit_prices_only_the_stops_it_adds(monkeypatch):
+    from ai_service import day_frame, official_prices
+
+    def priced(plan, client=None, look_up=True):
+        for day in plan["days"]:
+            for activity in day["activities"]:
+                activity["costs"] = [{"category": "activity", "estimated_amount": "23.00"}]
+        return plan
+
+    monkeypatch.setattr(official_prices, "apply", priced)
+    old = {
+        "activity_id": "place-a",
+        "costs": [{"category": "activity", "estimated_amount": "17.39"}],
+    }
+    original = {"planning": {"method": "ai"}, "days": [{"activities": [old]}]}
+    new = {"activity_id": "place-b", "costs": []}
+
+    class Request:
+        plan = original
+
+        def model_copy(self, update):
+            return self
+
+    edited = {"planning": {"method": "ai"}, "days": [{"activities": [dict(old), new]}]}
+    monkeypatch.setattr(day_frame, "guard", lambda a, b: None)
+    result = day_frame.around_edit(lambda request: {"plan": edited})(Request())
+    first, second = result["plan"]["days"][0]["activities"]
+    assert first["costs"][0]["estimated_amount"] == "17.39"
+    assert second["costs"][0]["estimated_amount"] == "23.00"

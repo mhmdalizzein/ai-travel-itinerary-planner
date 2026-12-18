@@ -9,7 +9,7 @@ from pydantic import Field, ValidationError
 
 from .edits import EditRequest, clock, minute
 from .geography import resolve_stay
-from .models import StrictModel
+from .models import Stay, StrictModel
 from .planner import LONG_WALK, destination_center, stay_leg, walk_minutes
 
 
@@ -18,6 +18,8 @@ class StayChange(StrictModel):
     query: str = Field(min_length=3, max_length=150)
     # The day the traveller is looking at; on a trip through several cities its city is changed.
     day_number: int | None = Field(default=None, ge=1, le=30)
+    # A hotel already found with its position (a chat price answer): no lookup needed.
+    place: Stay | None = None
 
 
 def _which_city(plan, query, day_number):
@@ -71,7 +73,9 @@ def change_stay(body: StayChange, client=None):
     center = destination_center(city)
     if center is None:
         raise ValueError("This trip's destination has no map position, so a stay can't be checked.")
-    stay = resolve_stay(query, {**city, **center}, client)
+    stay = (
+        body.place.model_dump() if body.place else resolve_stay(query, {**city, **center}, client)
+    )
     changed = copy.deepcopy(plan)
     planning = changed.setdefault(
         "planning",

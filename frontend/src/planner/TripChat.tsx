@@ -23,6 +23,22 @@ type Reply =
 const stayMessage =
   /^(?:(?:i['’]?m|i am|we['’]?re|we are) (?:now )?staying (?:at|in)|(?:my|our) (?:hotel|stay|place to stay) is|(?:change|switch|move) (?:my |our |the )?(?:hotel|stay|place to stay|accommodation) to|(?:i|we) moved to|new hotel:?|hotel:)\s+.{3,150}$/i;
 
+/** Price questions ("a cheaper flight", "a hotel closer to the Louvre") use real Google prices. */
+const priceMessage = {
+  test: (text: string) =>
+    !stayMessage.test(text) &&
+    ((/\b(flights?|fly|flying|tickets?|fares?|airfares?|planes?|airlines?)\b/i.test(text) &&
+      /\b(cheap\w*|less expensive|lower price|afford\w*|fast\w*|quick\w*|shortest|direct|non-?stop|under|below|less than|find|search|look(?:ing)? for|show me|any|better|another|other|different)\b/i.test(
+        text,
+      )) ||
+      (/\b(cheap\w*|less expensive|better|closer|nearer|another|different|other|new|a)\s+(hotels?|hostels?|accommodation|place to stay|rooms?)\b|\b(hotels?|hostels?|accommodation|place to stay)\s+(?:that'?s\s+|which is\s+|that is\s+)?(cheap\w*|closer|nearer|near|next to|by|under|below|less|within walking|in walking)/i.test(
+        text,
+      ) &&
+        /\b(cheap\w*|less expensive|lower price|budget|afford\w*|better|clos\w*|near\w*|next to|walking distance|under|below|less than|find|search|look(?:ing)? for|show me|any|is there|are there|want|need|switch|move)\b/i.test(
+          text,
+        ))),
+};
+
 function suggestions(day: number, stops: number) {
   return [
     `I’m tired: make day ${day} easier`,
@@ -30,6 +46,8 @@ function suggestions(day: number, stops: number) {
     `Make day ${day} cheaper with free places`,
     ...(stops ? [`On day ${day}, remove stop ${stops}`] : []),
     `Start day ${day} at 10:30`,
+    'Find a cheaper flight',
+    'Find a cheaper hotel nearby',
     'I’m staying at ',
   ];
 }
@@ -145,7 +163,7 @@ export function TripChat({
       if (!activeRequest.current || activeRequest.current.fingerprint !== fingerprint)
         activeRequest.current = { fingerprint, id: crypto.randomUUID() };
       const reply =
-        mode === 'ai' && !stayMessage.test(text)
+        mode === 'ai' && !stayMessage.test(text) && !priceMessage.test(text)
           ? await runAIJob<Reply>(
               post,
               { kind: 'edit', ...payload },
@@ -287,7 +305,7 @@ export function TripChat({
           {conversation.map((item, index) => (
             <div className={`chat-bubble ${item.role}`} key={index}>
               <strong>{item.role === 'you' ? 'You' : 'Planner'}</strong>
-              <p>{item.text}</p>
+              <p className="chat-text">{item.text}</p>
             </div>
           ))}
         </div>

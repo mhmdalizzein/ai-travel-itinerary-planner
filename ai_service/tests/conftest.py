@@ -14,6 +14,9 @@ def isolated_place_cache(tmp_path, monkeypatch):
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
     monkeypatch.delenv("SERPAPI_API_KEY", raising=False)
     monkeypatch.setenv("LIVE_PRICE_CACHE_FILE", str(tmp_path / "live-prices.json"))
+    from ai_service import live_prices
+
+    monkeypatch.setattr(live_prices, "_left", {"at": None, "value": None})
     monkeypatch.setenv("PRICE_CACHE_FILE", str(tmp_path / "price-cache.json"))
     monkeypatch.setattr(discovery, "CACHE_FILE", tmp_path / "places-cache.json")
     # Tests use their own fixtures, not the built-in city list.

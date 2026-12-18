@@ -4685,3 +4685,7 @@ progress::-moz-progress-bar {
   font-style: normal;
   font-weight: 600;
 }
+
+.chat-text {
+  white-space: pre-line;
+}
