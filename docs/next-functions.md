@@ -677,3 +677,8 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - CSS: five rules that were declared twice (`.nav-link`, `.faq`, `.google-route-actions`, `.account-page`, `.hotel-pick-list`) merged, with the same result on screen.
 - Already in place and checked: skip link, focus rings, one h1 per page, alt text for hero photos, lazy-loaded guide photos and demo video, reduced-motion stills.
 - Hero photo: `rome-hero.webp` resized from 1600 to 1200 px (the other photos in its frame are 840–960 px) and re-encoded, 350 KB → 163 KB, with no visible difference. Pillow was installed into `.venv` for this (owner approved); it is not an app dependency.
+
+## Accounts that seemed not to be saved (18 December)
+
+- Owner report: "the profiles are never saved". The database had both of the owner's accounts (made with Continue with Google) and a saved trip. The real cause: an account made with Google gets an unusable random password, and Sign in had no Google button (Create account only, the owner's earlier choice), so a returning Google user could not get in.
+- Owner decision: Continue with Google is now on Sign in too. Test: `an account made with Google comes back through Sign in` (google-sign-in.spec.ts).

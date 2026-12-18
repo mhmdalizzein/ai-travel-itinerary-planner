@@ -64,10 +64,10 @@ async function google(page: Page, credential: string) {
 test('Continue with Google creates an account and signs the traveller in', async ({ page }) => {
   const email = `google-${crypto.randomUUID()}@example.test`;
   await fakeGoogle(page, token({ email }));
-  // Google is offered on Create account only, not on Sign in.
+  // Google is on Sign in too: an account made with Google has no password to type.
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await page.goto('/register');
   await expect(page.getByText('or use your email')).toBeVisible();
   await page.getByRole('button', { name: 'Continue with Google' }).click();
@@ -131,4 +131,20 @@ test('a failed Google sign-in keeps the email form usable', async ({ page }) => 
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page.getByRole('alert')).toContainText('could not be verified');
   await expect(page.getByLabel('Email address')).toBeEnabled();
+});
+
+test('an account made with Google comes back through Sign in', async ({ page }) => {
+  const email = `returning-${crypto.randomUUID()}@example.test`;
+  await fakeGoogle(page, token({ email }));
+  await page.goto('/register');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).not.toHaveURL(/\/register/);
+  const first = (await (await page.request.get('/api/session')).json()).user.user_id;
+  const csrf = (await (await page.request.get('/api/session')).json()).csrf_token;
+  await page.request.post('/api/auth/logout', { headers: { 'X-CSRF-Token': csrf }, data: {} });
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  const again = (await (await page.request.get('/api/session')).json()).user;
+  expect(again).toMatchObject({ user_id: first, email });
 });

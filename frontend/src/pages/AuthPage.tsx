@@ -120,9 +120,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {register ? 'create it' : 'sign in'}.
           </p>
         ) : null}
-        {/* Google is offered on Create account only (owner's choice, 18 December). It also
-            signs in travellers who already made their account with Google. */}
-        {googleClientId && register ? (
+        {/* On both pages: an account made with Google has no password, so Sign in must offer
+            Google too (owner's decision, 18 December, replacing "Create account only"). */}
+        {googleClientId ? (
           <GoogleSignIn
             clientId={googleClientId}
             register={register}
