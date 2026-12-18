@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { savedNow } from './helpers';
 
 import AxeBuilder from '@axe-core/playwright';
 
@@ -132,8 +133,7 @@ test('the Python-built itinerary survives registration, database save and reopen
   if (await page.getByLabel('Confirm password').count())
     await page.getByLabel('Confirm password').fill('Backend-persistence-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'My trips', exact: true })

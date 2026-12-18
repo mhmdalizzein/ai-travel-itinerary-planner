@@ -5,19 +5,29 @@ import { useAuth } from '../auth';
 import { usePlanner } from '../planner/context';
 import { accountLink } from '../account-entry';
 
+/** The mark: a route winding from where you start to where you're going. */
+export function LogoMark({ size = 30 }: { size?: number }) {
+  return (
+    <svg className="logo-mark" width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+      <path
+        d="M9 32c4-1 6-4 6-8s3-6 7-6 5-2 5-5"
+        fill="none"
+        stroke="var(--brand)"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <circle cx="9" cy="32" r="4.2" fill="var(--bg)" stroke="var(--brand)" strokeWidth="3" />
+      <circle className="logo-destination" cx="27" cy="11" r="6.5" fill="var(--accent)" />
+      <circle cx="27" cy="11" r="2.4" fill="var(--bg)" />
+    </svg>
+  );
+}
+
 function Brand() {
   return (
     <Link className="brand" to="/" aria-label="Itinerary home">
-      <svg width="22" height="25" viewBox="0 0 27 30" fill="none" aria-hidden="true">
-        <path
-          d="m2 5 7-3 9 3 7-3v23l-7 3-9-3-7 3V5Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path d="M9 2v23M18 5v23" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-      <span>Itinerary</span>
+      <LogoMark />
+      <span>itinerary</span>
     </Link>
   );
 }

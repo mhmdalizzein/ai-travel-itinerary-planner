@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { account, postTrip, savedTrips } from './helpers';
+import { account, postTrip, savedTrips, savedNow } from './helpers';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 
 const TERMINI = {
@@ -54,8 +54,7 @@ test('the hotel chosen for the budget becomes the start and end of every day and
   await first.getByRole('button', { name: 'Keep the time too' }).click();
   await expect(first.locator('.lock-control')).toContainText(/Locked at \d\d:\d\d/);
 
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeVisible();
+  await savedNow(page);
   const [trip] = await savedTrips(page);
   expect(trip.planning?.preferences.stay).toEqual(TERMINI);
   expect(Object.values(trip.planning?.preferences.locks ?? {})).toEqual(['time']);
@@ -149,8 +148,7 @@ test('telling the chat where you are staying moves every day to start from the n
   await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
   await expect(checklist).toContainText('Hotel Diana');
   await expect(page.locator('.preview-table')).toContainText('walk from Hotel Diana');
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   const saved = await (await page.request.get('/api/trips')).json();
   expect(JSON.stringify(saved)).toContain('Hotel Diana, 36, Via Principe Amedeo');
 });

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { chatChange } from './helpers';
+import { chatChange, savedNow } from './helpers';
 import { type Page } from '@playwright/test';
 import { createRomePlan } from '../../frontend/src/demo/rome';
 import { account, testPassword, savedTrips } from './helpers';
@@ -63,8 +63,7 @@ test('sign-out protects unsaved work and saved account trips reopen after sign-i
 }) => {
   const user = await account(page);
   await page.goto('/example');
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   await chatChange(page, 'Rename trip to ' + 'Unsaved title');
   await nav(page).getByRole('link', { name: 'Account', exact: true }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
@@ -118,8 +117,7 @@ test('signed-in planning and server saves work when web storage is blocked', asy
       });
   });
   await example(page);
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   await page.goto('/my-trips');
   await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
@@ -171,8 +169,7 @@ test('visitor example edits survive sign-in and can then be saved privately', as
     page.getByRole('heading', { name: 'My visitor itinerary', exact: true }),
   ).toBeVisible();
   await expect(nav(page).getByRole('link', { name: 'My trips', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
   await nav(page).getByRole('link', { name: 'My trips', exact: true }).click();
   await expect(page.locator('.saved-trip')).toHaveCount(1);
   await expect(page.locator('.saved-trip')).toContainText('My visitor itinerary');

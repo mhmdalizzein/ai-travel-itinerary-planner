@@ -48,3 +48,10 @@ export async function quickJourney(page: Page) {
     }),
   );
 }
+
+/** Trips save themselves: wait until the header says Saved. */
+export async function savedNow(page: Page) {
+  await expect(page.locator('.save-indicator')).toHaveAttribute('data-state', 'saved', {
+    timeout: 15_000,
+  });
+}

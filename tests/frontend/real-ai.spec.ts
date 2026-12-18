@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
-import { account, savedTrips } from './helpers';
+import { account, savedTrips, savedNow } from './helpers';
 import type { Plan } from '../../frontend/src/planner/model';
 const id = 'a'.repeat(48);
 const interests = 'History and quiet local streets, not a packed checklist';
@@ -88,8 +88,7 @@ test('AI builds send written answers, show progress, open preview and save priva
   expect((mocked.submissions[0].preferences as { interests_text: string }).interests_text).toBe(
     interests,
   );
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   expect((await savedTrips(page))[0].planning?.method).toBe('ai');
   const checked = execFileSync('php', ['tests/backend/ai-jobs.php'], {
     cwd: process.cwd(),

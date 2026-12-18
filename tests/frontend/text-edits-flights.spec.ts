@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { account, savedTrips, chatChange, postTrip, quickJourney } from './helpers';
+import { account, savedTrips, chatChange, postTrip, quickJourney, savedNow } from './helpers';
 import { createEmptyPlan } from '../../frontend/src/planner/model';
 import { romeDetails } from '../../frontend/src/demo/rome';
 async function preview(page: Page) {
@@ -18,8 +18,7 @@ async function ask(page: Page, text: string) {
   await page.getByRole('button', { name: 'Preview change', exact: false }).click();
 }
 async function save(page: Page) {
-  await page.getByRole('button', { name: /^Save (trip|draft)$/, exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
 }
 
 test('only text edits remain and old day editor links redirect to the right conversation', async ({

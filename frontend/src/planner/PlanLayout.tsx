@@ -2,14 +2,14 @@ import { Link, NavLink } from 'react-router-dom';
 import { useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
 import { today } from './live';
-import { isSample, unplannedDays, allActivities, estimate, money, cents } from './model';
+import { isSample, allActivities, estimate, money, cents } from './model';
 import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
 import { useAuth } from '../auth';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
 
 export function PlanLayout({ children, section }: { children: ReactNode; section: string }) {
-  const { plan, save, hasChanges, saving, workKept } = usePlanner();
+  const { plan, save, hasChanges, saving, workKept, saveError, removedOpen } = usePlanner();
   const { user } = useAuth();
   const [error, setError] = useState('');
   if (!plan) return <EmptyPlan />;
@@ -83,35 +83,42 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
             ) : null}
           </div>
           <div className="save-control">
-            {user ? (
-              <button
-                className="button"
-                disabled={!hasChanges || saving}
-                onClick={() => void keep()}
+            {user && removedOpen ? (
+              <p className="save-indicator" role="status" data-state="removed">
+                Removed from your trips ·{' '}
+                <button type="button" className="text-button" onClick={() => void keep()}>
+                  Save again
+                </button>
+              </p>
+            ) : user ? (
+              <p
+                className="save-indicator"
+                role="status"
+                data-state={saveError ? 'error' : saving || hasChanges ? 'saving' : 'saved'}
               >
-                {saving
-                  ? 'Saving…'
-                  : !hasChanges
-                    ? 'Saved to account'
-                    : unplannedDays(plan)
-                      ? 'Save draft'
-                      : 'Save trip'}
-              </button>
+                <span className="save-icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="16" height="16">
+                    <circle className="save-ring" cx="8" cy="8" r="6.5" />
+                    <path className="save-check" d="M4.8 8.3l2.1 2.1 4.3-4.6" />
+                  </svg>
+                </span>
+                {saveError ? 'Not saved' : saving || hasChanges ? 'Saving…' : 'Saved'}
+              </p>
             ) : (
-              <Link className="button" to="/login?next=itinerary">
+              <Link className="save-signin" to="/login?next=itinerary">
                 Sign in to save trip
               </Link>
             )}
-            <p role="status">
-              {!user ? 'Not saved yet' : hasChanges ? 'Unsaved changes' : 'All changes saved'}
-            </p>
           </div>
         </div>
       </div>
-      {error ? (
+      {error || saveError ? (
         <div className="form-error" role="alert">
-          <p>{error}</p>
+          <p>{error || saveError}</p>
           <div className="action-row">
+            <button className="text-button" disabled={saving} onClick={() => void keep()}>
+              Try again
+            </button>
             <button className="text-button" disabled={saving} onClick={() => void keep(true)}>
               Save as a new copy
             </button>

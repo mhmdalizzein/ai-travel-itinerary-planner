@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { chatChange } from './helpers';
+import { chatChange, savedNow } from './helpers';
 import { account, savedTrips, postTrip } from './helpers';
 import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -31,8 +31,7 @@ async function rename(page: Page, title: string) {
   await chatChange(page, 'Rename trip to ' + title);
 }
 async function save(page: Page) {
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
 }
 
 test('a stale tab cannot overwrite newer work and can save a separate copy', async ({
@@ -46,11 +45,12 @@ test('a stale tab cannot overwrite newer work and can save a separate copy', asy
   await second.getByRole('button', { name: 'Open trip', exact: true }).click();
   await rename(page, 'Rome with a museum morning');
   await save(page);
+  // The second tab saves on its own and meets the newer version.
   await rename(second, 'Rome with an afternoon walk');
-  await second.getByRole('button', { name: 'Save trip', exact: true }).click();
   await expect(second.getByRole('alert')).toContainText('updated in another session');
+  await expect(second.locator('.save-indicator')).toHaveAttribute('data-state', 'error');
   await second.getByRole('button', { name: 'Save as a new copy', exact: true }).click();
-  await expect(second.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(second);
   const saved = await savedTrips(page);
   expect(saved).toHaveLength(2);
   expect(saved.map((p: Plan) => p.title).sort()).toEqual([
@@ -120,20 +120,23 @@ test('unreadable history responses leave account data untouched and recover safe
   expect(await savedTrips(page)).toEqual(before);
 });
 
-test('deleting an account trip keeps open work and opening a saved version requires confirmation', async ({
+test('deleting the open trip keeps the work on screen and saves it again only when asked', async ({
   page,
 }) => {
   await example(page);
   await save(page);
-  await rename(page, 'Unsaved working title');
+  await rename(page, 'Working title');
+  await save(page);
   await mainNav(page).getByRole('link', { name: 'My trips', exact: true }).click();
-  await page.getByRole('button', { name: 'Open trip', exact: true }).click();
-  await page.getByRole('button', { name: 'Keep editing', exact: true }).click();
   await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete trip', exact: true }).click();
   await mainNav(page).getByRole('link', { name: 'Current trip', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Unsaved working title' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
-  expect((await savedTrips(page))[0].title).toBe('Unsaved working title');
+  await expect(page.getByRole('heading', { name: 'Working title' })).toBeVisible();
+  // Not saved back on its own.
+  await expect(page.locator('.save-indicator')).toHaveAttribute('data-state', 'removed');
+  await page.waitForTimeout(2000);
+  expect(await savedTrips(page)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Save again', exact: true }).click();
+  await savedNow(page);
+  expect((await savedTrips(page))[0].title).toBe('Working title');
 });

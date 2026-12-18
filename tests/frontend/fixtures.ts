@@ -6,6 +6,8 @@ import { cityLabel } from '../../frontend/src/trips';
 // separately with MockTransport and one bounded manual Granada verification.
 export const test = base.extend({
   page: async ({ page }, use) => {
+    // Entrance animations fade text in; checks run on the finished page.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     // Weather comes from a live provider; tests that need it fulfil their own data.
     await page.route('**/api/weather?*', (route) =>
       route.fulfill({ status: 503, json: { error: { message: 'Weather is unavailable.' } } }),

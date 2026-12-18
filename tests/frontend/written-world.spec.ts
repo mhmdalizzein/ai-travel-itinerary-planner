@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import world from '../fixtures/granada-discovery.json';
 import catalog from '../../frontend/src/demo/catalog.json';
 import { minutes, clock } from '../../frontend/src/planner/model';
-import { account, savedTrips } from './helpers';
+import { account, savedTrips, savedNow } from './helpers';
 const root = process.cwd();
 const text = 'Moorish architecture, local ceramics, poetry and quiet places for photography';
 const style = 'Relaxed days with two main visits, coffee breaks and time for photos';
@@ -132,8 +132,7 @@ test('a source-listed Granada itinerary saves and reopens with its destination a
   await expect(page.getByRole('table', { name: 'Day 1 schedule' })).toBeVisible();
   await expect(page.locator('.destination-type-cover')).toContainText('Granada');
   await expect(page.locator('.trip-cover img')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   const trips = await savedTrips(page);
   expect(trips[0].details.destination.country_code).toBe('ES');
   expect(trips[0].planning?.method).toBe('discovery');

@@ -102,8 +102,14 @@ test('Home answers common questions, Start planning opens the planner, and old H
   await expect(questions.filter({ hasText: 'Can I book flights and hotels here?' })).toContainText(
     'Hotels tabs',
   );
-  await expect(page.getByRole('heading', { name: 'Everything your trip needs' })).toBeVisible();
-  await page.getByRole('region', { name: 'Ready for your next trip?' }).getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Everything the trip needs' })).toBeVisible();
+  // Ready-made trips to start from.
+  const guides = page.getByRole('list', { name: 'Trip guides' }).getByRole('link');
+  await expect(guides).toHaveCount(4);
+  await guides.filter({ hasText: 'Rome' }).click();
+  await expect(page).toHaveURL(/\/guides\/rome-3$/);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Start planning', exact: true }).click();
   await expect(page.getByLabel('Destination city')).toBeVisible();
 });
 

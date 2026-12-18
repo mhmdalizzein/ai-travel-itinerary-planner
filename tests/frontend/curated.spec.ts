@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { chatChange } from './helpers';
+import { chatChange, savedNow } from './helpers';
 
 import AxeBuilder from '@axe-core/playwright';
 import {
@@ -110,8 +110,7 @@ test('five questions lead to an editable, routable itinerary and account saves r
     await page.getByLabel('Confirm password').fill('Curated-planning-check-2026');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
   const saved = await (await page.request.get('/api/trips')).json();
   expect(saved.trips[0].planning.preferences.pace).toBe(2);
   expect(saved.trips[0].planning.routes).toBe('checked');

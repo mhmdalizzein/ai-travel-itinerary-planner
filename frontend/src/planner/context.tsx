@@ -26,6 +26,10 @@ type Planner = {
   hasChanges: boolean;
   saving: boolean;
   workKept: boolean;
+  /** Why the last automatic save failed; saving pauses until the trip changes or is saved. */
+  saveError: string;
+  /** The open trip was deleted from the account; it is saved again only when asked. */
+  removedOpen: boolean;
 };
 let visitorPlan: Plan | null = null;
 const PlannerContext = createContext<Planner | null>(null);
@@ -64,6 +68,11 @@ function PlannerProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [workKept, setWorkKept] = useState(true);
   const savingNow = useRef(false);
+  const [saveError, setSaveError] = useState('');
+  // Trips deleted while open are not saved back automatically.
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  const latest = useRef(plan);
+  latest.current = plan;
   const refreshSaved = useCallback(async () => {
     if (!owner) return;
     setLoading(true);
@@ -108,6 +117,8 @@ function PlannerProvider({ children }: { children: ReactNode }) {
     if (!owner || !plan) throw new Error('Sign in and open a trip before saving.');
     if (savingNow.current) return;
     savingNow.current = true;
+    if (removed.has(plan.id))
+      setRemoved((current) => new Set([...current].filter((id) => id !== plan.id)));
     setSaving(true);
     try {
       const candidate = asCopy
@@ -131,14 +142,39 @@ function PlannerProvider({ children }: { children: ReactNode }) {
         response.trip,
         ...current.filter((item) => item.id !== response.trip.id),
       ]);
-      setPlan(response.trip);
+      // Changes made while this save was on its way are kept; they are saved next.
+      if (latest.current === plan || asCopy) setPlan(response.trip);
+      else
+        setPlan((current) =>
+          current && current.id === response.trip.id
+            ? { ...current, version: response.trip.version, saved_at: response.trip.saved_at }
+            : current,
+        );
       setLoadError('');
+      setSaveError('');
       if (planId === plan.id) bindPlan(response.trip.id);
     } finally {
       savingNow.current = false;
       setSaving(false);
     }
   }
+  // Signed-in travellers' trips save themselves shortly after each change.
+  useEffect(() => {
+    if (!owner || !plan || !hasChanges || loading || saveError || removed.has(plan.id)) return;
+    const timer = setTimeout(() => {
+      save().catch((error) =>
+        setSaveError(
+          error instanceof Error ? error.message : 'The trip could not be saved. Try again.',
+        ),
+      );
+    }, 1200);
+    return () => clearTimeout(timer);
+    // `save` is rebuilt each render; the plan and state below decide when to save.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner, plan, hasChanges, loading, saveError, removed]);
+  useEffect(() => {
+    setSaveError('');
+  }, [plan?.id]);
   async function open(id: string) {
     if (!owner) throw new Error('Sign in to open your saved trips.');
     const response = await request<{ trip: Plan }>(`/trips?id=${encodeURIComponent(id)}`);
@@ -160,7 +196,13 @@ function PlannerProvider({ children }: { children: ReactNode }) {
   async function remove(id: string, version?: number) {
     const trip = saved.find((item) => item.id === id);
     if (!owner || !trip) throw new Error('Refresh My trips and try again.');
-    await post('/trips/remove', { id, version: version ?? trip.version });
+    setRemoved((current) => new Set([...current, id]));
+    try {
+      await post('/trips/remove', { id, version: version ?? trip.version });
+    } catch (error) {
+      setRemoved((current) => new Set([...current].filter((item) => item !== id)));
+      throw error;
+    }
     setSaved((current) => current.filter((item) => item.id !== id));
     if (plan?.id === id) setPlan({ ...plan, saved_at: undefined, version: undefined });
   }
@@ -179,6 +221,8 @@ function PlannerProvider({ children }: { children: ReactNode }) {
         hasChanges,
         saving,
         workKept,
+        saveError,
+        removedOpen: !!plan && removed.has(plan.id),
       }}
     >
       {children}

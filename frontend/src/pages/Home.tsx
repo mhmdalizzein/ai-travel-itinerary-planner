@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
 import { homeTrips, TodayCard, YourTrips } from '../home/YourTrips';
+import { guideCost, loadGuide, loadGuides, type Guide, type GuideSummary } from '../guides/guides';
+
+const photo = (name: string) => `${import.meta.env.BASE_URL}images/destinations/${name}.webp`;
 
 const questions: [string, string][] = [
   [
@@ -84,13 +87,102 @@ function Icon({ path }: { path: string }) {
 }
 
 const steps: [string, string][] = [
-  ['Tell us the trip', 'Where you start, where you are going and your dates.'],
-  ['Answer a few questions', 'Budget, what you love, the pace you like and anything to skip.'],
-  [
-    'Get your plan, then shape it',
-    'Check every day on the map and ask for changes in your own words.',
-  ],
+  ['Tell us the trip', 'Where you start, where you’re going and your dates.'],
+  ['Answer five short questions', 'Budget, what you love, your pace and anything to skip.'],
+  ['Shape it by writing', 'See every day on the map, then ask for changes in your own words.'],
 ];
+
+/** The first stops of a real guide, shown on the hero photos. */
+function HeroTrip() {
+  const [guide, setGuide] = useState<Guide | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadGuide('istanbul-3', controller.signal)
+      .then(setGuide)
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+  const stops = guide?.plan.days[0]?.activities.filter((a) => a.place).slice(0, 3) ?? [];
+  if (!guide || !stops.length) return null;
+  return (
+    <Link className="hero-trip" to={`/guides/${guide.slug}`}>
+      <span className="hero-trip-head">
+        <strong>Day 1 · {guide.city}</strong>
+        <span>{guide.title}</span>
+      </span>
+      <ol>
+        {stops.map((a, n) => (
+          <li key={a.activity_id}>
+            <span className="hero-trip-dot" aria-hidden="true">
+              {n + 1}
+            </span>
+            <time>{a.start_time}</time>
+            <span className="hero-trip-title">{a.title}</span>
+            {a.travel_minutes_before ? (
+              <span className="hero-trip-walk">{a.travel_minutes_before} min walk</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </Link>
+  );
+}
+
+/** Ready-made trips to start from. */
+function Discover() {
+  const [guides, setGuides] = useState<GuideSummary[] | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadGuides(controller.signal)
+      .then(setGuides)
+      .catch(() => setGuides([]));
+    return () => controller.abort();
+  }, []);
+  if (guides && !guides.length) return null;
+  return (
+    <section className="home-block home-discover" aria-labelledby="discover-title">
+      <div className="home-section-head">
+        <div>
+          <h2 id="discover-title">Not sure where to go?</h2>
+          <p>Start from a trip we’ve already planned, then make it yours.</p>
+        </div>
+        <Link className="text-link" to="/guides">
+          All trip guides →
+        </Link>
+      </div>
+      <ul className="discover-grid" aria-label="Trip guides" aria-busy={!guides}>
+        {(guides ?? Array.from({ length: 4 }, () => null)).slice(0, 4).map((g, n) =>
+          g ? (
+            <li key={g.slug}>
+              <Link className="discover-card" to={`/guides/${g.slug}`}>
+                <span className="discover-photo">
+                  <img src={photo(`${g.photo}-small`)} alt="" loading="lazy" />
+                  <span className="discover-days">{g.days} days</span>
+                </span>
+                <span className="discover-body">
+                  <strong>{g.city}</strong>
+                  <span className="discover-country">{g.country}</span>
+                  <span className="discover-stops">{g.highlights.slice(0, 3).join(' · ')}</span>
+                  <span className="discover-cost">
+                    About {guideCost(g)} <small>for sights, food and local travel</small>
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ) : (
+            <li key={n} className="discover-card skeleton" aria-hidden="true">
+              <span className="discover-photo" />
+              <span className="discover-body">
+                <span className="skeleton-line" />
+                <span className="skeleton-line short" />
+              </span>
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
+  );
+}
 
 export function Home() {
   const { plan, saved } = usePlanner();
@@ -107,23 +199,45 @@ export function Home() {
   return (
     <div className="home-app">
       <section className="home-hero" aria-labelledby="home-title">
-        <h1 id="home-title">Your whole trip, planned in one place</h1>
-        <p>
-          Real places, a realistic day-by-day schedule and a map with walking routes. Change
-          anything by simply writing what you want.
-        </p>
-        <Link className="button home-start" to="/plan">
-          Start planning
-        </Link>
-        <figure className="home-preview">
+        <div className="hero-copy">
+          <h1 id="home-title">Your whole trip, planned in one place</h1>
+          <p>
+            Real places, a realistic day-by-day schedule and a map with walking routes. Change
+            anything by simply writing what you want.
+          </p>
+          <div className="hero-actions">
+            <Link className="button accent home-start" to="/plan">
+              Start planning
+            </Link>
+            <Link className="text-link" to="/guides">
+              or browse trip guides
+            </Link>
+          </div>
+          <ul className="hero-facts">
+            <li>Named places from OpenStreetMap and Wikipedia</li>
+            <li>Walks between stops checked on the map</li>
+            <li>Free, no account needed to plan</li>
+          </ul>
+        </div>
+        <div className="hero-photos">
           <img
-            src={`${import.meta.env.BASE_URL}images/home/itinerary-preview.jpg`}
-            alt="A planned day in Rome: four stops with times, walking routes and costs, shown next to a map"
-            width="1770"
-            height="1080"
+            className="hero-photo main"
+            src={photo('istanbul')}
+            alt="Galata Bridge in Istanbul seen from Galata Tower"
             fetchPriority="high"
           />
-        </figure>
+          <img
+            className="hero-photo second"
+            src={photo('beirut-small')}
+            alt="Raouché rocks on the Beirut coast"
+          />
+          <img
+            className="hero-photo third"
+            src={photo('tokyo-small')}
+            alt="Sensō-ji temple in Tokyo"
+          />
+          <HeroTrip />
+        </div>
       </section>
 
       {now || rows.length ? (
@@ -133,10 +247,37 @@ export function Home() {
         </div>
       ) : null}
 
+      <section className="home-block home-demo" aria-labelledby="demo-title">
+        <div className="demo-copy">
+          <h2 id="demo-title">From a few answers to a day you can walk</h2>
+          <ol className="demo-steps">
+            {steps.map(([title, text]) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <figure className="home-preview">
+          <img
+            src={`${import.meta.env.BASE_URL}images/home/itinerary-preview.jpg`}
+            alt="A planned day in Rome: four stops with times, walking routes and costs, shown next to a map"
+            width="1770"
+            height="1080"
+            loading="lazy"
+          />
+        </figure>
+      </section>
+
+      <Discover />
+
       <section className="home-block home-features" aria-labelledby="features-title">
-        <div className="home-center-head">
-          <h2 id="features-title">Everything your trip needs</h2>
-          <p>Built around what you like, where you are going and how you like to travel.</p>
+        <div className="home-section-head">
+          <div>
+            <h2 id="features-title">Everything the trip needs</h2>
+            <p>Built around what you like, where you’re going and how you travel.</p>
+          </div>
         </div>
         <ul className="feature-list">
           {features.map((f) => (
@@ -151,28 +292,16 @@ export function Home() {
         </ul>
       </section>
 
-      <section className="home-block home-steps-block" aria-labelledby="steps-title">
-        <div className="home-center-head">
-          <h2 id="steps-title">How it works</h2>
-        </div>
-        <ol className="step-list">
-          {steps.map(([title, text]) => (
-            <li key={title}>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
       <section
-        className="home-block"
+        className="home-block home-questions"
         id="questions"
         tabIndex={-1}
         aria-labelledby="questions-title"
       >
-        <div className="home-center-head">
-          <h2 id="questions-title">Questions</h2>
+        <div className="home-section-head">
+          <div>
+            <h2 id="questions-title">Questions</h2>
+          </div>
         </div>
         <div className="faq">
           {questions.map(([question, answer]) => (
@@ -182,13 +311,6 @@ export function Home() {
             </details>
           ))}
         </div>
-      </section>
-
-      <section className="home-cta" aria-labelledby="cta-title">
-        <h2 id="cta-title">Ready for your next trip?</h2>
-        <Link className="button home-start" to="/plan">
-          Start planning
-        </Link>
       </section>
     </div>
   );

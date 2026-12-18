@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { account, savedTrips, postTrip } from './helpers';
+import { account, savedTrips, postTrip, savedNow } from './helpers';
 import { type Page } from '@playwright/test';
 
 async function enter(page: Page) {
@@ -31,14 +31,14 @@ test('server save failures preserve the working trip and account deletion is con
       body: JSON.stringify({ error: { message: 'We could not save the trip. Try again.' } }),
     }),
   );
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
+  // The automatic save fails: the trip stays on screen and says so.
   await expect(page.getByRole('alert')).toContainText('could not save');
+  await expect(page.locator('.save-indicator')).toHaveAttribute('data-state', 'error');
   await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
   await page.unroute('**/api/trips/save');
   await page.reload();
   await expect(page.getByTestId('itinerary-total')).toBeVisible();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account' })).toBeDisabled();
+  await savedNow(page);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'My trips', exact: true })

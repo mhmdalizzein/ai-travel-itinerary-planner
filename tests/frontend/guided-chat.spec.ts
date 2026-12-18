@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { chatChange } from './helpers';
+import { chatChange, savedNow } from './helpers';
 import { type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { account, savedTrips, quickJourney } from './helpers';
@@ -101,14 +101,12 @@ test('unsupported and impossible chat requests preserve the existing schedule an
 test('a chat edit is saved through the existing private versioned trip API', async ({ page }) => {
   await account(page);
   await examplePreview(page);
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
   await days(page).nth(1).click();
   await page.getByLabel('What would you like to change?').fill('Start this day at 10:30');
   await page.getByRole('button', { name: 'Preview change', exact: false }).click();
   await page.getByRole('button', { name: 'Apply changes', exact: true }).click();
-  await page.getByRole('button', { name: 'Save trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Saved to account', exact: true })).toBeDisabled();
+  await savedNow(page);
   const plans = await savedTrips(page);
   expect(plans[0].version).toBe(2);
   expect(plans[0].days[1].activities[0].start_time).toBe('10:30');
