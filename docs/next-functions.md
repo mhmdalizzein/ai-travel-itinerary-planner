@@ -572,3 +572,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - After a change that takes the trip over budget is applied, the chat offers "Make day N cheaper to make up for it". N is the priciest other day (`priciestDay`), so the requested change stays. The Costs page's over-budget warning links to the chat with "Make day N cheaper with free places" for the priciest day.
 - Live check (Rome guide, Gemini Free): "Make day 2 cheaper with free places" → Palazzo Farnese swapped for Church of the Gesù, "This saves about EUR 16.00." (A Castel Sant'Angelo request got an invalid Gemini reply and was refused safely.)
 - Test: `tests/frontend/budget-impact.spec.ts` (fixed planner reply: over-budget line, axe, the follow-up request after applying, the Costs link).
+
+## Owner decision (18 December): hosting on hold
+
+- The owner put hosting on hold until they say otherwise. Don't prepare or suggest deployment. Keep building features that run locally and need no new keys.
