@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Glyph } from '../components/Icon';
 import { useNavigate } from 'react-router-dom';
 import type { Plan } from '../planner/model';
-import { useHotelPicks, type Pick } from '../planner/hotel-picks';
+import { useHotelPicks, type Pick, hotelPriceText } from '../planner/hotel-picks';
 import { usePlanner } from '../planner/context';
 import { cityPlan, tripCities } from '../planner/cities';
 import { PlanLayout } from '../planner/PlanLayout';
@@ -296,15 +296,24 @@ function BudgetPicks({
                         ? ` · about ${pick.walk_minutes} min walk to the middle of your plan (estimate)`
                         : ''}
                     </span>
+                    {pick.price ? (
+                      <span className="hotel-price">
+                        <strong>{hotelPriceText(pick.price)}</strong>
+                        <small>
+                          Lowest on {pick.price.source} for your dates, taxes included. Can change
+                          until you book.
+                        </small>
+                      </span>
+                    ) : null}
                   </div>
                   <div className="hotel-pick-actions">
                     <a
                       className="button secondary"
-                      href={bookingFor(part, pick, guests)}
+                      href={pick.price?.link || bookingFor(part, pick, guests)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Check prices ↗
+                      {pick.price ? 'See this price ↗' : 'Check prices ↗'}
                     </a>
                     {pick.website ? (
                       <a href={pick.website} target="_blank" rel="noopener noreferrer nofollow">

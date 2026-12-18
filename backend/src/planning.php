@@ -214,6 +214,7 @@ function trip_hotel_picks(PDO $pdo, array $body): array
             'source' => $source,
             'walk_minutes' => is_int($h['walk_minutes'] ?? null) && $h['walk_minutes'] > 0 && $h['walk_minutes'] < 600 ? $h['walk_minutes'] : null,
             'matches' => ($h['matches'] ?? false) === true,
+            'price' => clean_hotel_price($h['price'] ?? null),
         ];
     }
     return [
@@ -221,7 +222,9 @@ function trip_hotel_picks(PDO $pdo, array $body): array
         'tier_label' => ['budget' => 'Budget', 'mid' => 'Mid-range', 'comfort' => 'Comfort'][$tier],
         'about' => $clean($result['about'] ?? '', 80),
         'daily_eur' => is_int($result['daily_eur'] ?? null) && $result['daily_eur'] >= 0 ? $result['daily_eur'] : null,
+        'daily_usd' => is_int($result['daily_usd'] ?? null) && $result['daily_usd'] >= 0 ? $result['daily_usd'] : null,
         'picks' => $picks,
+        'stay_price' => clean_hotel_price($result['stay_price'] ?? null),
     ];
 }
 
@@ -262,6 +265,56 @@ function nearby_places(array $body): array
 }
 
 /** Taxi, bus/train and flight options from where the traveller starts to the trip. */
+/** Real fares as Google Flights showed them: numbers, codes and short names only. */
+function clean_fares($f): ?array
+{
+    if (!is_array($f) || !is_array($f['offers'] ?? null)) return null;
+    $text = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $codes = fn($list, $n) => array_values(array_filter(array_slice(is_array($list) ? $list : [], 0, $n), fn($c) => is_string($c) && preg_match('/^[A-Z0-9]{2,3}(?: ?[0-9]{1,5})?$/', $c)));
+    $offers = [];
+    foreach (array_slice($f['offers'], 0, 3) as $o) {
+        if (!is_array($o) || !is_string($o['price'] ?? null) || !preg_match('/^[0-9]{1,6}\.[0-9]{2}$/', $o['price']) || ($o['currency'] ?? '') !== 'USD') continue;
+        $clock = fn($v) => is_string($v) && preg_match('/^[0-9]{1,2}:[0-9]{2}$/', $v) ? $v : '';
+        $offers[] = [
+            'price' => $o['price'], 'currency' => 'USD',
+            'airlines' => array_values(array_map(fn($a) => $text($a, 60), array_filter(array_slice(is_array($o['airlines'] ?? null) ? $o['airlines'] : [], 0, 3), 'is_string'))),
+            'stops' => is_int($o['stops'] ?? null) && $o['stops'] >= 0 && $o['stops'] < 6 ? $o['stops'] : 0,
+            'via' => $codes($o['via'] ?? null, 3),
+            'minutes' => is_int($o['minutes'] ?? null) && $o['minutes'] > 0 && $o['minutes'] < 6000 ? $o['minutes'] : 0,
+            'depart' => $clock($o['depart'] ?? null), 'arrive' => $clock($o['arrive'] ?? null),
+            'arrive_day' => is_string($o['arrive_day'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $o['arrive_day']) ? $o['arrive_day'] : '',
+            'from' => preg_match('/^[A-Z]{3}$/', $o['from'] ?? '') ? $o['from'] : '',
+            'to' => preg_match('/^[A-Z]{3}$/', $o['to'] ?? '') ? $o['to'] : '',
+            'flights' => $codes($o['flights'] ?? null, 4),
+        ];
+    }
+    if (!$offers) return null;
+    $link = $f['link'] ?? '';
+    return [
+        'offers' => $offers,
+        'round_trip' => ($f['round_trip'] ?? false) === true,
+        'link' => is_string($link) && preg_match('#^https://www\.google\.com/travel/flights\?[^\s<>"]{1,1500}$#', $link) ? $link : '',
+        'checked' => is_string($f['checked'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $f['checked']) ? $f['checked'] : '',
+        'source' => 'Google Flights',
+    ];
+}
+
+/** A hotel's real price for the trip's nights, as Google Hotels showed it. */
+function clean_hotel_price($p): ?array
+{
+    if (!is_array($p)) return null;
+    $money = fn($v) => is_string($v) && preg_match('/^[0-9]{1,7}\.[0-9]{2}$/', $v);
+    if (!$money($p['per_night'] ?? null) || !$money($p['total'] ?? null) || !is_int($p['nights'] ?? null) || $p['nights'] < 1 || $p['nights'] > 60 || ($p['currency'] ?? '') !== 'USD') return null;
+    $link = $p['link'] ?? '';
+    return [
+        'per_night' => $p['per_night'], 'total' => $p['total'], 'nights' => $p['nights'], 'currency' => 'USD',
+        'name' => is_string($p['name'] ?? null) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $p['name']), 0, 120) : '',
+        'link' => is_string($link) && preg_match('#^https://www\.google\.com/travel/search\?[^\s<>"]{1,1500}$#', $link) ? $link : '',
+        'checked' => is_string($p['checked'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $p['checked']) ? $p['checked'] : '',
+        'source' => 'Google Hotels',
+    ];
+}
+
 function trip_getting_there(PDO $pdo, array $body): array
 {
     rate_limit('getting-there:' . ($_SERVER['REMOTE_ADDR'] ?? ''), (int)config('PLANNING_LIMIT', '20'), 600);
@@ -284,6 +337,7 @@ function trip_getting_there(PDO $pdo, array $body): array
         }
         $options[] = [
             'mode' => $o['mode'],
+            'fares' => $o['mode'] === 'flight' ? clean_fares($o['fares'] ?? null) : null,
             'title' => $clean($o['title'] ?? '', 120),
             'airports' => $clean($o['airports'] ?? '', 40),
             'minutes' => is_int($o['minutes'] ?? null) && $o['minutes'] > 0 && $o['minutes'] < 6000 ? $o['minutes'] : null,

@@ -24,10 +24,13 @@ type Airport = {
   distance_km?: number;
 };
 type Results = {
-  offers: { amount: string; currency: string; journeys: Segment[][]; expires_at: string }[];
+  offers: { amount: string; currency: string; journeys: Segment[][]; expires_at?: string }[];
   source: string;
   checked_at: string;
   live: boolean;
+  /** Google Flights: the price covers the round trip; return times are on Google. */
+  round_trip?: boolean;
+  link?: string;
 };
 /** Search pages on comparison sites, prefilled; only built from validated airport codes. */
 export function compareLinks(trip: {
@@ -124,7 +127,12 @@ export function Flights() {
   }, [origin, arrival, adults, roundTrip, direct, plan]);
   useEffect(() => {
     if (!results?.offers.length) return;
-    const earliest = Math.min(...results.offers.map((o) => Date.parse(o.expires_at)));
+    // Google Flights prices carry no expiry; a provider offer that expires is cleared.
+    const expiring = results.offers
+      .filter((o) => o.expires_at)
+      .map((o) => Date.parse(o.expires_at!));
+    if (!expiring.length) return;
+    const earliest = Math.min(...expiring);
     const timer = setTimeout(
       () => {
         setResults(null);
@@ -134,14 +142,29 @@ export function Flights() {
     );
     return () => clearTimeout(timer);
   }, [results]);
+  // Opening the tab shows current fares from where the traveller said they set off, once.
+  const searchNow = useRef<() => void>(() => undefined);
+  const searchedOnOpen = useRef(false);
+  const savedOrigin = useRef(origin);
+  useEffect(() => {
+    const text = origin.trim();
+    // Only the city saved with the trip; a city the traveller types waits for Find flights.
+    if (!text || origin !== savedOrigin.current) searchedOnOpen.current = true;
+    const code = /^[A-Z]{3}$/.test(text) ? text : suggestions[0]?.code;
+    if (searchedOnOpen.current || !available || !code || !arrival) return;
+    searchedOnOpen.current = true;
+    searchNow.current();
+  }, [available, origin, suggestions, arrival]);
   if (!plan) return <EmptyPlan />;
   const currentPlan = plan;
   const originText = origin.trim();
-  const validOrigin = /^[A-Z]{3}$/.test(originText);
+  // A typed city flies from its main airport (Beirut -> BEY), found as the traveller types.
+  const originCode = /^[A-Z]{3}$/.test(originText) ? originText : (suggestions[0]?.code ?? '');
+  const validOrigin = /^[A-Z]{3}$/.test(originCode);
   const canCompare = originText.length >= 2;
   const destinationCode = /^[A-Z]{3}$/.test(arrival) ? arrival : '';
   const links = compareLinks({
-    from: originText,
+    from: /^[A-Z]{3}$/.test(originText) ? originText : (suggestions[0]?.code ?? originText),
     to: destinationCode,
     start: plan.details.start_date,
     end: roundTrip ? plan.details.end_date : '',
@@ -162,7 +185,7 @@ export function Flights() {
         '/flights/search',
         {
           details: currentPlan.details,
-          origin,
+          origin: originCode,
           adults,
           round_trip: roundTrip,
           non_stop: direct,
@@ -174,7 +197,7 @@ export function Flights() {
       if (
         !r ||
         r.live !== true ||
-        r.source !== 'Duffel' ||
+        !['Duffel', 'Google Flights'].includes(r.source) ||
         !Array.isArray(r.offers) ||
         r.offers.length > 5 ||
         !Number.isFinite(Date.parse(r.checked_at)) ||
@@ -184,8 +207,9 @@ export function Flights() {
             typeof o.amount !== 'string' ||
             !/^[0-9]+(?:\.[0-9]{1,4})?$/.test(o.amount) ||
             !/^[A-Z]{3}$/.test(o.currency) ||
-            !Number.isFinite(Date.parse(o.expires_at)) ||
-            Date.parse(o.expires_at) <= Date.now() ||
+            (o.expires_at !== undefined &&
+              (!Number.isFinite(Date.parse(o.expires_at)) ||
+                Date.parse(o.expires_at) <= Date.now())) ||
             !Array.isArray(o.journeys) ||
             o.journeys.length < 1 ||
             o.journeys.length > 2 ||
@@ -213,6 +237,7 @@ export function Flights() {
       if (controller.current === abort && !abort.signal.aborted) setBusy(false);
     }
   }
+  searchNow.current = () => void search();
   return (
     <PlanLayout section="flights">
       <section className="flight-search" aria-labelledby="flights-title">
@@ -378,7 +403,7 @@ export function Flights() {
           plan={plan}
           origin={originText}
           // A typed city uses its main airport (the first suggestion) for the comparison links.
-          originCode={validOrigin ? originText : (suggestions[0]?.code ?? '')}
+          originCode={originCode}
           firstAirport={destinationCode}
           adults={adults}
           direct={direct}
@@ -397,8 +422,17 @@ export function Flights() {
                 hour: '2-digit',
                 minute: '2-digit',
               })}
-              . Total for {adults} {adults === 1 ? 'adult' : 'adults'}.
+              . Total for {adults} {adults === 1 ? 'adult' : 'adults'}
+              {results.round_trip ? ', return flight included' : ''}.
             </p>
+            {results.round_trip && results.link ? (
+              <p className="flight-note">
+                These are the outbound flights; each price covers the whole round trip.{' '}
+                <a href={results.link} target="_blank" rel="noopener noreferrer">
+                  Choose the return flight on Google Flights ↗
+                </a>
+              </p>
+            ) : null}
             {results.offers.map((offer, n) => (
               <article className="flight-offer" key={n}>
                 <strong className="flight-price">

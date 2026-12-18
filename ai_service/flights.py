@@ -140,7 +140,78 @@ def parse_offers(raw, body):
     return offers
 
 
+def source():
+    """Who answers a flight search: Duffel when connected, else Google Flights via SerpApi."""
+    from . import live_prices
+
+    return "Duffel" if ready() else "Google Flights" if live_prices.enabled() else None
+
+
+def _iso(value):
+    """ "2027-04-12 16:05" -> "2027-04-12T16:05" (airport-local time)."""
+    found = re.fullmatch(r"(\d{4}-\d{2}-\d{2}) (\d{1,2}):(\d{2})", str(value or "").strip())
+    return f"{found.group(1)}T{int(found.group(2)):02d}:{found.group(3)}" if found else ""
+
+
+def google_search(body, client=None):
+    """Real fares from Google Flights for this route and these dates. Nothing is booked."""
+    from . import live_prices
+
+    params = {
+        "engine": "google_flights",
+        "departure_id": body.origin,
+        "arrival_id": body.destination,
+        "outbound_date": body.departure_date.isoformat(),
+        "currency": body.currency,
+        "hl": "en",
+        "gl": "us",
+        "adults": str(body.adults),
+        "type": "1" if body.return_date else "2",
+    }
+    if body.return_date:
+        params["return_date"] = body.return_date.isoformat()
+    if body.non_stop:
+        params["stops"] = "1"
+    data = live_prices._search(params, client)
+    if not data:
+        raise ProviderError(
+            "Current fares could not be checked just now. Use Google Flights below to see them."
+        )
+    offers = []
+    for raw in (data.get("best_flights") or []) + (data.get("other_flights") or []):
+        try:
+            amount = Decimal(str(raw["price"]))
+            legs = [
+                {
+                    "from": safe_code(leg["departure_airport"]["id"]),
+                    "to": safe_code(leg["arrival_airport"]["id"]),
+                    "departure": _iso(leg["departure_airport"]["time"]),
+                    "arrival": _iso(leg["arrival_airport"]["time"]),
+                    "carrier": str(leg.get("airline", ""))[:60],
+                    "operator": str(leg.get("airline", ""))[:60],
+                    "number": re.sub(r"[^A-Z0-9 ]", "", str(leg.get("flight_number", "")))[:10],
+                }
+                for leg in raw["flights"]
+            ]
+        except (KeyError, TypeError, ValueError, InvalidOperation):
+            continue
+        if amount <= 0 or not legs or any(not leg["departure"] for leg in legs):
+            continue
+        offers.append({"amount": f"{amount:.2f}", "currency": body.currency, "journeys": [legs]})
+    offers.sort(key=lambda o: Decimal(o["amount"]))
+    return {
+        "offers": offers[:5],
+        "source": "Google Flights",
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "live": True,
+        "round_trip": bool(body.return_date),
+        "link": str(data.get("search_metadata", {}).get("google_flights_url", ""))[:2000],
+    }
+
+
 def search(body, client=None):
+    if not ready() and source() == "Google Flights":
+        return google_search(body, client)
     if not ready():
         raise ProviderError(
             "In-app flight prices are not connected. Use Search current flights to compare fares with the provider."

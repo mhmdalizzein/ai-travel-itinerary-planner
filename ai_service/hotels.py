@@ -7,6 +7,7 @@ traveller checks live prices on the booking sites the page links to.
 import os
 import re
 import time
+from datetime import date, timedelta
 from decimal import Decimal
 
 import httpx
@@ -203,6 +204,32 @@ def city_part(plan, city):
     return {**plan, "days": days}, destination
 
 
+def city_of_stays(plan):
+    from .multi_city import city_of_day
+
+    return city_of_day(plan)
+
+
+def stay_nights(plan, part):
+    """(check-in, check-out) for one city's days: the move day sleeps in the next city."""
+    days = [d.get("day_date") for d in part.get("days", []) if d.get("day_date")]
+    every = [d.get("day_date") for d in plan.get("days", []) if d.get("day_date")]
+    if not days or not every:
+        return None, None
+    if days[-1] == every[-1]:
+        return days[0], plan.get("details", {}).get("end_date") or days[-1]
+    try:
+        after = date.fromisoformat(days[-1]) + timedelta(days=1)
+    except ValueError:
+        return None, None
+    return days[0], after.isoformat()
+
+
+def _stay_label(label):
+    """ "Hotel Regency ★★★★★, Florence" -> "Hotel Regency"."""
+    return re.split(r"[★☆,·]", str(label or ""))[0].strip()
+
+
 def hotel_picks(body: HotelRequest, client=None):
     plan, destination = city_part(body.plan, body.city)
     details = {**body.plan.get("details", {}), "destination": destination}
@@ -240,15 +267,40 @@ def hotel_picks(body: HotelRequest, client=None):
             distance_km(h, centre),
         ),
     )[:3]
-    picks = []
-    for hotel in ranked:
-        picks.append(
-            {
-                **hotel,
-                "walk_minutes": walk_minutes(hotel, centre) if points else None,
-                "matches": fit(hotel, tier) == 0,
-            }
+    # Real prices for the trip's nights from Google Hotels, when a free SerpApi key is set.
+    from .live_prices import hotel_price
+
+    check_in, check_out = stay_nights(body.plan, plan)
+    city_name = destination.get("city_name", "")
+    currency = details.get("currency_code", "USD")
+    stay = next(
+        (s for _d, s, index, _f in city_of_stays(body.plan) if index == body.city and s), None
+    )
+    asks = [(hotel["name"], (hotel["latitude"], hotel["longitude"])) for hotel in ranked]
+    if isinstance(stay, dict):
+        asks.append((_stay_label(stay.get("label")), (stay.get("latitude"), stay.get("longitude"))))
+    # The searches run side by side so the answer stays quick.
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        prices = list(
+            pool.map(
+                lambda ask: hotel_price(
+                    ask[0], city_name, check_in, check_out, currency, near=ask[1]
+                ),
+                asks,
+            )
         )
+    picks = [
+        {
+            **hotel,
+            "walk_minutes": walk_minutes(hotel, centre) if points else None,
+            "matches": fit(hotel, tier) == 0,
+            "price": price,
+        }
+        for hotel, price in zip(ranked, prices)
+    ]
+    stay_price = prices[len(ranked)] if isinstance(stay, dict) else None
     return {
         "tier": tier,
         "tier_label": TIERS[tier]["label"],
@@ -256,6 +308,7 @@ def hotel_picks(body: HotelRequest, client=None):
         "daily_eur": round(daily) if daily is not None else None,
         "daily_usd": round(daily / TO_EUR["USD"]) if daily is not None else None,
         "picks": picks,
+        "stay_price": stay_price,
         "source": "OpenStreetMap",
     }
 

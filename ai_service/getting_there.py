@@ -165,8 +165,19 @@ def flights(origin, destination, details, one_way=False):
         f"https://www.skyscanner.net/transport/flights/{a['code'].lower()}/{b['code'].lower()}/"
         f"{compact(start)}/" + (f"{compact(end)}/" if end else "")
     )
+    from .live_prices import flight_fares
+
+    # Real fares for these dates from Google Flights (free SerpApi key), else the links only.
+    fares = flight_fares(
+        [x["code"] for x in froms],
+        [x["code"] for x in tos],
+        start,
+        end,
+        details.get("currency_code", "USD"),
+    )
     return {
         "mode": "flight",
+        "fares": fares,
         "title": f"Fly {origin['city_name']} → {destination['city_name']}",
         "airports": f"{' / '.join(x['code'] for x in froms[:2])} → "
         f"{' / '.join(x['code'] for x in tos[:2])}",
@@ -252,6 +263,7 @@ def getting_there(body: GettingThere, client=None):
         "same_country": same_country,
         "options": options,
         "home": home,
-        "message": "Times are estimates. Flight, bus and train prices are on the linked sites; "
-        "taxi prices are a rough range.",
+        "message": "Times are estimates. Flight fares come from Google Flights when shown and "
+        "can change until you book; bus and train prices are on the linked sites; taxi prices "
+        "are a rough range.",
     }

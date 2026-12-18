@@ -12,7 +12,6 @@ from .day_frame import around_edit, reframe, set_journey, unframe
 from .discovery import build_discovery_preview
 from .edits import EditRequest, ai_edit_ready, propose_edit
 from .flights import FlightSearch
-from .flights import ready as flights_ready
 from .flights import search as search_flights
 from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resolve_stay
 from .getting_there import GettingThere, getting_there
@@ -264,7 +263,10 @@ def create_app(service_token: str):
 
     @app.get("/v1/flights/status", dependencies=[Depends(authorize)])
     def flight_status():
-        return {"available": flights_ready(), "source": "Duffel", "environment": "production"}
+        from .flights import source
+
+        found = source()
+        return {"available": found is not None, "source": found or "", "environment": "production"}
 
     @app.post("/v1/flights/search", dependencies=[Depends(authorize)])
     def flights(body: FlightSearch):

@@ -5,8 +5,30 @@ import { useAuth } from '../auth';
 import { usePlanner } from './context';
 import type { Plan } from './model';
 
+type Offer = {
+  price: string;
+  currency: string;
+  airlines: string[];
+  stops: number;
+  via: string[];
+  minutes: number;
+  depart: string;
+  arrive: string;
+  arrive_day: string;
+  from: string;
+  to: string;
+  flights: string[];
+};
+type Fares = {
+  offers: Offer[];
+  round_trip: boolean;
+  link: string;
+  checked: string;
+  source: string;
+};
 type Option = {
   mode: 'taxi' | 'bus_train' | 'flight';
+  fares?: Fares | null;
   title: string;
   airports: string;
   minutes: number | null;
@@ -369,6 +391,48 @@ function BookedTimes({ plan, route }: { plan: Plan; route: Route }) {
   );
 }
 
+function checkedOn(day: string) {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** Real fares for the trip's dates, as Google Flights showed them. Nothing is booked. */
+function FareList({ fares }: { fares: Fares }) {
+  return (
+    <div className="fare-list">
+      <ol>
+        {fares.offers.map((offer, n) => (
+          <li key={n} className="fare">
+            <strong className="fare-price">
+              {offer.currency} {Number(offer.price).toLocaleString('en-US')}
+            </strong>
+            <span>
+              {n === 0 ? <em className="fare-tag">Cheapest</em> : null}
+              {n === 1 && offer.minutes < fares.offers[0].minutes ? (
+                <em className="fare-tag">Fastest</em>
+              ) : null}
+              {offer.airlines.join(' + ')} · {offer.from} {offer.depart} → {offer.to} {offer.arrive}
+            </span>
+            <small>
+              {offer.stops === 0
+                ? 'Direct'
+                : `${offer.stops} ${offer.stops === 1 ? 'stop' : 'stops'}${offer.via.length ? ` via ${offer.via.join(', ')}` : ''}`}{' '}
+              · {duration(offer.minutes)}
+              {offer.flights.length ? ` · ${offer.flights.join(', ')}` : ''}
+            </small>
+          </li>
+        ))}
+      </ol>
+      <p className="fare-note">
+        {fares.round_trip ? 'Round trip' : 'One way'}, per person, on {fares.source} (checked{' '}
+        {checkedOn(fares.checked)}). Prices can change until you book.
+      </p>
+    </div>
+  );
+}
+
 function OptionList({ options }: { options: Option[] }) {
   return (
     <ul className="getting-there-list">
@@ -389,6 +453,7 @@ function OptionList({ options }: { options: Option[] }) {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
+            {option.fares ? <FareList fares={option.fares} /> : null}
             {option.price ? (
               <span className="getting-there-price">
                 {option.price.currency} {option.price.low}–{option.price.high}{' '}
@@ -400,7 +465,7 @@ function OptionList({ options }: { options: Option[] }) {
             {option.link ? (
               <a
                 className="button secondary"
-                href={option.link}
+                href={option.fares?.link || option.link}
                 target="_blank"
                 rel="noopener noreferrer"
               >

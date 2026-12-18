@@ -12,6 +12,18 @@ export type Pick = {
   source: string;
   walk_minutes: number | null;
   matches: boolean;
+  price?: HotelPrice | null;
+};
+/** A hotel's real price for the trip's nights, from Google Hotels. */
+export type HotelPrice = {
+  per_night: string;
+  total: string;
+  nights: number;
+  currency: string;
+  name: string;
+  link: string;
+  checked: string;
+  source: string;
 };
 export type Picks = {
   tier: 'budget' | 'mid' | 'comfort';
@@ -20,6 +32,7 @@ export type Picks = {
   daily_eur: number | null;
   daily_usd?: number | null;
   picks: Pick[];
+  stay_price?: HotelPrice | null;
 };
 
 // One lookup per trip shape, shared by the itinerary checklist and the Hotels tab.
@@ -34,6 +47,7 @@ function key(plan: Plan, city: number) {
     plan.details.currency_code,
     plan.details.start_date,
     plan.details.end_date,
+    plan.planning?.preferences.stay?.label,
     plan.days.map((d) => d.activities.map((a) => [a.place?.latitude, a.place?.longitude])),
   ]);
 }
@@ -79,4 +93,10 @@ export function useHotelPicks(plan: Plan, enabled = true, city = 0) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, enabled]);
   return { picks, error };
+}
+
+/** "USD 942 for 2 nights (USD 471 a night)". */
+export function hotelPriceText(price: HotelPrice) {
+  const n = (v: string) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return `${price.currency} ${n(price.total)} for ${price.nights} ${price.nights === 1 ? 'night' : 'nights'} (${price.currency} ${n(price.per_night)} a night)`;
 }

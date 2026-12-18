@@ -701,3 +701,7 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 ## No emoji icons (18 December)
 
 - Owner asked to remove what makes the site look AI-made, fixed directly. Emoji used as icons (✈ 🚆 🚕 🍽 🏨 ☕ 🌙 🔒 👍 👎 ⌂ ✓) are replaced by one set of line icons (`Glyph` in components/Icon.tsx). CSS was already restrained (gradients only on loading placeholders). The owner's `npx unslop-anything` tool was not run: it is third-party code.
+
+## Real flight tickets and hotel prices (18 December)
+
+Owner asked that flights start from the airport of the city the traveller writes (Beirut -> Rafic Hariri, Madrid -> Madrid-Barajas), search a suitable real ticket and show it with its price, and that hotels show real prices too; no booking. Done with SerpApi's free plan (Google Flights and Google Hotels), key in `.env.ai.local` only. Itinerary "Getting to" box: up to three real fares with airline, flight numbers, times, stops, duration and Google link. Flights tab: auto-searches once for the saved departure city (Duffel still wins if it is ever connected). Hotels tab and checklist: total and nightly price for the trip's nights, matched by map position. 24-hour cache keeps use inside 250 searches a month (about 5 per new trip). PHP whitelists the new fields. Verified live: Beirut -> Paris 10-12 May 2027 showed USD 262 (TAROM via OTP), USD 697 MEA direct; Hôtel Louvre Bon Enfants USD 603 for 2 nights. Not done: the Flights tab searches the one arrival airport chosen, while the itinerary box searches the two nearest, so their cheapest fare can differ.
