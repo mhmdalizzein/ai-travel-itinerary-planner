@@ -262,3 +262,13 @@ def test_a_compact_old_town_still_fills_every_day():
     assert {p["id"] for g in groups for p in g["places"]} == {p["id"] for p in places}
     # Too few places to split stays one day rather than two thin ones.
     assert len(geographic_groups(places[:3], 2)) == 1
+
+
+def test_a_place_named_only_in_a_foreign_script_is_skipped():
+    from ai_service.local_places import readable
+
+    assert not readable("Для завтрака", "Для завтрака, Via Roma, Florence, Tuscany, Italy")
+    assert readable("Caffè Gilli", "Caffè Gilli, Via Roma, Florence, Tuscany, Italy")
+    assert readable("喫茶店", "喫茶店, Taito, Tokyo, Japan")
+    assert readable("Кафе", "Кафе, Arbat, Moscow, Russia")
+    assert readable("مطعم", "مطعم, Hamra, Beirut, Lebanon")

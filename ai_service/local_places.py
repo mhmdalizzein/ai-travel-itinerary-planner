@@ -492,8 +492,31 @@ def _clean_name(item):
     return name if 2 <= len(name) <= 120 else None
 
 
+# Countries whose own names are mostly written in another script (English names, as the
+# last part of Nominatim's English display name). Anywhere else a place whose only name has
+# no Latin letter is unreadable for the traveller and usually mis-tagged.
+NON_LATIN = {
+    "Afghanistan", "Algeria", "Armenia", "Bahrain", "Bangladesh", "Belarus", "Bhutan",
+    "Bosnia and Herzegovina", "Bulgaria", "Cambodia", "China", "Cyprus", "Egypt", "Eritrea",
+    "Ethiopia", "Georgia", "Greece", "Hong Kong", "India", "Iran", "Iraq", "Israel", "Japan",
+    "Jordan", "Kazakhstan", "Kuwait", "Kyrgyzstan", "Laos", "Lebanon", "Libya", "Macao",
+    "Maldives", "Mauritania", "Mongolia", "Montenegro", "Morocco", "Myanmar", "Nepal",
+    "North Korea", "North Macedonia", "Oman", "Pakistan", "Palestinian Territories", "Qatar",
+    "Russia", "Saudi Arabia", "Serbia", "Singapore", "South Korea", "Sri Lanka", "Sudan",
+    "Syria", "Taiwan", "Tajikistan", "Thailand", "Tunisia", "Ukraine", "United Arab Emirates",
+    "Yemen",
+}  # fmt: skip
+
+
+def readable(name, display_name):
+    country = display_name.rsplit(",", 1)[-1].strip() if isinstance(display_name, str) else ""
+    return not country or country in NON_LATIN or bool(re.search(r"[A-Za-zÀ-ɏ]", name))
+
+
 def _place(item, cat, anchor, interests):
     name = _clean_name(item)
+    if name and not readable(name, item.get("display_name")):
+        return None
     try:
         lat, lon = float(item["lat"]), float(item["lon"])
         osm_type, osm_id = str(item.get("osm_type", "node")), int(item.get("osm_id", 0))
