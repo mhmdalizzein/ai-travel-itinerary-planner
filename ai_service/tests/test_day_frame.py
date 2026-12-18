@@ -268,3 +268,54 @@ def test_clock_accepts_fractions_of_a_minute():
     assert _clock(615.6) == "10:16"
     assert _hhmm(615.4) == "10:15"
     assert clock(59.5) == "01:00"
+
+
+def test_after_dinner_a_short_walk_to_a_listed_viewpoint(map_search):
+    answers(map_search)
+    map_search.answers["viewpoint"] = [
+        hit("Far Lookout", "tourism", "viewpoint", lat=LAT + 0.05, osm_id=20),
+        hit("Corniche Lookout", "tourism", "viewpoint", lat=LAT + 0.006, osm_id=21),
+    ]
+    day = frame_days(trip(), None, rng=random.Random(1))["days"][0]["activities"]
+    titles = [a["title"] for a in day]
+    assert titles[-3:] == [
+        "Dinner at Em Sherif",
+        "Evening walk to Corniche Lookout",  # the close one, not across town
+        "Back to Hotel Cedar",
+    ]
+    walk = day[-2]
+    assert walk["start_time"] >= day[-3]["end_time"] and walk["end_time"] <= "22:30"
+    assert "openstreetmap.org/node/21" in walk["notes"] and "Optional" in walk["notes"]
+    assert walk["costs"][0]["estimated_amount"] is None  # a viewpoint fee is never invented
+    assert "Corniche Lookout" in day[-1]["notes"]  # the way back starts from the walk
+
+
+def test_a_square_when_there_is_no_viewpoint_and_bars_only_for_nightlife(map_search):
+    answers(map_search)
+    map_search.answers["square"] = [
+        hit("Nejmeh Square", "place", "square", lat=LAT + 0.005, osm_id=30)
+    ]
+    map_search.answers["bar"] = [hit("Kissproof", "amenity", "bar", lat=LAT + 0.005, osm_id=31)]
+    day = frame_days(trip(), None, rng=random.Random(1))["days"][0]["activities"]
+    assert day[-2]["title"] == "Evening walk to Nejmeh Square"
+    assert day[-2]["costs"][0]["estimated_amount"] == "0.00"
+    night = trip()
+    night["planning"]["preferences"]["interests_text"] = "history and nightlife"
+    day = frame_days(night, None, "history and nightlife", rng=random.Random(1))["days"][0]
+    assert day["activities"][-2]["title"] == "Drinks at Kissproof"
+
+
+def test_quiet_evenings_and_written_exclusions_skip_the_evening_walk(map_search):
+    answers(map_search)
+    map_search.answers["viewpoint"] = [
+        hit("Corniche Lookout", "tourism", "viewpoint", lat=LAT + 0.006, osm_id=21)
+    ]
+    quiet = trip()
+    quiet["planning"]["preferences"]["day_style"] = "Relaxed mornings. Evenings free."
+    titles = [a["title"] for a in frame_days(quiet, None)["days"][0]["activities"]]
+    assert titles[-2:] == ["Dinner at Em Sherif", "Back to Hotel Cedar"]
+    titles = [
+        a["title"]
+        for a in frame_days(trip(), None, exclusion="viewpoints")["days"][0]["activities"]
+    ]
+    assert not any(t.startswith("Evening walk") for t in titles)

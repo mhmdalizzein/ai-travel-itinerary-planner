@@ -281,7 +281,7 @@ Owner direction (16 Dec): real named places for every interest, flights/hotel as
 - The AI selection prompt no longer asks for clarification when a category looks scarce, and asks for a varied mix. Landmark order is gently shuffled per build.
 - `hotels.add_hotel`: every build (AI, discovery, example) sets the top budget hotel as the stay; first legs are estimated from it. The planner's "Where are you staying?" question is removed; the Hotels tab marks "Your hotel" and offers "Switch to this hotel" (chat edit). Browser test servers set HOTEL_AUTO_PICK=0.
 - `ai_service/getting_there.py` + `POST /api/getting-there`: from the required "Travelling from" answer (Home "From" box or planner step 1; the Rome example is exempt), taxi with an estimated price range in the trip currency (country rate tiers, road distance), bus/train via Rome2Rio search, flights via Google Flights/Skyscanner with same-country airports. No fares are invented. Origin is stored privately in planning.preferences and hidden on shared links.
-Still pending: real ratings (Google Places is paid; Gemini free-tier Google Search/Maps grounding not yet checked), live flight/hotel prices (needs a provider account), dinner/evening plans after 18:30, intercity legs within a multi-city trip.
+Still pending: real ratings (Google Places is paid; Gemini free-tier Google Search/Maps grounding not yet checked), live flight/hotel prices (needs a provider account), intercity legs within a multi-city trip.
 
 ## Checkpoint, 17 December: full days, booked journeys and the owner's travel-agent brief
 
@@ -590,3 +590,19 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Removed at the owner's request (18 December): the hero fact bullets, the Day 1 card on the hero photos, and the Photo credits page and footer link. Five photos are CC BY / BY-SA, so `photoCredit()` in `home/city-photos.ts` puts the photographer and license in each photo's hover text; to drop that too, replace those photos with CC0 ones. Footer logo: `.footer-brand` uses `auto 1fr` columns so the tagline no longer stretches the gap between the mark and the word.
 
 - Colour consistency (owner, 18 December): every primary button and selected state is brand teal. Start planning is no longer terracotta, and the selected day tab is teal (the demo video was re-recorded).
+
+## Checkpoint: trip pages, My trips, Account (18 December)
+
+- Today: the next stop is a solid teal card (white text, white Directions button); on wide screens the day list sits beside "Change today" and Near you; before the trip a large countdown ("9 days to go").
+- Flights fills "Flying from" with the city the traveller set off from (`preferences.origin`, city part only), so Beirut's airport is offered at once.
+- Packing: a progress bar, grouped checklist with per-group counts and a loading skeleton. One request per trip content (autosave version changes no longer refetch). AI tips wait at most 8 s (`TIPS_DEADLINE` in `ai_service/packing.py`), then the rules list is used, so the PHP 10 s limit is never hit. Weather lookups are cached in memory (forecasts 1 h, history 1 day).
+- My trips marks the open trip ("Open now", "Continue planning"); Account shows initials and trip totals; a new 404 page. Trip tabs scroll the open section into view on phones. The planner's Review step uses the full width instead of repeating the side summary.
+- Departure city on `/example`: no change needed. The itinerary already asks "Where are you travelling from?" (`GettingThere`) when the trip has none.
+
+## Checkpoint: evening plans after dinner (18 December)
+
+- After dinner, `day_frame.frame_days` adds one optional `frame-evening` stop: a named OpenStreetMap place within 0.9 km of the restaurant, a viewpoint first, then a square (`place:square` / `highway:pedestrian`). If the traveller wrote about nightlife (bars, cocktails, pubs, live music, jazz) a bar comes first ("Drinks at …"). It lasts 45 min (60 for a bar), ends by 22:30, is skipped on departure days, and the way back to the hotel starts from it.
+- Skipped when the day style or exclusions ask for quiet evenings ("Evenings free", "early nights", "no evening"), or when the written exclusions name the kind of place ("viewpoints"). Places listed as closed at that hour are passed over.
+- Costs: a square is 0.00 ("Public square, free to walk"); a viewpoint or bar price is left unknown, never invented. The note says it is optional.
+- Live check (Rome, real OpenStreetMap): dinner at Gandhi 2 19:00–20:30, then "Evening walk to Piazza del Quirinale" 20:40–21:25 (8 min walk), then back to Dei Borgia Hotel.
+- Tests: three in `test_day_frame.py` (closest viewpoint, square fallback and nightlife bar, quiet evenings and exclusions). Browser tests run with `DAY_FRAME=0`, so they are unchanged.

@@ -76,6 +76,7 @@ function frameIcon(id: string, title: string) {
   if (kind === 'return' || kind === 'checkin' || kind === 'bags') return '🏨';
   if (kind === 'leave') return '🚆';
   if (kind === 'free') return '☕';
+  if (kind === 'evening') return '🌙';
   if (kind === 'arrive' || kind === 'airport') return '✈';
   return '🚕';
 }

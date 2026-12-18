@@ -1,4 +1,4 @@
-"""The rest of the day around the sightseeing: breakfast, dinner and the way back to the hotel.
+"""The rest of the day around the sightseeing: breakfast, dinner, an evening walk and the way back.
 
 The sightseeing core (start time to 18:30) is planned and validated as before. The frame is
 added after it, marked by activity ids starting with "frame-": validators treat these as
@@ -22,6 +22,59 @@ from .providers import ProviderError
 FRAME = "frame-"
 DINNER = 19 * 60
 LATEST_DINNER = 20 * 60 + 30
+EVENING_END = 22 * 60 + 30  # the after-dinner walk is over by then
+EVENING_KM = 0.9
+# The traveller asked for quiet evenings: dinner, then back to the hotel.
+QUIET_EVENINGS = re.compile(
+    r"evenings?\s+(?:free|off|at the hotel)|early\s+nights?|no\s+(?:evening|night)|"
+    r"quiet\s+evenings?|rest in the evening",
+    re.I,
+)
+NIGHTLIFE = re.compile(r"nightlife|\bbars?\b|cocktails?|\bpubs?\b|live music|\bjazz\b", re.I)
+SQUARE = {
+    "key": "square",
+    "label": "Square",
+    "query": "square",
+    "kinds": {"place:square", "highway:pedestrian"},
+    "tag": "Walking",
+    "minutes": 45,
+    "reach": 0.1,
+}
+
+
+def _evening_spot(anchor, day_date, start, client, interests, exclusion, skip, rng):
+    """A listed place close to dinner for an after-dinner walk, or None.
+
+    Bars only when the traveller wrote about nightlife; otherwise a viewpoint, then a square.
+    Every candidate is a named OpenStreetMap place within a short walk of the restaurant.
+    """
+    from .discovery import written_exclusions
+    from .hours import not_closed
+
+    # "Viewpoints" leaves out a viewpoint: compare without a plural s.
+    excluded = [re.sub(r"s$", "", t.lower()) for t in written_exclusions(exclusion) if len(t) > 2]
+    keys = ["bar"] if NIGHTLIFE.search(interests or "") else []
+    cats = [c for k in keys + ["viewpoint"] for c in CATEGORIES if c["key"] == k] + [SQUARE]
+    for cat in cats:
+        if any(t in cat["label"].lower() or t in cat["query"] for t in excluded):
+            continue
+        try:
+            found = search_category(
+                cat, anchor["latitude"], anchor["longitude"], client, interests, rng
+            )
+        except ProviderError:
+            continue
+        found = [
+            f
+            for f in found
+            if f["_km"] <= EVENING_KM
+            and f["name"] not in skip
+            and not any(t in f"{f['name']} {f['description']}".lower() for t in excluded)
+        ]
+        found = not_closed(found, day_date, start, start + 45)
+        if found:
+            return found[0], cat["key"]
+    return None, None
 
 
 def is_frame(activity):
@@ -112,7 +165,7 @@ def _number(day):
 
 
 def frame_days(plan, client, interests="", exclusion="", rng=None):
-    """Add breakfast, dinner and the return to the hotel to every planned day."""
+    """Add breakfast, dinner, an evening walk and the return to the hotel to every planned day."""
     if os.environ.get("DAY_FRAME") == "0":
         return price_plan(plan)
     rng = rng or random.Random()
@@ -292,6 +345,42 @@ def frame_days(plan, client, interests="", exclusion="", rng=None):
                         ),
                     )
                 anchor = {**pick, "name": pick["name"]}
+                # After dinner, a short walk to a listed place nearby, unless the traveller
+                # wants quiet evenings or the day ends with a departure.
+                dinner_end = _minute(evening[-1]["end_time"])
+                quiet = QUIET_EVENINGS.search(f"{prefs.get('day_style', '')} {exclusion}")
+                if stay and cutoff is None and not quiet and dinner_end <= EVENING_END - 60:
+                    seen = used | {p["name"] for p in places}
+                    spot, kind = _evening_spot(
+                        anchor, day["day_date"], dinner_end, client, interests, exclusion, seen, rng
+                    )
+                    if spot:
+                        used.add(spot["name"])
+                        walk = _walk(anchor, spot)
+                        begin = _up5(dinner_end + max(5, walk))
+                        stay_for = 60 if kind == "bar" else 45
+                        evening.append(
+                            _entry(
+                                "evening",
+                                f"{'Drinks at' if kind == 'bar' else 'Evening walk to'} "
+                                f"{spot['name']}",
+                                begin,
+                                min(begin + stay_for, EVENING_END),
+                                f"About {walk} min walk from {pick['name']} (estimate). "
+                                + _named(spot, day["day_date"], begin, begin + stay_for)
+                                + " Optional: skip it for an early night.",
+                                travel=walk,
+                                cost={
+                                    "category": "food" if kind == "bar" else "activity",
+                                    "estimated_amount": "0.00" if kind == "square" else None,
+                                    "estimate_source": {
+                                        "square": "Public square, free to walk",
+                                        "viewpoint": "Fee, if any, to confirm",
+                                    }.get(kind, "Price to confirm"),
+                                },
+                            )
+                        )
+                        anchor = {**spot, "name": spot["name"]}
         if stay and cutoff is None and (places or evening):
             back = stay_leg(anchor, stay)
             how = "walk" if _walk(anchor, stay) <= LONG_WALK else "by taxi or public transport"
