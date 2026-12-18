@@ -736,14 +736,24 @@ def _discover_city(request, client):
         request.preferences.exclude,
         client,
     )
+    from .official_prices import keep_priced, local_currency
+
+    places = keep_priced(
+        places,
+        request.details.day_count,
+        client,
+        local_currency(request.details.destination.country_code),
+        named=request.preferences.interests_text,
+    )
     plan = _preview_from(request, places)
     add_meals(plan, client, request.preferences.interests_text, request.preferences.exclude)
     add_hotel(plan, client)
     plan = frame_days(plan, client, request.preferences.interests_text, request.preferences.exclude)
     from .hours import sight_hours
+    from .official_prices import apply as apply_official
     from .price_search import add_web_prices
 
-    return add_web_prices(sight_hours(plan, client), client)
+    return apply_official(add_web_prices(sight_hours(plan, client), client), client)
 
 
 def _preview_from(request, places):

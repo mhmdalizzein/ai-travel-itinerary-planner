@@ -264,7 +264,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                 <tr>
                   <th scope="col">Time</th>
                   <th scope="col">Your plan</th>
-                  <th scope="col">Estimate</th>
+                  <th scope="col">Price</th>
                 </tr>
               </thead>
               <tbody>
@@ -274,8 +274,21 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                   const basis = activity.costs.find(
                     (c) =>
                       c.estimated_amount !== null &&
-                      /^(Estimate|Found on|Free entry, found)/.test(c.estimate_source),
+                      /^(Estimate|Found on|Free entry|Official price|Entry |Free: )/.test(
+                        c.estimate_source,
+                      ),
                   )?.estimate_source;
+                  // Sights: the official page the price was read from.
+                  const priceUrl = activity.notes.match(/Price source: (https?:\/\/\S+)/)?.[1];
+                  const basisLabel = !basis
+                    ? ''
+                    : basis.startsWith('Estimate')
+                      ? 'estimate'
+                      : basis.startsWith('Free: ')
+                        ? 'no ticket'
+                        : /^(Official price|Free entry, stated)/.test(basis)
+                          ? 'official price'
+                          : 'listed price';
                   const url = googlePlaceUrl(activity.place, plan.details.destination.city_name);
                   const fit =
                     plan.planning?.method === 'ai'
@@ -476,14 +489,24 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                       </td>
                       <td
                         className={`preview-price${cost.unknown && !cost.known ? ' unknown' : ''}`}
-                        data-label="Estimate"
+                        data-label="Price"
                       >
                         {cost.unknown && !cost.known
                           ? 'To confirm'
                           : `${money(cost.known, currency)}${cost.unknown ? ' +' : ''}`}
-                        {basis ? (
+                        {basis && priceUrl ? (
+                          <a
+                            className="price-basis"
+                            title={basis}
+                            href={priceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {basisLabel}
+                          </a>
+                        ) : basis ? (
                           <small className="price-basis" title={basis}>
-                            {basis.startsWith('Estimate') ? 'estimate' : 'found online'}
+                            {basisLabel}
                           </small>
                         ) : null}
                       </td>

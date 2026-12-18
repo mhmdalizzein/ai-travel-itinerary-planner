@@ -40,6 +40,7 @@ const env = {
         DAY_FRAME: '0',
         PRICE_ESTIMATES: '0',
         SIGHT_HOURS: '0',
+        OFFICIAL_PRICES: '0',
         REGISTER_LIMIT: '100',
         LOGIN_LIMIT: '100',
         LOGIN_IP_LIMIT: '200',

@@ -286,7 +286,11 @@ def test_after_dinner_a_short_walk_to_a_listed_viewpoint(map_search):
     walk = day[-2]
     assert walk["start_time"] >= day[-3]["end_time"] and walk["end_time"] <= "22:30"
     assert "openstreetmap.org/node/21" in walk["notes"] and "Optional" in walk["notes"]
-    assert walk["costs"][0]["estimated_amount"] is None  # a viewpoint fee is never invented
+    # An open-air viewpoint has no ticket; a deck, tower or terrace keeps its fee unknown.
+    assert walk["costs"][0]["estimated_amount"] == "0.00"
+    from ai_service.day_frame import _evening_cost
+
+    assert _evening_cost("viewpoint", "Sky Deck Terrace")["estimated_amount"] is None
     assert "Corniche Lookout" in day[-1]["notes"]  # the way back starts from the walk
 
 

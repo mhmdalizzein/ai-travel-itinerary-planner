@@ -26,6 +26,8 @@ from .live_contract import (
 )
 from .local_places import add_meals
 from .models import AvoidName, StrictModel
+from .official_prices import apply as apply_official
+from .official_prices import keep_priced, local_currency
 from .planner import (
     LONG_WALK,
     PlanningError,
@@ -646,6 +648,15 @@ def _generate_city(request, client, progress, checkpoint):
         request.preferences.exclude,
         client,
     )
+    # Sights with a real stated price (or confirmed free) first; meals stay estimates.
+    places = keep_priced(
+        places,
+        request.details.day_count,
+        client,
+        local_currency(request.details.destination.country_code),
+        progress,
+        named=request.preferences.interests_text,
+    )
     if request.details.budget_amount == "0.00" and not any(p["free"] for p in places):
         raise PlanningError(
             "The sources did not confirm free admission. A zero-budget plan cannot be verified; adjust the budget or use the example."
@@ -708,4 +719,4 @@ def _generate_city(request, client, progress, checkpoint):
     progress("Checking opening hours")
     plan = sight_hours(plan, client)
     # Current prices and hours from the web, with their source; estimates stay otherwise.
-    return add_web_prices(plan, client, progress)
+    return apply_official(add_web_prices(plan, client, progress), client)

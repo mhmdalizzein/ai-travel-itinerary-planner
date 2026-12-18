@@ -422,14 +422,7 @@ def frame_days(plan, client, interests="", exclusion="", rng=None, prefer=None):
                                 + _named(spot, day["day_date"], begin, begin + stay_for)
                                 + " Optional: skip it for an early night.",
                                 travel=walk,
-                                cost={
-                                    "category": "food" if kind == "bar" else "activity",
-                                    "estimated_amount": "0.00" if kind == "square" else None,
-                                    "estimate_source": {
-                                        "square": "Public square, free to walk",
-                                        "viewpoint": "Fee, if any, to confirm",
-                                    }.get(kind, "Price to confirm"),
-                                },
+                                cost=_evening_cost(kind, spot["name"]),
                             )
                         )
                         anchor = {**spot, "name": spot["name"]}
@@ -485,6 +478,23 @@ def reframe(plan, client=None, prefer=None):
             client.close()
 
 
+def _evening_cost(kind, name):
+    """A square or an open-air viewpoint has no ticket; a tower or terrace bar may charge."""
+    from .official_prices import NOT_PUBLIC
+
+    if kind == "square" or (kind == "viewpoint" and not NOT_PUBLIC.search(name)):
+        return {
+            "category": "activity",
+            "estimated_amount": "0.00",
+            "estimate_source": "Free: a public place, no ticket needed",
+        }
+    return {
+        "category": "food" if kind == "bar" else "activity",
+        "estimated_amount": None,
+        "estimate_source": "Fee, if any, to confirm" if kind == "viewpoint" else "Price to confirm",
+    }
+
+
 def around_edit(edit_fn):
     """Run an edit on the sightseeing core only, then put breakfast/dinner/return back."""
 
@@ -527,6 +537,11 @@ def around_edit(edit_fn):
                             == unframe({"days": [plan["days"][n]]})["days"][0]["activities"]
                         ):
                             plan["days"][n] = copy.deepcopy(day)
+            if (plan.get("planning") or {}).get("method") in {"ai", "discovery"}:
+                # A stop the edit added gets its real price too (most come from the cache).
+                from .official_prices import apply as apply_official
+
+                plan = apply_official(plan)
             guard(original, plan)  # never drop, replace or move a locked activity
             result = {**result, "plan": plan}
         return result
