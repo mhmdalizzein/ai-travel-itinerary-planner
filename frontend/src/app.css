@@ -525,16 +525,14 @@ input[type='checkbox'] {
   text-decoration: none;
   font-weight: 500;
   white-space: nowrap;
-}
-.nav-link:hover {
-  background: var(--surface-muted);
-  color: var(--ink);
-}
-.nav-link {
   position: relative;
   transition:
     color 0.15s,
     background 0.15s;
+}
+.nav-link:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
 }
 .nav-link.active {
   color: var(--ink);
@@ -1098,11 +1096,6 @@ a.discover-card:hover .discover-photo img {
   background: var(--sand);
   color: var(--ink);
 }
-.faq {
-  width: 100%;
-  max-width: 48rem;
-  justify-self: center;
-}
 .home-app {
   display: grid;
   gap: clamp(3rem, 7vw, 5rem);
@@ -1239,7 +1232,9 @@ a.discover-card:hover .discover-photo img {
 .faq {
   display: grid;
   gap: 0.6rem;
+  width: 100%;
   max-width: 48rem;
+  justify-self: center;
 }
 .faq details {
   border: 1px solid var(--line);
@@ -2274,7 +2269,7 @@ progress::-moz-progress-bar {
 .google-route-actions {
   display: grid;
   gap: 0.5rem;
-  padding: 0 1.1rem 1rem;
+  padding: 0.6rem 1.1rem 1rem;
 }
 .google-route-actions p {
   color: var(--muted);
@@ -3055,9 +3050,6 @@ progress::-moz-progress-bar {
 }
 
 .account-page {
-  max-width: 44rem;
-}
-.account-page {
   max-width: 46rem;
 }
 .account-head {
@@ -3370,9 +3362,6 @@ progress::-moz-progress-bar {
   height: 1.45rem;
   font-size: 0.8rem;
 }
-.google-route-actions {
-  padding-top: 0.6rem;
-}
 .trip-heading p {
   color: var(--muted);
   margin-top: 0.35rem;
@@ -3605,8 +3594,6 @@ progress::-moz-progress-bar {
   margin: 0.9rem 0 0.6rem;
   padding: 0;
   list-style: none;
-}
-.hotel-pick-list {
   counter-reset: pick;
 }
 .hotel-pick {

@@ -62,6 +62,19 @@ export function RouteFocus() {
       '/account': 'Account',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/guides/') ? 'Trip guide' : pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
+    // Search results and shared links show the page's own summary.
+    const summaries: Record<string, string> = {
+      '/': 'Plan any trip day by day: real places, meals near your hotel, walking routes on a map, weather and packing. Free, no account needed.',
+      '/plan':
+        'Five short questions — where, when, budget, what you love and what to skip — then a day-by-day plan you can change by writing.',
+      '/guides':
+        'Ready-made trip guides with real places, daily routes and typical costs. Start from one and make it yours.',
+      '/example':
+        'Three days in Rome, planned day by day with a map, walking routes and costs: see what a finished trip looks like.',
+    };
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', summaries[pathname] ?? summaries['/']);
     document.getElementById('main-content')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [pathname]);

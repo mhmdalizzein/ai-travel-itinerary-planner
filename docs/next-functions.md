@@ -669,3 +669,11 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 
 - New trips start in USD (the Currency field, the empty draft and the money formatter's default); the Rome example stays in EUR. Any currency can still be typed.
 - "Things to skip" has a Skip button next to Next: it clears the answer and goes to Review. Test: `the leave-out step can be skipped` (unified-planning.spec.ts).
+
+## Audit (18 December): design, copy, code, accessibility and SEO
+
+- SEO: a sharper meta description (what you get, free, no account), Open Graph and Twitter tags, a description per page (Home, Plan, Guides, Example) set on navigation, and `public/robots.txt` keeping private pages (account, my trips, password reset) out of search. No og:image or canonical URL yet: they need the real domain, and hosting is on hold.
+- Copy: the hero subheadline now leads with what the traveller gets and says "Free, no account needed". The headline and "Start planning" button stay as the owner approved them; no bullets or cards were added.
+- CSS: five rules that were declared twice (`.nav-link`, `.faq`, `.google-route-actions`, `.account-page`, `.hotel-pick-list`) merged, with the same result on screen.
+- Already in place and checked: skip link, focus rings, one h1 per page, alt text for hero photos, lazy-loaded guide photos and demo video, reduced-motion stills.
+- Not done: the first hero photo (`rome-hero.webp`, 350 KB) should be re-encoded smaller, but no image tool is installed and adding one needs a download.

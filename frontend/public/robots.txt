@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /my-trips
+Disallow: /workspace
+Disallow: /reset-password
+Disallow: /verify-email

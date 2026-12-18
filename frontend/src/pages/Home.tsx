@@ -300,8 +300,8 @@ export function Home() {
         <div className="hero-copy">
           <h1 id="home-title">Your whole trip, planned in one place</h1>
           <p>
-            Real places, a realistic day-by-day schedule and a map with walking routes. Change
-            anything by simply writing what you want.
+            Named places, meals near your hotel and walking routes for every day of any trip. Change
+            anything by writing it. Free, no account needed.
           </p>
           <div className="hero-actions">
             <Link className="button home-start" to="/plan">
