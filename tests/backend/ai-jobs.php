@@ -21,7 +21,7 @@ $_SESSION['user_id']=12345;$_SESSION['ai_jobs'][$id]['created']=time()-901;rejec
 $_SESSION['ai_jobs'][$id]=$record;
 check(cancel_ai_job(['request_id'=>'test-request'])['cancelled']===true,'Pending start could not be cancelled by request ID');
 $stub['result']['plan']['days'][0]['activities'][0]['start_time']='08:00';rejects(fn()=>read_ai_job($pdo,$id),422);
-$stub['result']['plan']=$input;$stub['result']['plan']['details']['currency_code']='USD';rejects(fn()=>read_ai_job($pdo,$id),503);
+$stub['result']['plan']=$input;$stub['result']['plan']['details']['currency_code']=$input['details']['currency_code']==='USD'?'EUR':'USD';rejects(fn()=>read_ai_job($pdo,$id),503);
 $stub['result']=['kind'=>'proposal','plan'=>$input,'day_number'=>1,'changes'=>[],'mode'=>'ai','message'=>'Check'];
 $_SESSION['ai_jobs'][$id]=[...$record,'kind'=>'edit','original'=>['plan'=>$input]];
 $stub['result']['plan']['days'][1]['day_title']='Unrequested second day';rejects(fn()=>read_ai_job($pdo,$id),503);
