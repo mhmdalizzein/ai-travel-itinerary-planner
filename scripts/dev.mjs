@@ -81,38 +81,43 @@ const serverEnv = serverEnvironments(
   fileURLToPath(new URL('../.env.ai.local', import.meta.url)),
   testing,
 );
-const children = [
-  spawn(aiPython, ['-m', 'ai_service', '--port', String(aiPort)], {
-    cwd: root,
-    env: serverEnv.ai,
-    stdio: 'inherit',
-    windowsHide: true,
-  }),
-  spawn(
-    'php',
-    ['-S', `127.0.0.1:${apiPort}`, '-t', 'backend/public', 'backend/public/router.php'],
-    { cwd: root, env: serverEnv.app, stdio: 'inherit', windowsHide: true },
-  ),
-  spawn(
-    process.execPath,
-    [
-      fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url)),
-      ...(preview ? ['preview'] : []),
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(webPort),
-      '--strictPort',
-      ...(!testing ? ['--open'] : []),
-    ],
-    {
-      cwd: fileURLToPath(new URL('../frontend', import.meta.url)),
-      env: serverEnv.app,
+let reopened = false; // the browser opens once, not again after a restart
+const starts = [
+  () =>
+    spawn(aiPython, ['-m', 'ai_service', '--port', String(aiPort)], {
+      cwd: root,
+      env: serverEnv.ai,
       stdio: 'inherit',
       windowsHide: true,
-    },
-  ),
+    }),
+  () =>
+    spawn(
+      'php',
+      ['-S', `127.0.0.1:${apiPort}`, '-t', 'backend/public', 'backend/public/router.php'],
+      { cwd: root, env: serverEnv.app, stdio: 'inherit', windowsHide: true },
+    ),
+  () =>
+    spawn(
+      process.execPath,
+      [
+        fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url)),
+        ...(preview ? ['preview'] : []),
+        '--host',
+        '127.0.0.1',
+        '--port',
+        String(webPort),
+        '--strictPort',
+        ...(!testing && !reopened ? ['--open'] : []),
+      ],
+      {
+        cwd: fileURLToPath(new URL('../frontend', import.meta.url)),
+        env: serverEnv.app,
+        stdio: 'inherit',
+        windowsHide: true,
+      },
+    ),
 ];
+const children = starts.map((start) => start());
 let stopping = false;
 function stop(code = 0) {
   if (stopping) return;
@@ -127,19 +132,32 @@ function stop(code = 0) {
   }
   process.exitCode = code;
 }
-for (const [index, child] of children.entries()) {
+const names = ['Planning service', 'PHP API', 'Frontend server'];
+const restarts = names.map(() => []);
+function watch(index) {
+  const child = children[index];
   child.on('error', (error) => {
     console.error(error.message);
     stop(1);
   });
   child.on('exit', (code, signal) => {
-    if (!stopping) {
-      console.error(
-        `${['Planning service', 'PHP API', 'Frontend server'][index]} exited (${signal ?? code ?? 'unknown status'}).`,
-      );
-      stop(code ?? 1);
-    }
+    if (stopping) return;
+    console.error(`${names[index]} exited (${signal ?? code ?? 'unknown status'}).`);
+    // Outside tests a crashed part is started again, so open pages keep working; tests stop
+    // so the failure is seen. Five crashes in ten minutes means something is really wrong.
+    const now = Date.now();
+    restarts[index] = restarts[index].filter((t) => now - t < 600_000);
+    if (testing || restarts[index].length >= 5) return stop(code ?? 1);
+    restarts[index].push(now);
+    reopened = true;
+    console.error(`Starting the ${names[index]} again.`);
+    setTimeout(() => {
+      if (stopping) return;
+      children[index] = starts[index]();
+      watch(index);
+    }, 1000);
   });
 }
+children.forEach((_, index) => watch(index));
 process.on('SIGINT', () => stop());
 process.on('SIGTERM', () => stop());
