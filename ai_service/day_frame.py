@@ -593,7 +593,7 @@ def _arrival(acts, journey, stay, dest, details, origin):
     base = stay or {**dest, "name": "the city centre"}
     entries = []
     if journey.get("by") == "flight" and (port := _airport(dest, journey.get("airport", ""))):
-        ride = _taxi(port, base, dest, details.get("currency_code", "EUR"))
+        ride = _taxi(port, base, dest, details.get("currency_code", "USD"))
         land_end = arrive + LAND_BUFFER
         entries.append(
             _entry(
@@ -741,7 +741,7 @@ def _departure(acts, journey, stay, dest, details, origin, abroad):
     base = stay or {**dest, "name": "the city centre"}
     after = []
     if journey.get("by") == "flight" and (port := _airport(dest, journey.get("airport", ""))):
-        ride = _taxi(base, port, dest, details.get("currency_code", "EUR"))
+        ride = _taxi(base, port, dest, details.get("currency_code", "USD"))
         at_airport = depart - AIRPORT_EARLY[abroad]
         leave = at_airport - ride["minutes"]
         after.append(

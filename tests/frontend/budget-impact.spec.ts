@@ -11,8 +11,8 @@ test('a chat change says what it does to the budget and offers a cheaper day', a
   await page.getByRole('button', { name: 'Use this trip' }).click();
   await expect(page).toHaveURL(/\/itinerary$/);
 
-  // The planner's answer is fixed here: day 1's first paid stop costs EUR 100 more.
-  // The Rome guide has EUR 250 of known costs against a EUR 300 budget.
+  // The planner's answer is fixed here: day 1's first paid stop costs USD 100 more.
+  // The Rome guide has about USD 272 of known costs against a USD 330 budget.
   const asked: string[] = [];
   await page.route('**/api/planning/edit', async (route) => {
     const body = route.request().postDataJSON() as { plan: Plan; message: string };
@@ -46,7 +46,7 @@ test('a chat change says what it does to the budget and offers a cheaper day', a
   const proposal = page.getByLabel('Proposed itinerary changes');
   await expect(
     proposal.getByText(
-      'This adds about EUR 100.00 and puts the trip about EUR 50.00 over your EUR 300.00 budget.',
+      'This adds about USD 100.00 and puts the trip about USD 41.73 over your USD 330.00 budget.',
     ),
   ).toBeVisible();
   const results = await new AxeBuilder({ page })
@@ -57,7 +57,7 @@ test('a chat change says what it does to the budget and offers a cheaper day', a
 
   // After applying, the cheaper option keeps the change and saves on the priciest other day.
   await proposal.getByRole('button', { name: 'Apply changes' }).click();
-  await expect(page.getByText('The trip is now about EUR 50.00 over your budget.')).toBeVisible();
+  await expect(page.getByText('The trip is now about USD 41.73 over your budget.')).toBeVisible();
   await page.getByRole('button', { name: 'Make day 2 cheaper to make up for it' }).click();
   await expect
     .poll(() => asked)
@@ -69,7 +69,7 @@ test('a chat change says what it does to the budget and offers a cheaper day', a
     .getByRole('link', { name: /Costs|Budget/ })
     .click();
   await expect(page.locator('.budget-notice.warning')).toContainText(
-    'Known costs are EUR 50.00 over budget',
+    'Known costs are USD 41.73 over budget',
   );
   await page.getByRole('link', { name: 'Make day 1 cheaper ↓' }).click();
   await expect(page).toHaveURL(/\/itinerary\?day=1#trip-chat$/);

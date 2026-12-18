@@ -100,7 +100,7 @@ def taxi(origin, destination, km, currency):
     mid_eur = start + per_km * km
     rate = TO_EUR.get(currency)
     if not rate:
-        currency, rate = "EUR", 1
+        currency, rate = "USD", TO_EUR["USD"]
     low, high = (mid_eur * f / rate for f in (0.8, 1.25))
     step = 5 if high < 200 else 10
     minutes = km / (30 if km < 15 else 45 if km < 60 else 75) * 60 + 5
@@ -210,7 +210,7 @@ def getting_there(body: GettingThere, client=None):
         "longitude": dest["longitude"],
     }
     km = road_km(origin, destination)
-    currency = details.get("currency_code", "EUR")
+    currency = details.get("currency_code", "USD")
     same_country = origin["country_code"] == destination["country_code"]
     # A trip through several cities ends in another one: one way there, one way home.
     from .multi_city import city_of_day

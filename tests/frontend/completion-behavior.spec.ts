@@ -11,7 +11,7 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navig
 async function example(page: Page) {
   await account(page);
   await page.goto('/example');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
 }
 async function route(page: Page, path: string) {
   if (path === '/budget') {

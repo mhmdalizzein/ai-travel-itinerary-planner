@@ -693,3 +693,11 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Builds (AI and discovery) use sights with a confirmed price first; a sight the traveller named is kept; unpriced sights only fill days that would otherwise be empty, and then show "Price not published by the venue; check on arrival" (no estimate). Edits price newly added stops the same way. The table column is now "Price", with "official price" linking to the page read.
 - Live check: Florence 13 of 16 top sights priced (Uffizi EUR 26, Accademia EUR 23, Bargello EUR 12, Santa Croce EUR 10…); Lisbon 6 of 16; Rome 3 of 16, because Italy's state museum sites (Colosseum, Borghese, Castel Sant'Angelo) did not answer from the owner's network. A real 3-day Florence build showed every sight with an official price.
 - Turned off in tests (`OFFICIAL_PRICES=0`).
+
+## Everything in USD (18 December)
+
+- Owner instruction: every amount in USD. The planner has no currency box (budget label "Total trip budget (USD)"; an older draft is moved to USD), the Rome example and all ready-made guides are converted at the app's own rates (Rome example total USD 180), future guides build in USD, server defaults are USD and the hotel budget line reads "$… a day". Official prices keep the venue's own figure in their tooltip; the amount shown is USD. Trips saved earlier in another currency keep it.
+
+## No emoji icons (18 December)
+
+- Owner asked to remove what makes the site look AI-made, fixed directly. Emoji used as icons (✈ 🚆 🚕 🍽 🏨 ☕ 🌙 🔒 👍 👎 ⌂ ✓) are replaced by one set of line icons (`Glyph` in components/Icon.tsx). CSS was already restrained (gradients only on loading placeholders). The owner's `npx unslop-anything` tool was not run: it is third-party code.

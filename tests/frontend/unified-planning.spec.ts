@@ -92,9 +92,9 @@ test('backend failure retains inputs and does not replace the current trip', asy
     .getByRole('button', { name: 'Build itinerary', exact: true })
     .click();
   await expect(page.getByRole('alert')).toContainText('unavailable');
-  await expect(page.locator('.answers-table')).toContainText('200.00');
+  await expect(page.locator('.answers-table')).toContainText('220.00');
   await page.getByRole('link', { name: 'Current trip', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180/);
 });
 
 for (const width of [375, 1440])

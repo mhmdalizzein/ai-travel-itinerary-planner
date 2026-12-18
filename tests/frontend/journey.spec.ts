@@ -10,7 +10,7 @@ async function enter(page: Page) {
 async function example(page: Page) {
   await account(page);
   await page.goto('/example');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/EUR\s+165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/USD\s+180\.00/);
 }
 
 async function budget(page: Page) {
@@ -34,7 +34,7 @@ test('server save failures preserve the working trip and account deletion is con
   // The automatic save fails: the trip stays on screen and says so.
   await expect(page.getByRole('alert')).toContainText('could not save');
   await expect(page.locator('.save-indicator')).toHaveAttribute('data-state', 'error');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
   await page.unroute('**/api/trips/save');
   await page.reload();
   await expect(page.getByTestId('itinerary-total')).toBeVisible();

@@ -254,6 +254,7 @@ def hotel_picks(body: HotelRequest, client=None):
         "tier_label": TIERS[tier]["label"],
         "about": TIERS[tier]["about"],
         "daily_eur": round(daily) if daily is not None else None,
+        "daily_usd": round(daily / TO_EUR["USD"]) if daily is not None else None,
         "picks": picks,
         "source": "OpenStreetMap",
     }

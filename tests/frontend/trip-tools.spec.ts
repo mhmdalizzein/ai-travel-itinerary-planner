@@ -202,7 +202,7 @@ test('the Hotels tab picks real hotels for the budget and can start the days the
     .getByRole('link', { name: 'Hotels', exact: true })
     .click();
   const picks = page.getByRole('region', { name: 'Picked for your budget' });
-  await expect(picks).toContainText('about €98 a day, so these are mid-range picks: 3–4★ hotels');
+  await expect(picks).toContainText('about $107 a day, so these are mid-range picks: 3–4★ hotels');
   expect(sent.plan?.details?.budget_amount).toBeTruthy();
   const items = picks.getByRole('listitem');
   await expect(items).toHaveCount(2);

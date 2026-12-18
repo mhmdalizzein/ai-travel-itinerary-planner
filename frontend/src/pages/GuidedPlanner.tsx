@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Glyph } from '../components/Icon';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useTripDraft } from '../trip-draft';
@@ -389,7 +390,7 @@ export function GuidedPlanner() {
       end_date: input.end_date,
       day_count: dayCount(input.start_date, input.end_date)!,
       budget_amount: normalizeBudget(input.budget_amount)!,
-      currency_code: input.currency_code,
+      currency_code: 'USD',
       interests,
       traveler_count: 1 as const,
     };
@@ -407,7 +408,7 @@ export function GuidedPlanner() {
           start_date: input.start_date,
           end_date: input.end_date,
           budget_amount: details.budget_amount,
-          currency_code: input.currency_code,
+          currency_code: 'USD',
           interest_ids: input.interest_ids,
         },
         preferences: {
@@ -496,11 +497,7 @@ export function GuidedPlanner() {
         : 'Choose valid dates',
       0,
     ],
-    [
-      'Activity budget',
-      `${input.currency_code} ${normalizeBudget(input.budget_amount) ?? input.budget_amount}`,
-      1,
-    ],
+    ['Activity budget', `USD ${normalizeBudget(input.budget_amount) ?? input.budget_amount}`, 1],
     [
       'Interests',
       (input.interests_text ?? interests.map((i) => i.name).join(', ')) || 'Choose your interests',
@@ -541,7 +538,7 @@ export function GuidedPlanner() {
               disabled={busy || index > visited}
               onClick={() => go(index)}
             >
-              <span>{index < step ? '✓' : index + 1}</span>
+              <span>{index < step ? <Glyph name="check" /> : index + 1}</span>
               <span className="progress-category">{category}</span>
             </button>
           </li>
@@ -696,7 +693,7 @@ export function GuidedPlanner() {
                 <div className="wizard-fields">
                   <div className="form-row">
                     <div className="field">
-                      <label htmlFor="budget_amount">Total trip budget</label>
+                      <label htmlFor="budget_amount">Total trip budget (USD)</label>
                       <input
                         id="budget_amount"
                         inputMode="decimal"
@@ -708,18 +705,6 @@ export function GuidedPlanner() {
                         aria-describedby={errors.budget_amount ? 'budget_amount-error' : undefined}
                       />
                       {fieldError('budget_amount')}
-                    </div>
-                    <div className="field">
-                      <label htmlFor="currency_code">Currency</label>
-                      <input
-                        id="currency_code"
-                        value={input.currency_code}
-                        maxLength={3}
-                        autoCapitalize="characters"
-                        onChange={(e) => change('currency_code', e.target.value.toUpperCase())}
-                        placeholder="USD"
-                      />
-                      {fieldError('currency_code')}
                     </div>
                   </div>
                   <p className="field-hint">
@@ -870,7 +855,10 @@ export function GuidedPlanner() {
                 <ol className="build-steps" aria-label="Steps done so far">
                   {buildSteps.map((text, n) => (
                     <li key={text} data-done={n < buildSteps.length - 1}>
-                      <span aria-hidden="true">{n < buildSteps.length - 1 ? '✓' : '●'}</span> {text}
+                      <span aria-hidden="true">
+                        {n < buildSteps.length - 1 ? <Glyph name="check" /> : '●'}
+                      </span>{' '}
+                      {text}
                     </li>
                   ))}
                 </ol>

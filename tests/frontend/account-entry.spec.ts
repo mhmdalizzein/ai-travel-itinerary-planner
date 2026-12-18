@@ -41,7 +41,7 @@ test('registration validates fields, creates a real session and never stores cre
   if (await page.getByLabel('Confirm password').count())
     await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
   const session = await (await page.request.get('/api/session')).json();
   expect(session.user.email).toBe(email);
   const data = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
@@ -54,7 +54,7 @@ test('opening sign-in while already signed in keeps the current itinerary', asyn
   await page.goto('/login');
   await page.getByRole('link', { name: 'Continue planning', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'My unsaved title', exact: true })).toBeVisible();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
 });
 test('account entry accepts only known local destinations', () => {
   for (const next of [
@@ -82,7 +82,7 @@ test('an early homepage click waits for the returning account session', async ({
   try {
     await page.goto('/example', { waitUntil: 'domcontentloaded' });
     release();
-    await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+    await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
     await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toHaveCount(0);
   } finally {
     release();

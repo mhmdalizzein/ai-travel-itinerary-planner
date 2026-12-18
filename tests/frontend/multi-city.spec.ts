@@ -154,7 +154,6 @@ test('a trip can visit several cities, each with its own days and hotel', async 
 
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('400');
-  await page.getByLabel('Currency', { exact: true }).fill('EUR');
   await page.getByLabel('Your interests', { exact: true }).fill('Moorish palaces and flamenco');
   await page.getByRole('button', { name: 'Next: Your days', exact: false }).click();
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();

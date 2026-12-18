@@ -9,8 +9,8 @@ export function romeDetails(): ReviewedTrip {
     start_date: '2027-04-12',
     end_date: '2027-04-14',
     day_count: 3,
-    budget_amount: '200.00',
-    currency_code: 'EUR',
+    budget_amount: '220.00',
+    currency_code: 'USD',
     interests: catalog.interests.filter((interest) =>
       ['History', 'Food', 'Walking'].includes(interest.name),
     ),
@@ -31,13 +31,13 @@ export function canUseRome(details: ReviewedTrip): boolean {
   return (
     details.destination.city_name === 'Rome' &&
     details.destination.country_code === 'IT' &&
-    details.currency_code === 'EUR' &&
+    details.currency_code === 'USD' &&
     details.day_count === 3
   );
 }
 export function createRomePlan(details = romeDetails()): Plan {
   if (!canUseRome(details))
-    throw new Error('The preview itinerary is the three-day Rome example in EUR.');
+    throw new Error('The preview itinerary is the three-day Rome example in USD.');
   const copy = structuredClone(days) as PlanDay[];
   copy.forEach((day, index) => {
     const date = new Date(`${details.start_date}T00:00:00Z`);

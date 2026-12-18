@@ -7,7 +7,7 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'Main navigatio
 async function example(page: Page) {
   await account(page);
   await page.goto('/example');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
 }
 test('visitors can plan while trip history requires account sign-in', async ({ page }) => {
   await page.goto('/');
@@ -48,7 +48,7 @@ test('Home shows the open trip, explains the features and starts every plan in o
   await expect(trips.getByRole('heading', { name: 'Rome' })).toBeVisible();
   await expect(trips).toContainText('Not saved yet');
   await trips.getByRole('button', { name: 'Continue planning' }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
   await page.goto('/');
   await page.getByRole('link', { name: 'Start planning' }).first().click();
   await expect(page).toHaveURL(/\/plan$/);
@@ -121,7 +121,7 @@ test('signed-in planning and server saves work when web storage is blocked', asy
   await page.goto('/my-trips');
   await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Open trip', exact: true }).click();
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
 });
 test('Home, account entry, and navigation fit mobile, tablet, and desktop widths', async ({
   page,
@@ -154,7 +154,7 @@ test('visitor example edits survive sign-in and can then be saved privately', as
     data: {},
   });
   await page.goto('/example');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/165\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
   await expect(page.getByRole('link', { name: 'My trips', exact: true })).toHaveCount(0);
   await chatChange(page, 'Rename trip to ' + 'My visitor itinerary');
   expect((await page.request.get('/api/trips')).status()).toBe(401);

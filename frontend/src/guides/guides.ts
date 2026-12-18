@@ -19,7 +19,7 @@ export type GuideSummary = {
 };
 export type Guide = GuideSummary & { plan: Plan };
 
-/** e.g. "EUR 234" or "JPY 32,600". */
+/** e.g. "USD 234": every guide is priced in USD. */
 export const guideCost = (g: GuideSummary) =>
   `${g.currency} ${Math.round(Number(g.estimated_total)).toLocaleString('en-US')}`;
 

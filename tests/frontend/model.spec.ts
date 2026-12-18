@@ -12,18 +12,18 @@ import catalog from '../../frontend/src/demo/catalog.json';
 
 test('approved Rome fixture has the exact original daily and category estimates', () => {
   const plan = createRomePlan();
-  expect(plan.days.map((day) => estimate(day.activities).known)).toEqual([5500, 6000, 5000]);
-  expect(estimate(allActivities(plan))).toEqual({ known: 16500, unknown: 0 });
-  expect(estimate(allActivities(plan), 'activity').known).toBe(6200);
-  expect(estimate(allActivities(plan), 'food').known).toBe(8800);
-  expect(estimate(allActivities(plan), 'local_travel').known).toBe(1500);
+  expect(plan.days.map((day) => estimate(day.activities).known)).toEqual([6100, 6500, 5400]);
+  expect(estimate(allActivities(plan))).toEqual({ known: 18000, unknown: 0 });
+  expect(estimate(allActivities(plan), 'activity').known).toBe(6800);
+  expect(estimate(allActivities(plan), 'food').known).toBe(9600);
+  expect(estimate(allActivities(plan), 'local_travel').known).toBe(1600);
   expect(plan.days.every((day) => scheduleError(day.activities) === null)).toBe(true);
   expect(catalog.destinations.find((city) => city.city_name === 'Rome')?.destination_id).toBe(6);
 });
 test('missing estimates are separate from zero-priced components', () => {
   const plan = createRomePlan();
   plan.days[0].activities[0].costs[0].estimated_amount = null;
-  expect(estimate(allActivities(plan))).toEqual({ known: 14700, unknown: 1 });
+  expect(estimate(allActivities(plan))).toEqual({ known: 16000, unknown: 1 });
   expect(cents('0')).toBe(0);
   expect(cents('0.10') + cents('0.20')).toBe(30);
   expect(() => cents('-1')).toThrow();
@@ -53,5 +53,5 @@ test('template dates shift across month boundaries without changing day count', 
     '2028-02-29',
     '2028-03-01',
   ]);
-  expect(() => createRomePlan({ ...details, currency_code: 'USD' })).toThrow();
+  expect(() => createRomePlan({ ...details, currency_code: 'EUR' })).toThrow();
 });

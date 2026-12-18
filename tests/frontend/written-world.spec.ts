@@ -91,7 +91,6 @@ async function enter(page: Page) {
   await page.getByLabel('End date', { exact: true }).fill('2027-04-14');
   await page.getByRole('button', { name: 'Next: Budget & interests', exact: false }).click();
   await page.getByLabel('Total trip budget').fill('400');
-  await page.getByLabel('Currency', { exact: true }).fill('EUR');
   await page.getByLabel('Your interests', { exact: true }).fill(text);
 }
 async function review(page: Page) {
@@ -219,7 +218,7 @@ test('failed destination or place discovery preserves answers and the previous i
   ).toBeVisible();
 });
 
-test('written currencies and inclusive dates keep their real validation rules', async ({
+test('inclusive dates keep their real validation rules and the budget is in USD', async ({
   page,
 }) => {
   await fixture(page);
@@ -236,12 +235,11 @@ test('written currencies and inclusive dates keep their real validation rules', 
   await expect(
     page.getByRole('heading', { name: 'What would you like to experience?' }),
   ).toBeFocused();
-  await page.getByLabel('Currency', { exact: true }).fill('JPY');
-  await page.getByLabel('Total trip budget').fill('1.25');
+  // Every trip is in USD: there is no currency to choose.
+  await expect(page.getByLabel('Currency', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Total trip budget (USD)')).toBeVisible();
+  await page.getByLabel('Total trip budget').fill('1000');
   await page.getByLabel('Your interests', { exact: true }).fill(text);
-  await page.getByRole('button', { name: 'Next: Your days', exact: false }).click();
-  await expect(page.getByRole('alert')).toContainText('whole number');
-  await page.getByLabel('Total trip budget').fill('10000');
   await page.getByRole('button', { name: 'Next: Your days', exact: false }).click();
   await expect(page.getByLabel('Earliest activity')).toBeVisible();
 });

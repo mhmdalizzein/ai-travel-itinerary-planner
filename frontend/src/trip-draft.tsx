@@ -35,7 +35,10 @@ function TripDraftProvider({ children }: { children: ReactNode }) {
         exclude: '',
       },
   );
-  const [input, setInput] = useState<TripInput>(() => restored?.input ?? emptyTrip());
+  // Every trip is planned in USD (owner's choice, 18 December); an older draft is moved over.
+  const [input, setInput] = useState<TripInput>(() =>
+    restored?.input ? { ...restored.input, currency_code: 'USD' } : emptyTrip(),
+  );
   const [reviewed, setReviewed] = useState<ReviewedTrip | null>(restored?.reviewed ?? null);
   const [workKept, setWorkKept] = useState(true);
   const [planId, bindPlan] = useState<string | null>(restored?.planId ?? null);

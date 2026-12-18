@@ -18,6 +18,7 @@ export type Picks = {
   tier_label: string;
   about: string;
   daily_eur: number | null;
+  daily_usd?: number | null;
   picks: Pick[];
 };
 

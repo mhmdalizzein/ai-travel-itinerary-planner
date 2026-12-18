@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Glyph } from '../components/Icon';
 import { useNavigate } from 'react-router-dom';
 import type { Plan } from '../planner/model';
 import { useHotelPicks, type Pick } from '../planner/hotel-picks';
@@ -273,7 +274,7 @@ function BudgetPicks({
         <>
           <p>
             {picks.daily_eur !== null
-              ? `Your trip budget works out at about €${picks.daily_eur} a day, so these are ${picks.tier_label.toLowerCase()} picks: ${picks.about}.`
+              ? `Your trip budget works out at about $${picks.daily_usd ?? Math.round(picks.daily_eur / 0.92)} a day, so these are ${picks.tier_label.toLowerCase()} picks: ${picks.about}.`
               : `These are ${picks.tier_label.toLowerCase()} picks: ${picks.about}.`}{' '}
             All are near the middle of your plan.
           </p>
@@ -311,7 +312,9 @@ function BudgetPicks({
                       </a>
                     ) : null}
                     {stayLabel?.startsWith(pick.name) ? (
-                      <span className="hotel-pick-chosen">✓ Your hotel</span>
+                      <span className="hotel-pick-chosen">
+                        <Glyph name="check" /> Your hotel
+                      </span>
                     ) : (
                       <button
                         type="button"
