@@ -11,7 +11,14 @@ function mail_available(): bool
 {
     $transport = config('MAIL_TRANSPORT');
     return $transport === 'log'
-        || ($transport === 'resend' && config('RESEND_API_KEY') !== '' && filter_var(config('MAIL_FROM'), FILTER_VALIDATE_EMAIL));
+        || ($transport === 'resend' && config('RESEND_API_KEY') !== '' && mail_sender_valid(config('MAIL_FROM')));
+}
+
+/** "no-reply@site.com" or "Itinerary <no-reply@site.com>", as Resend accepts both. */
+function mail_sender_valid(string $from): bool
+{
+    $address = preg_match('/^[^<>]{1,60}<([^<>]+)>$/', trim($from), $m) ? $m[1] : trim($from);
+    return filter_var($address, FILTER_VALIDATE_EMAIL) !== false;
 }
 
 function send_mail(string $to, string $subject, string $text): void

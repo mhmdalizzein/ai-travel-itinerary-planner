@@ -33,3 +33,9 @@ MAIL_FROM=Itinerary <no-reply@your-domain>
 ```
 
 Real Resend delivery has not been tested from this project yet. The browser tests cover the full flow with the `log` sender.
+
+## Fixes found during the owner's Resend setup (18 December)
+
+- `npm run dev` always set `MAIL_TRANSPORT=log`, overriding `backend/.env`. It now keeps the sender written in `backend/.env`; browser tests still use the outbox.
+- `MAIL_FROM` in the documented form `Itinerary <no-reply@your-domain>` failed the address check, which turned email off. Both `name <address>` and a bare address are now accepted.
+- Without a verified domain, use `MAIL_FROM=Itinerary <onboarding@resend.dev>`; Resend then delivers only to the account's own address.

@@ -1,10 +1,18 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { serverEnvironments } from './ai-env.mjs';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const testing = process.argv.includes('--test');
+function fileMailTransport() {
+  const file = new URL('../backend/.env', import.meta.url);
+  if (!existsSync(file)) return '';
+  const line = readFileSync(file, 'utf8')
+    .split(/\r?\n/)
+    .find((l) => l.startsWith('MAIL_TRANSPORT='));
+  return line ? line.slice('MAIL_TRANSPORT='.length).trim() : '';
+}
 const preview = process.argv.includes('--preview');
 const webPort = testing ? 5175 : preview ? 5181 : 5180;
 const apiPort = testing ? 8011 : preview ? 8012 : 8010;
@@ -50,7 +58,8 @@ const env = {
       }
     : {}),
   // Without a real sender, local servers write emails to backend/storage/.../outbox.
-  MAIL_TRANSPORT: process.env.MAIL_TRANSPORT || 'log',
+  // Tests always use the outbox; otherwise a sender set in backend/.env (e.g. resend) is kept.
+  MAIL_TRANSPORT: process.env.MAIL_TRANSPORT || (testing ? 'log' : fileMailTransport() || 'log'),
   APP_ORIGIN: `http://127.0.0.1:${webPort}`,
   VITE_API_TARGET: `http://127.0.0.1:${apiPort}`,
 };
