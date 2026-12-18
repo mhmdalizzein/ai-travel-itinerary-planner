@@ -39,3 +39,4 @@ Real Resend delivery has not been tested from this project yet. The browser test
 - `npm run dev` always set `MAIL_TRANSPORT=log`, overriding `backend/.env`. It now keeps the sender written in `backend/.env`; browser tests still use the outbox.
 - `MAIL_FROM` in the documented form `Itinerary <no-reply@your-domain>` failed the address check, which turned email off. Both `name <address>` and a bare address are now accepted.
 - Without a verified domain, use `MAIL_FROM=Itinerary <onboarding@resend.dev>`; Resend then delivers only to the account's own address.
+- PHP on Windows has no trusted-certificate list, so every Resend call failed with "unable to get local issuer certificate" and the page said "The email could not be sent". On Windows the call now uses the system certificate store (`CURLSSLOPT_NATIVE_CA`); a refused send logs Resend's reason (never the key or the message) to the server log. Checked: Resend accepts the key.
