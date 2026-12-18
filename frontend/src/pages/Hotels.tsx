@@ -172,7 +172,19 @@ function BudgetPicks({
     >
       <h3 id="hotel-picks-title">Picked for your budget</h3>
       {error ? <p className="flight-note">{error}</p> : null}
-      {!picks && !error ? <p className="flight-note">Finding hotels near your stops…</p> : null}
+      {!picks && !error ? (
+        <>
+          <p className="flight-note">Finding hotels near your stops…</p>
+          <ul className="hotel-pick-list" aria-hidden="true">
+            {[0, 1, 2].map((n) => (
+              <li key={n} className="hotel-pick skeleton">
+                <span className="skeleton-line" />
+                <span className="skeleton-line short" />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {picks ? (
         <>
           <p>
@@ -188,7 +200,13 @@ function BudgetPicks({
                   <div>
                     <strong>{pick.name}</strong>
                     <span className="hotel-pick-meta">
-                      {pick.stars ? `${'★'.repeat(pick.stars)} ${pick.kind}` : pick.kind}
+                      {pick.stars ? (
+                        <>
+                          <span className="stars">{'★'.repeat(pick.stars)}</span> {pick.kind}
+                        </>
+                      ) : (
+                        pick.kind
+                      )}
                       {pick.walk_minutes
                         ? ` · about ${pick.walk_minutes} min walk to the middle of your plan (estimate)`
                         : ''}

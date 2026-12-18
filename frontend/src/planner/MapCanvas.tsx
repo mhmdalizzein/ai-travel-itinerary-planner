@@ -107,10 +107,11 @@ export default function MapCanvas({
     }
     if (line.length > 1)
       L.polyline(line, {
-        color: '#435f47',
-        weight: 2,
-        opacity: 0.75,
-        dashArray: '6 8',
+        color: '#0c5a5f',
+        weight: 3,
+        opacity: 0.8,
+        dashArray: '1 7',
+        lineCap: 'round',
         interactive: false,
       }).addTo(instance);
     instance.fitBounds(L.latLngBounds(line), { padding: [38, 38], maxZoom: 15, animate: false });

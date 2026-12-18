@@ -42,7 +42,7 @@ export function TripChat({
   onApplied: (day?: number) => void;
 }) {
   const { plan, setPlan } = usePlanner();
-  const { post } = useAuth();
+  const { post, user } = useAuth();
   const [provider, setProvider] = useState('');
   const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
   const location = useLocation();
@@ -225,7 +225,11 @@ export function TripChat({
         : null,
     );
     setPending(null);
-    setStatus('Changes applied to the preview. Save the trip to update your account copy.');
+    setStatus(
+      user
+        ? 'Changes applied. They save to your account automatically.'
+        : 'Changes applied. Sign in to keep this trip in your account.',
+    );
     onApplied(pending.targetDay);
   }
   return (
