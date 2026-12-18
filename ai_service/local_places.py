@@ -489,6 +489,9 @@ def _clean_name(item):
     if mixed:
         name = mixed.group(1).strip(" -,")
     name = re.sub(r"\s+", " ", name).strip()
+    if name == name.lower() and re.search(r"[a-zà-ɏ]", name):
+        # "wine lover bairro alto" also titles a whole day: show it as a name.
+        name = " ".join(w[:1].upper() + w[1:] for w in name.split(" "))
     return name if 2 <= len(name) <= 120 else None
 
 

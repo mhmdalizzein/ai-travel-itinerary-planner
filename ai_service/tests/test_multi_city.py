@@ -272,3 +272,11 @@ def test_a_place_named_only_in_a_foreign_script_is_skipped():
     assert readable("喫茶店", "喫茶店, Taito, Tokyo, Japan")
     assert readable("Кафе", "Кафе, Arbat, Moscow, Russia")
     assert readable("مطعم", "مطعم, Hamra, Beirut, Lebanon")
+
+
+def test_a_name_written_all_in_lower_case_is_capitalised():
+    from ai_service.local_places import _clean_name
+
+    assert _clean_name({"name": "wine lover bairro alto"}) == "Wine Lover Bairro Alto"
+    assert _clean_name({"name": "Copenhagen coffee lab"}) == "Copenhagen coffee lab"
+    assert _clean_name({"name": "喫茶店"}) == "喫茶店"
