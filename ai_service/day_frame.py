@@ -372,6 +372,10 @@ def frame_days(plan, client, interests="", exclusion="", rng=None, prefer=None):
                 free_from = _up5(last_end + 15)
                 free_to = (start - walk - 15) // 5 * 5
                 if places and free_to - free_from >= 120:
+                    from .catalog_edits import rest
+
+                    mains = sum(not rest(a) for a in acts if not is_frame(a))
+                    room = mains < int(prefs.get("pace") or 3)
                     evening.insert(
                         0,
                         _entry(
@@ -379,8 +383,12 @@ def frame_days(plan, client, interests="", exclusion="", rng=None, prefer=None):
                             "Free time: rest at the hotel or explore nearby",
                             free_from,
                             free_to,
-                            "Nothing planned: a break before the evening. Ask for a change to add "
-                            "a place here.",
+                            "Nothing planned: a break before the evening. "
+                            + (
+                                "Write “Fill my free time” to add a place nearby."
+                                if room
+                                else "Your pace keeps this time free on purpose."
+                            ),
                             cost={
                                 "category": "activity",
                                 "estimated_amount": "0.00",

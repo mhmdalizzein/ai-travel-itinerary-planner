@@ -360,3 +360,16 @@ def test_an_edit_never_adds_meals_to_a_plan_made_without_them(monkeypatch):
     result = day_frame.around_edit(lambda r: {"plan": r.plan})(Request(bare))
     assert [a["activity_id"] for a in result["plan"]["days"][0]["activities"]] == ["place-1"]
     assert not called
+
+
+@pytest.mark.parametrize(
+    ("pace", "note"),
+    [(3, "Fill my free time"), (2, "Your pace keeps this time free on purpose")],
+)
+def test_free_time_suggests_filling_it_only_when_the_pace_has_room(map_search, pace, note):
+    answers(map_search)
+    plan = trip()
+    plan["planning"]["preferences"]["pace"] = pace
+    day = frame_days(plan, None, rng=random.Random(1))["days"][0]["activities"]
+    free = next(a for a in day if a["title"].startswith("Free time"))
+    assert note in free["notes"]
