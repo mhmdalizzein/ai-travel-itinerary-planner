@@ -152,6 +152,42 @@ def ai_edit_ready():
     return configured("AI_EDITS_ENABLED")
 
 
+def nearest_unused(body):
+    """The listed place closest to the day's last visit that the trip does not have yet: not
+    food (meals are planned already), not excluded, and free on a zero budget."""
+    from .catalog_edits import preferences
+    from .planner import distance_km, excluded, normalized
+
+    plan = body.plan
+    prefs = preferences(body)
+    day = plan["days"][body.day_number - 1]["activities"]
+    anchor = next(
+        (
+            a["place"]
+            for a in reversed(day)
+            if a.get("place") and a["place"].get("latitude") is not None
+        ),
+        None,
+    )
+    if anchor is None:
+        return None
+    have = {
+        normalized(a["place"]["name"]) for d in plan["days"] for a in d["activities"] if a["place"]
+    }
+    zero = plan["details"]["budget_amount"] == "0.00"
+    fits = [
+        p
+        for p in candidates(body)
+        if p.get("latitude") is not None
+        and p.get("tag") != "Food"
+        and normalized(p["name"]) not in have
+        and not excluded(p, prefs)
+        and (p.get("free") or not zero)
+        and distance_km(anchor, p) <= 2.0
+    ]
+    return min(fits, key=lambda p: distance_km(anchor, p), default=None)
+
+
 def guided_intent(body):
     """Explicit small grammar; this mode is never advertised as an AI model."""
     text = body.message.strip()
@@ -189,6 +225,41 @@ def guided_intent(body):
             else match_name(stops, value)
         )
 
+    fill = re.fullmatch(
+        r"(?:please )?(?:fill (?:my |the |this )?(?:free|spare|empty) (?:time|afternoon|hours)"
+        r"|add (?:a|one|another) (?:more )?(?:place|stop|sight|visit)(?: nearby| close by)?)"
+        r"(?: with (?:a|one) (?:place|stop|sight) nearby)?[.!]?",
+        text,
+        re.I,
+    )
+    if fill:
+        from .catalog_edits import preferences, rest
+
+        pace = preferences(body).pace
+        if sum(not rest(a) for a in stops) >= pace:
+            return EditIntent(
+                action="unsupported",
+                activity_id=None,
+                value=None,
+                explanation=(
+                    f"This day already has the {pace} main stops your pace allows, and the free "
+                    "time is there on purpose. Write “replace … with …” to swap a stop instead."
+                ),
+            )
+        place = nearest_unused(body)
+        if place:
+            return EditIntent(
+                action="add_stop",
+                activity_id=None,
+                value=place["id"],
+                explanation=f"Add {place['name']}, the closest listed place not yet in your trip.",
+            )
+        return EditIntent(
+            action="unsupported",
+            activity_id=None,
+            value=None,
+            explanation="No other listed place fits near this day. Name a place to add.",
+        )
     remove_name = re.fullmatch(r"(?:please )?(?:remove|delete|skip) (.+?)[.!]?", text, re.I)
     replace = re.fullmatch(r"(?:please )?replace (.+?) with (.+?)[.!]?", text, re.I)
     add = re.fullmatch(r"(?:please )?add (.+?)[.!]?", text, re.I)

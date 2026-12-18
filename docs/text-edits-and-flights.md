@@ -14,6 +14,7 @@ Type one change at a time. Examples:
 - `Replace stop 1 with Trevi Fountain`
 - `Add Colosseum`
 - `Less walking`
+- `Fill my free time` (adds the closest listed place not yet in the trip, only while the day is under its pace: a day already at 2 or 3 main stops keeps its rest and the reply says so)
 - `Start this day at 10:30`
 - `Rename trip to Summer in Rome`
 - `Rename this day to History and coffee`

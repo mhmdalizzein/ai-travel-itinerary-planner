@@ -295,3 +295,24 @@ def test_make_it_cheaper_only_brings_in_places_the_sources_mark_free(body):
     ]
     assert new and all(a["title"] in free for a in new if a.get("place"))
     assert "Prices are estimates" in result["message"]
+
+
+def test_filling_free_time_adds_the_nearest_listed_place_not_yet_planned(body):
+    body.message = "Fill my free time"
+    full = propose_edit(body)
+    # A day already at its pace keeps its rest.
+    assert full["kind"] == "clarification" and "your pace allows" in full["message"]
+    stops = body.plan["days"][body.day_number - 1]["activities"]
+    first = next(a for a in stops if a["place"])
+    body.message = f"Remove {first['title']}"
+    body.plan = propose_edit(body)["plan"]
+    planned = {a["title"] for d in body.plan["days"] for a in d["activities"]}
+    body.message = "Fill my free time"
+    result = propose_edit(body)
+    assert result["kind"] == "proposal"
+    added = [
+        a["title"]
+        for a in result["plan"]["days"][body.day_number - 1]["activities"]
+        if a["title"] not in planned
+    ]
+    assert len(added) == 1
