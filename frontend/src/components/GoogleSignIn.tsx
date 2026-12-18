@@ -24,7 +24,7 @@ let script: Promise<void> | null = null;
 function loadGoogle() {
   script ??= new Promise<void>((resolve, reject) => {
     const tag = document.createElement('script');
-    tag.src = 'https://accounts.google.com/gsi/client';
+    tag.src = 'https://accounts.google.com/gsi/client?hl=en';
     tag.async = true;
     tag.onload = () => resolve();
     tag.onerror = () => {
@@ -69,6 +69,8 @@ export function GoogleSignIn({
           shape: 'pill',
           text: register ? 'signup_with' : 'continue_with',
           width: Math.min(slot.current.clientWidth || 360, 400),
+          // The site is in English; without this Google uses the browser's language.
+          locale: 'en',
         });
       })
       .catch(() => !stopped && setFailed(true));

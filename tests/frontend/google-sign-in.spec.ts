@@ -37,7 +37,7 @@ function token(claims: Record<string, unknown> = {}, key: KeyObject = trusted.pr
 
 /** Stands in for Google's script: its button hands the page a prepared credential. */
 async function fakeGoogle(page: Page, credential: string) {
-  await page.route('https://accounts.google.com/gsi/client', (route) =>
+  await page.route('https://accounts.google.com/gsi/client*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `window.google = { accounts: { id: {
@@ -64,10 +64,14 @@ async function google(page: Page, credential: string) {
 test('Continue with Google creates an account and signs the traveller in', async ({ page }) => {
   const email = `google-${crypto.randomUUID()}@example.test`;
   await fakeGoogle(page, token({ email }));
+  // Google is offered on Create account only, not on Sign in.
   await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
+  await page.goto('/register');
   await expect(page.getByText('or use your email')).toBeVisible();
   await page.getByRole('button', { name: 'Continue with Google' }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  await expect(page).not.toHaveURL(/\/register/);
   const session = await (await page.request.get('/api/session')).json();
   expect(session.user).toMatchObject({ email, full_name: 'Layla Haddad' });
   expect(session.google_client_id).toBe(CLIENT);
@@ -123,7 +127,7 @@ test('forged, expired, foreign and unverified Google tokens are refused', async 
 
 test('a failed Google sign-in keeps the email form usable', async ({ page }) => {
   await fakeGoogle(page, token({ exp: 1 }));
-  await page.goto('/login');
+  await page.goto('/register');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(page.getByRole('alert')).toContainText('could not be verified');
   await expect(page.getByLabel('Email address')).toBeEnabled();

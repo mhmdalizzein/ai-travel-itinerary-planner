@@ -1,6 +1,6 @@
 # Continue with Google
 
-The sign-in and registration pages show **Continue with Google** once a Google OAuth client ID is configured. Without one, the button stays hidden and email sign-in works as before.
+The **Create account** page shows **Continue with Google** once a Google OAuth client ID is configured. The Sign in page doesn't (owner's choice, 18 December). The same button also signs in travellers who already made their account with Google. The button is requested in English (`hl=en`, `locale: 'en'`); otherwise Google follows the browser's language. Without one, the button stays hidden and email sign-in works as before.
 
 ## How it works
 
@@ -30,7 +30,7 @@ The client ID is public, not a secret; no client secret is needed or stored.
    ```
    GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
    ```
-5. Restart `npm run dev`. The button appears on `/login` and `/register`.
+5. Restart `npm run dev`. The button appears on `/register`.
 
 Existing databases get the `users.google_sub` column from `php backend/bin/migrate.php`, which `npm run dev` already runs; new installs get it from `database/001_initial.sql`.
 
@@ -43,4 +43,4 @@ Existing databases get the `users.google_sub` column from `php backend/bin/migra
 - the missing CSRF token;
 - the email form recovering after a failed attempt.
 
-A real sign-in with the owner's client ID has not been tried yet.
+The owner's client ID was added to `backend/.env` on 18 December (origins `http://localhost:5180` and `http://127.0.0.1:5180`, testing mode, so only listed test users can sign in).
