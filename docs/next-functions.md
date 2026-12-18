@@ -676,4 +676,4 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Copy: the hero subheadline now leads with what the traveller gets and says "Free, no account needed". The headline and "Start planning" button stay as the owner approved them; no bullets or cards were added.
 - CSS: five rules that were declared twice (`.nav-link`, `.faq`, `.google-route-actions`, `.account-page`, `.hotel-pick-list`) merged, with the same result on screen.
 - Already in place and checked: skip link, focus rings, one h1 per page, alt text for hero photos, lazy-loaded guide photos and demo video, reduced-motion stills.
-- Not done: the first hero photo (`rome-hero.webp`, 350 KB) should be re-encoded smaller, but no image tool is installed and adding one needs a download.
+- Hero photo: `rome-hero.webp` resized from 1600 to 1200 px (the other photos in its frame are 840–960 px) and re-encoded, 350 KB → 163 KB, with no visible difference. Pillow was installed into `.venv` for this (owner approved); it is not an app dependency.
