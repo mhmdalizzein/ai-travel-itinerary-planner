@@ -77,7 +77,8 @@ export function TripLegs({
       : (airports[cities[index].destination.destination_id] ?? '');
   const home = origin.trim();
   const steps = moves(plan);
-  const legs: Leg[] = [
+  const city = (name: string) => name.split(',')[0].trim().toLowerCase();
+  const all: Leg[] = [
     {
       from: home,
       to: cities[0].destination.city_name,
@@ -106,6 +107,8 @@ export function TripLegs({
       label: 'Going home',
     },
   ];
+  // Living in the first (or last) city: no journey to or from it.
+  const legs = all.filter((leg) => !(leg.from && leg.to && city(leg.from) === city(leg.to)));
   return (
     <section className="trip-legs" aria-labelledby="trip-legs-title">
       <h3 id="trip-legs-title">Every journey on this trip</h3>
