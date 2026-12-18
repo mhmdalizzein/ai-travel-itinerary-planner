@@ -188,6 +188,50 @@ def nearest_unused(body):
     return min(fits, key=lambda p: distance_km(anchor, p), default=None)
 
 
+def fill_intent(body):
+    """“Fill my free time”: the closest listed place not yet planned, within the day's pace.
+    Runs before the AI so the answer is the same in both modes."""
+    text = re.sub(r"^(?:(?:in|on|for) )?day \d+\s*[:,]?\s*", "", body.message.strip(), flags=re.I)
+    text = re.sub(r"\s+(?:in|on|for) day \d+[.!]?$", "", text, flags=re.I)
+    stops = body.plan["days"][body.day_number - 1]["activities"]
+    fill = re.fullmatch(
+        r"(?:please )?(?:fill (?:my |the |this )?(?:free|spare|empty) (?:time|afternoon|hours)"
+        r"|add (?:a|one|another) (?:more )?(?:place|stop|sight|visit)(?: nearby| close by)?)"
+        r"(?: with (?:a|one) (?:place|stop|sight) nearby)?[.!]?",
+        text,
+        re.I,
+    )
+    if not fill:
+        return None
+    from .catalog_edits import preferences, rest
+
+    pace = preferences(body).pace
+    if sum(not rest(a) for a in stops) >= pace:
+        return EditIntent(
+            action="unsupported",
+            activity_id=None,
+            value=None,
+            explanation=(
+                f"This day already has the {pace} main stops your pace allows, and the free "
+                "time is there on purpose. Write “replace … with …” to swap a stop instead."
+            ),
+        )
+    place = nearest_unused(body)
+    if place:
+        return EditIntent(
+            action="add_stop",
+            activity_id=None,
+            value=place["id"],
+            explanation=f"Add {place['name']}, the closest listed place not yet in your trip.",
+        )
+    return EditIntent(
+        action="unsupported",
+        activity_id=None,
+        value=None,
+        explanation="No other listed place fits near this day. Name a place to add.",
+    )
+
+
 def guided_intent(body):
     """Explicit small grammar; this mode is never advertised as an AI model."""
     text = body.message.strip()
@@ -225,41 +269,9 @@ def guided_intent(body):
             else match_name(stops, value)
         )
 
-    fill = re.fullmatch(
-        r"(?:please )?(?:fill (?:my |the |this )?(?:free|spare|empty) (?:time|afternoon|hours)"
-        r"|add (?:a|one|another) (?:more )?(?:place|stop|sight|visit)(?: nearby| close by)?)"
-        r"(?: with (?:a|one) (?:place|stop|sight) nearby)?[.!]?",
-        text,
-        re.I,
-    )
+    fill = fill_intent(body)
     if fill:
-        from .catalog_edits import preferences, rest
-
-        pace = preferences(body).pace
-        if sum(not rest(a) for a in stops) >= pace:
-            return EditIntent(
-                action="unsupported",
-                activity_id=None,
-                value=None,
-                explanation=(
-                    f"This day already has the {pace} main stops your pace allows, and the free "
-                    "time is there on purpose. Write “replace … with …” to swap a stop instead."
-                ),
-            )
-        place = nearest_unused(body)
-        if place:
-            return EditIntent(
-                action="add_stop",
-                activity_id=None,
-                value=place["id"],
-                explanation=f"Add {place['name']}, the closest listed place not yet in your trip.",
-            )
-        return EditIntent(
-            action="unsupported",
-            activity_id=None,
-            value=None,
-            explanation="No other listed place fits near this day. Name a place to add.",
-        )
+        return fill
     remove_name = re.fullmatch(r"(?:please )?(?:remove|delete|skip) (.+?)[.!]?", text, re.I)
     replace = re.fullmatch(r"(?:please )?replace (.+?) with (.+?)[.!]?", text, re.I)
     add = re.fullmatch(r"(?:please )?add (.+?)[.!]?", text, re.I)
@@ -544,6 +556,9 @@ def propose_edit(body, checkpoint=lambda: None, progress=lambda stage: None):
     swap = meal_swap(body, progress) or cheaper_swap(body, progress)
     if swap:
         return {**swap, "mode": "ai" if ai_edit_ready() else "guided"}
+    fill = fill_intent(body)
+    if fill:
+        return {**apply_intent(body, fill), "mode": "ai" if ai_edit_ready() else "guided"}
     if ai_edit_ready():
         from .change_requests import propose_changes
         from .geography import USER_AGENT

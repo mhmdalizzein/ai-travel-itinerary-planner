@@ -341,3 +341,22 @@ def test_a_change_keeps_the_days_meals_when_they_still_fit(map_search):
         trip(), None, rng=random.Random(1), prefer={**had, ("2027-05-04", "dinner"): "Closed"}
     )
     assert "Dinner at Em Sherif" in [a["title"] for a in gone["days"][0]["activities"]]
+
+
+def test_an_edit_never_adds_meals_to_a_plan_made_without_them(monkeypatch):
+    from ai_service import day_frame
+
+    called = []
+    monkeypatch.setattr(day_frame, "reframe", lambda plan, **k: called.append(1) or plan)
+
+    class Request:
+        def __init__(self, plan):
+            self.plan = plan
+
+        def model_copy(self, update):
+            return Request(update["plan"])
+
+    bare = {"days": [{"activities": [{"activity_id": "place-1", "costs": []}]}]}
+    result = day_frame.around_edit(lambda r: {"plan": r.plan})(Request(bare))
+    assert [a["activity_id"] for a in result["plan"]["days"][0]["activities"]] == ["place-1"]
+    assert not called

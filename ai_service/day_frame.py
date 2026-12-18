@@ -492,28 +492,33 @@ def around_edit(edit_fn):
                 return {**swap, "mode": "ai" if ai_edit_ready() else "guided"}
         request = request.model_copy(update={"plan": unframe(original)})
         result = edit_fn(request, *args, **kwargs)
+        framed = any(is_frame(a) for d in original.get("days", []) for a in d.get("activities", []))
         if isinstance(result, dict) and isinstance(result.get("plan"), dict):
-            # The changed day keeps its breakfast and dinner when they still fit, unless the
-            # request is about that meal.
-            prefer = meals_of(original)
-            text = str(getattr(request, "message", "")).casefold()
-            for kind, words in (
-                ("dinner", r"dinner|supper|evening meal|restaurant|eat|food|cheap"),
-                ("breakfast", r"breakfast|brunch|caf[eé]|coffee|morning|eat|food|cheap"),
-            ):
-                if re.search(rf"\b(?:{words})", text):
-                    prefer = {k: v for k, v in prefer.items() if k[1] != kind}
-            plan = reframe(result["plan"], prefer=prefer)
-            day_number = getattr(request, "day_number", None)
-            if day_number and len(plan.get("days", [])) == len(original.get("days", [])):
-                # A day edit changes that day only: the others keep their meals exactly.
-                for n, day in enumerate(original["days"]):
-                    if (
-                        n != day_number - 1
-                        and unframe({"days": [day]})["days"][0]["activities"]
-                        == unframe({"days": [plan["days"][n]]})["days"][0]["activities"]
-                    ):
-                        plan["days"][n] = copy.deepcopy(day)
+            plan = result["plan"]
+            # A plan made without meals and evening (the example, older trips) stays that
+            # way: an edit never adds a dinner that the change preview did not show.
+            if framed:
+                # The changed day keeps its breakfast and dinner when they still fit, unless the
+                # request is about that meal.
+                prefer = meals_of(original)
+                text = str(getattr(request, "message", "")).casefold()
+                for kind, words in (
+                    ("dinner", r"dinner|supper|evening meal|restaurant|eat|food|cheap"),
+                    ("breakfast", r"breakfast|brunch|caf[eé]|coffee|morning|eat|food|cheap"),
+                ):
+                    if re.search(rf"\b(?:{words})", text):
+                        prefer = {k: v for k, v in prefer.items() if k[1] != kind}
+                plan = reframe(result["plan"], prefer=prefer)
+                day_number = getattr(request, "day_number", None)
+                if day_number and len(plan.get("days", [])) == len(original.get("days", [])):
+                    # A day edit changes that day only: the others keep their meals exactly.
+                    for n, day in enumerate(original["days"]):
+                        if (
+                            n != day_number - 1
+                            and unframe({"days": [day]})["days"][0]["activities"]
+                            == unframe({"days": [plan["days"][n]]})["days"][0]["activities"]
+                        ):
+                            plan["days"][n] = copy.deepcopy(day)
             guard(original, plan)  # never drop, replace or move a locked activity
             result = {**result, "plan": plan}
         return result
