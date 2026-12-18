@@ -30,6 +30,8 @@ type Planner = {
   saveError: string;
   /** The open trip was deleted from the account; it is saved again only when asked. */
   removedOpen: boolean;
+  /** Counts changes to the open trip; saving (a new version stamp) does not count. */
+  revision: () => number;
 };
 let visitorPlan: Plan | null = null;
 const PlannerContext = createContext<Planner | null>(null);
@@ -40,28 +42,29 @@ function PlannerProvider({ children }: { children: ReactNode }) {
   const [plan, setPlan] = useState<Plan | null>(() =>
     owner ? (visitorPlan ?? readWorkingPlan(owner)) : null,
   );
-  const updatePlan = useCallback(
-    (next: Plan | null) =>
-      setPlan((current) => {
-        if (
-          current &&
-          next &&
-          current.id === next.id &&
-          current.planning?.routes === 'checked' &&
-          next.planning?.routes === 'checked' &&
-          current.planning.checkedAt === next.planning.checkedAt &&
-          JSON.stringify(current.days.map((day) => day.activities)) !==
-            JSON.stringify(next.days.map((day) => day.activities))
-        ) {
-          return {
-            ...next,
-            planning: { ...next.planning, routes: 'estimated', checkedAt: undefined },
-          };
-        }
-        return next;
-      }),
-    [],
-  );
+  const edits = useRef(0);
+  const revision = useCallback(() => edits.current, []);
+  const updatePlan = useCallback((next: Plan | null) => {
+    edits.current += 1;
+    setPlan((current) => {
+      if (
+        current &&
+        next &&
+        current.id === next.id &&
+        current.planning?.routes === 'checked' &&
+        next.planning?.routes === 'checked' &&
+        current.planning.checkedAt === next.planning.checkedAt &&
+        JSON.stringify(current.days.map((day) => day.activities)) !==
+          JSON.stringify(next.days.map((day) => day.activities))
+      ) {
+        return {
+          ...next,
+          planning: { ...next.planning, routes: 'estimated', checkedAt: undefined },
+        };
+      }
+      return next;
+    });
+  }, []);
   const [saved, setSaved] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(!!owner);
   const [loadError, setLoadError] = useState('');
@@ -102,6 +105,16 @@ function PlannerProvider({ children }: { children: ReactNode }) {
       setWorkKept(keepWorkingPlan(plan, owner));
     } else visitorPlan = plan;
   }, [owner, plan]);
+  // A reload straight after a change can come before the effect above runs: keep the
+  // newest plan when the page is hidden or left as well.
+  useEffect(() => {
+    if (!owner) return;
+    const keep = () => {
+      keepWorkingPlan(latest.current, owner);
+    };
+    window.addEventListener('pagehide', keep);
+    return () => window.removeEventListener('pagehide', keep);
+  }, [owner]);
   const previous = plan ? saved.find((item) => item.id === plan.id) : undefined;
   const hasChanges = !!plan && (!previous || JSON.stringify(plan) !== JSON.stringify(previous));
   useEffect(() => {
@@ -181,6 +194,7 @@ function PlannerProvider({ children }: { children: ReactNode }) {
     if (!isPlan(response.trip)) throw new Error('This trip could not be read.');
     const found = response.trip;
     setSaved((current) => [found, ...current.filter((item) => item.id !== id)]);
+    edits.current += 1;
     setPlan(found);
     if (
       reviewed &&
@@ -223,6 +237,7 @@ function PlannerProvider({ children }: { children: ReactNode }) {
         workKept,
         saveError,
         removedOpen: !!plan && removed.has(plan.id),
+        revision,
       }}
     >
       {children}

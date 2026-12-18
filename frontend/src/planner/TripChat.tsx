@@ -41,7 +41,7 @@ export function TripChat({
   dayNumber: number;
   onApplied: (day?: number) => void;
 }) {
-  const { plan, setPlan } = usePlanner();
+  const { plan, setPlan, revision } = usePlanner();
   const { post, user } = useAuth();
   const [provider, setProvider] = useState('');
   const [mode, setMode] = useState<'ai' | 'guided' | 'unavailable'>('unavailable');
@@ -57,8 +57,9 @@ export function TripChat({
     original: Plan;
     reply: Proposal;
     targetDay: number;
+    revision: number;
   } | null>(null);
-  const [undo, setUndo] = useState<{ before: Plan; after: Plan } | null>(null);
+  const [undo, setUndo] = useState<{ before: Plan; after: Plan; revision: number } | null>(null);
   // Over budget after an applied change: offer to make up for it on another day.
   const [offer, setOffer] = useState<{ over: number; currency: string; day: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -124,6 +125,7 @@ export function TripChat({
     setOffer(null);
     setStatus('');
     const current = plan;
+    const startRevision = revision();
     const mentionedDay = text.match(/\bday\s+(\d+)\b/i);
     const targetDay = mentionedDay ? Number(mentionedDay[1]) : dayNumber;
     if (!Number.isInteger(targetDay) || targetDay < 1 || targetDay > plan.days.length) {
@@ -156,7 +158,8 @@ export function TripChat({
             )
           : await post<Reply>('/planning/edit', payload, controller.signal);
       if (controller.signal.aborted) return;
-      if (latest.current !== current)
+      // A save in the meantime only stamps a version; an edit means the reply is out of date.
+      if (revision() !== startRevision || latest.current?.id !== current.id)
         throw new Error(
           'Your trip changed while this request was being checked. Send the request again for the current version.',
         );
@@ -188,7 +191,7 @@ export function TripChat({
         if (!Number.isInteger(resolvedDay) || resolvedDay < 1 || resolvedDay > current.days.length)
           throw new Error('The proposed day could not be validated.');
         setStatus('');
-        setPending({ original: current, reply, targetDay: resolvedDay });
+        setPending({ original: current, reply, targetDay: resolvedDay, revision: startRevision });
       }
       setConversation((previous) => [
         ...previous.slice(-7),
@@ -210,13 +213,18 @@ export function TripChat({
   }
   function apply() {
     if (!pending) return;
-    if (latest.current !== pending.original) {
+    const current = latest.current;
+    // Saving while the proposal was made only stamps a new version; any edit counts as a change.
+    if (revision() !== pending.revision || current?.id !== pending.original.id) {
       setPending(null);
       setStatus('Your itinerary changed. Request a new proposal before applying.');
       return;
     }
-    setPlan(pending.reply.plan);
-    setUndo({ before: pending.original, after: pending.reply.plan });
+    const next = current
+      ? { ...pending.reply.plan, version: current.version, saved_at: current.saved_at }
+      : pending.reply.plan;
+    setPlan(next);
+    setUndo({ before: current ?? pending.original, after: next, revision: revision() });
     const change = budgetChange(pending.original, pending.reply.plan);
     const other = priciestDay(pending.reply.plan, pending.targetDay);
     setOffer(
@@ -391,13 +399,17 @@ export function TripChat({
         <button
           className="text-button"
           onClick={() => {
-            if (JSON.stringify(latest.current) !== JSON.stringify(undo.after)) {
+            const now = latest.current;
+            // Saving in between only stamps a version; any other edit blocks the undo.
+            if (revision() !== undo.revision) {
               setStatus(
                 'Other changes were made after this edit. Undo is unavailable to protect them.',
               );
               return;
             }
-            setPlan(undo.before);
+            setPlan(
+              now ? { ...undo.before, version: now.version, saved_at: now.saved_at } : undo.before,
+            );
             setUndo(null);
             setOffer(null);
             setStatus('The last chat edit was undone.');
