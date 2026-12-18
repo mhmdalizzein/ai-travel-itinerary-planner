@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { allActivities, estimate, money, unplannedDays, type Plan } from '../planner/model';
 import { dateLabel } from '../trips';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
+import { TravelIcon } from '../components/Icon';
 
 function countdown(trip: Plan, today: string) {
   if (trip.details.end_date < today) return 'Past trip';
@@ -40,6 +41,8 @@ export function MyTrips() {
   const outlineCity = catalog.destinations.find(
     (city) => String(city.destination_id) === input.destination_id,
   );
+  // The open trip is either one of the saved cards (marked there) or a separate band.
+  const openSaved = !!plan && saved.some((trip) => trip.id === plan.id);
   const today = new Date().toLocaleDateString('en-CA');
   const state = (trip: Plan) =>
     unplannedDays(trip) ? 'Drafts' : trip.details.end_date < today ? 'Past' : 'Upcoming';
@@ -84,7 +87,7 @@ export function MyTrips() {
           Plan a trip
         </Link>
       </div>
-      {plan ? (
+      {plan && !openSaved ? (
         <div className="continue-trip">
           <div>
             <strong>Continue your open itinerary</strong>
@@ -182,9 +185,10 @@ export function MyTrips() {
             {filtered.map((trip) => {
               const activities = allActivities(trip),
                 total = estimate(activities),
-                missing = unplannedDays(trip);
+                missing = unplannedDays(trip),
+                open = trip.id === plan?.id;
               return (
-                <article className="saved-trip" key={trip.id}>
+                <article className={open ? 'saved-trip is-open' : 'saved-trip'} key={trip.id}>
                   <div className="saved-trip-photo">
                     {destinationMedia[trip.details.destination.destination_id] ? (
                       <img
@@ -198,6 +202,7 @@ export function MyTrips() {
                     <span className={`trip-state ${missing ? 'is-draft' : ''}`}>
                       {missing ? 'Draft' : countdown(trip, today)}
                     </span>
+                    {open ? <span className="trip-open-tag">Open now</span> : null}
                   </div>
                   <div className="saved-trip-main">
                     <small>
@@ -228,13 +233,17 @@ export function MyTrips() {
                     </p>
                   </div>
                   <div className="saved-actions">
-                    <button className="button" onClick={() => requestOpen(trip.id)}>
-                      Open trip
-                    </button>
-                    <button
-                      className="button secondary delete-trip"
-                      onClick={() => setPending(trip)}
-                    >
+                    {open ? (
+                      <Link className="button" to="/itinerary">
+                        Continue planning
+                      </Link>
+                    ) : (
+                      <button className="button" onClick={() => requestOpen(trip.id)}>
+                        Open trip
+                      </button>
+                    )}
+                    <button className="delete-trip" onClick={() => setPending(trip)}>
+                      <TravelIcon name="trash" />
                       Delete trip
                     </button>
                   </div>
@@ -261,7 +270,7 @@ export function MyTrips() {
       ) : !loadError ? (
         <div className="saved-empty">
           <h2>No saved trips yet</h2>
-          <p>Plan an itinerary and save it to find it here the next time you sign in.</p>
+          <p>Every trip you plan while signed in saves itself and appears here.</p>
           <Link className="button" to="/plan">
             Plan your first trip
           </Link>

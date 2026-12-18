@@ -139,7 +139,7 @@ test('the Python-built itinerary survives registration, database save and reopen
     .getByRole('link', { name: 'My trips', exact: true })
     .click();
   await page.reload();
-  await page.getByRole('button', { name: 'Open trip', exact: true }).click();
+  await page.getByRole('link', { name: 'Continue planning', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rome at your pace', exact: true })).toBeVisible();
   await page.getByText('Sources & route checks', { exact: true }).click();
   await expect(page.getByText('Starts no earlier than 10:30.', { exact: false })).toBeVisible();

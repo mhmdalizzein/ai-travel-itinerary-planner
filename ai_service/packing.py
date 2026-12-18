@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import date
 
 import httpx
@@ -186,19 +188,30 @@ def ai_tips(plan, weather, groups, client):
     return tips
 
 
+# Seconds the AI tips may take; the application server waits at most 10 for the whole list.
+TIPS_DEADLINE = 8
+_TIPS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="packing-tips")
+
+
 def packing_list(body: PackingRequest, client=None):
     plan = body.plan
     weather = _weather(plan)
     groups = rule_list(plan, weather)
     mode = "rules"
     if configured("AI_GENERATION_ENABLED"):
-        try:
+
+        def suggest():
             with client or httpx.Client(headers={"User-Agent": USER_AGENT}) as owned:
-                tips = ai_tips(plan, weather, groups, owned)
+                return ai_tips(plan, weather, list(groups), owned)
+
+        # The dependable list never waits long on the model: past the deadline it is
+        # returned without the extra tips (the answer is dropped when it arrives).
+        try:
+            tips = _TIPS.submit(suggest).result(timeout=TIPS_DEADLINE)
             if tips:
                 groups.append({"title": "Suggested for this trip", "items": tips})
                 mode = "ai"
-        except ProviderError:
+        except (ProviderError, FutureTimeout):
             pass  # The dependable list still stands on its own.
     return {
         "groups": groups,

@@ -45,7 +45,7 @@ test('server save failures preserve the working trip and account deletion is con
     .click();
   await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
   await page.getByRole('button', { name: 'Keep trip', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continue planning', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Delete trip', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete trip', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No saved trips yet' })).toBeVisible();

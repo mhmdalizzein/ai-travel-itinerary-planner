@@ -6,7 +6,7 @@ import { useTripDraft } from '../trip-draft';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 export function Account() {
   const { user, signOut } = useAuth();
-  const { hasChanges } = usePlanner();
+  const { hasChanges, saved } = usePlanner();
   const { input, planId } = useTripDraft();
   const navigate = useNavigate();
   const [error, setError] = useState('');
@@ -33,14 +33,37 @@ export function Account() {
       setConfirm(false);
     }
   }
+  const today = new Date().toLocaleDateString('en-CA');
+  const upcoming = saved.filter((trip) => trip.details.end_date >= today).length;
+  const days = saved.reduce((sum, trip) => sum + trip.days.length, 0);
+  const initials = user.full_name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
   return (
     <section className="planner-page account-page">
-      <div className="page-heading-row">
-        <div>
-          <h1>Account</h1>
-          <p>Your profile and sign-in details.</p>
-        </div>
+      <div className="account-head">
+        <span className="account-avatar" aria-hidden="true">
+          {initials || '?'}
+        </span>
+        <h1>Account</h1>
       </div>
+      <ul className="account-stats" aria-label="Your trips">
+        <li>
+          <strong>{saved.length}</strong>
+          <span>{saved.length === 1 ? 'saved trip' : 'saved trips'}</span>
+        </li>
+        <li>
+          <strong>{upcoming}</strong>
+          <span>upcoming</span>
+        </li>
+        <li>
+          <strong>{days}</strong>
+          <span>{days === 1 ? 'day planned' : 'days planned'}</span>
+        </li>
+      </ul>
       <div className="account-profile">
         <h2>Personal details</h2>
         <dl>
@@ -60,7 +83,7 @@ export function Account() {
             </dd>
           </div>
         </dl>
-        <p>Your saved trips are private to this account.</p>
+        <p>Your trips are private to this account until you share a read-only link.</p>
         {error ? (
           <p role="alert" className="form-error">
             {error}

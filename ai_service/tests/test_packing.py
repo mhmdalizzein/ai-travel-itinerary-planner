@@ -98,3 +98,25 @@ class _NoClient:
 
     def __exit__(self, *exc):
         return False
+
+
+def test_slow_ai_tips_do_not_hold_back_the_list(payload, monkeypatch):  # noqa: F811
+    import threading
+
+    monkeypatch.setattr(packing_module, "_weather", lambda plan: RAINY_HOT)
+    monkeypatch.setattr(packing_module, "configured", lambda feature: True)
+    monkeypatch.setattr(packing_module, "TIPS_DEADLINE", 0.05)
+    release = threading.Event()
+
+    def slow(*args, **kw):
+        release.wait(2)
+        return AITips(tips=[AITip(text="Small coin purse", reason="Too late to be shown.")])
+
+    monkeypatch.setattr(packing_module, "structured", slow)
+    try:
+        result = packing_list(PackingRequest(plan=trip(payload)), client=_NoClient())
+    finally:
+        release.set()
+    assert result["mode"] == "rules"
+    assert "Suggested for this trip" not in texts(result["groups"])
+    assert texts(result["groups"])["Essentials"]

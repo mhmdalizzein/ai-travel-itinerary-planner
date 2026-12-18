@@ -80,6 +80,7 @@ export function Guides() {
                   src={photo(g.photo)}
                   title={photoCredit(g.photo)}
                   alt=""
+                  aria-hidden="true"
                   width="480"
                   height="320"
                   loading="lazy"

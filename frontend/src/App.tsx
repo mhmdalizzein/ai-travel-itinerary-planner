@@ -254,12 +254,19 @@ export default function App() {
             <Route
               path="*"
               element={
-                <div className="page-message">
-                  <h1>Page not found</h1>
-                  <p>This page is unavailable. Return home to plan your trip.</p>
-                  <Link className="button" to="/">
-                    Back to Home
-                  </Link>
+                <div className="page-message not-found">
+                  <LogoMark size={56} />
+                  <p className="not-found-code">404</p>
+                  <h1>This page took a wrong turn</h1>
+                  <p>The address may be mistyped, or the page has moved.</p>
+                  <div className="action-row centered">
+                    <Link className="button" to="/">
+                      Back to Home
+                    </Link>
+                    <Link className="button secondary" to="/plan">
+                      Plan a trip
+                    </Link>
+                  </div>
                 </div>
               }
             />

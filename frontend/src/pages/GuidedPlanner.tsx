@@ -468,7 +468,7 @@ export function GuidedPlanner() {
           </li>
         ))}
       </ol>
-      <div className="guided-grid">
+      <div className={step === categories.length - 1 ? 'guided-grid is-review' : 'guided-grid'}>
         <div className="question-card">
           <div className="question-card-heading">
             <p className="step-count">
@@ -778,7 +778,8 @@ export function GuidedPlanner() {
           ) : null}
         </div>
         <aside className="wizard-outline">
-          <TripOutline input={input} catalog={catalog} />
+          {/* Review already lists every answer, so the summary would only repeat it. */}
+          {step < categories.length - 1 ? <TripOutline input={input} catalog={catalog} /> : null}
 
           <button
             className="text-button"

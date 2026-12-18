@@ -51,7 +51,10 @@ export function Flights() {
   const { post } = useAuth();
   const [arrival, setArrival] = useState('');
   const [available, setAvailable] = useState(false),
-    [origin, setOrigin] = useState(''),
+    // Starts from where the traveller said they set off; they still pick the airport.
+    [origin, setOrigin] = useState(
+      () => plan?.planning?.preferences.origin?.split(',')[0]?.trim().slice(0, 60) ?? '',
+    ),
     [adults, setAdults] = useState(1),
     [roundTrip, setRoundTrip] = useState(true),
     [direct, setDirect] = useState(false),

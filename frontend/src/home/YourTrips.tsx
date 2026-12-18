@@ -49,6 +49,7 @@ function TripPhoto({ city }: { city: string }) {
       src={photo(known.slug)}
       title={photoCredit(known.slug)}
       alt=""
+      aria-hidden="true"
       loading="lazy"
       width="480"
       height="320"

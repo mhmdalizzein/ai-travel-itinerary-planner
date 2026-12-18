@@ -146,6 +146,7 @@ function HeroPhotos() {
                   src={photo(name)}
                   title={photoCredit(name)}
                   alt={n === current ? alt : ''}
+                  aria-hidden={n === current ? undefined : true}
                   style={{ objectPosition: focus }}
                   fetchPriority={f === 0 && n === 0 ? 'high' : undefined}
                 />
@@ -251,6 +252,7 @@ function Discover() {
                     src={photo(`${g.photo}-small`)}
                     title={photoCredit(g.photo)}
                     alt=""
+                    aria-hidden="true"
                     loading="lazy"
                   />
                   <span className="discover-days">{g.days} days</span>

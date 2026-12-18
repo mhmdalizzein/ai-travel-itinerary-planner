@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
 import { today } from './live';
 import { isSample, allActivities, estimate, money, cents } from './model';
@@ -12,6 +12,16 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
   const { plan, save, hasChanges, saving, workKept, saveError, removedOpen } = usePlanner();
   const { user } = useAuth();
   const [error, setError] = useState('');
+  // On narrow screens the tab row scrolls: bring the open section's tab into view.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = tabs.current;
+    const active = row?.querySelector<HTMLElement>('a.active');
+    if (!row || !active) return;
+    const left = active.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    if (left < 0 || left + active.offsetWidth > row.clientWidth)
+      row.scrollLeft += left - (row.clientWidth - active.offsetWidth) / 2;
+  }, [section]);
   if (!plan) return <EmptyPlan />;
   const total = estimate(allActivities(plan));
   const budget = cents(plan.details.budget_amount);
@@ -133,7 +143,7 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
           Save your itinerary before refreshing or closing this tab.
         </p>
       ) : null}
-      <nav className="plan-tabs" aria-label="Itinerary sections">
+      <nav className="plan-tabs" aria-label="Itinerary sections" ref={tabs}>
         {/* Live Trip Mode: only while the trip is happening. */}
         {today(plan).phase === 'during' || section === 'today' ? (
           <NavLink to="/today">Today</NavLink>

@@ -70,6 +70,12 @@ export function TodayPage() {
       <section className="today-page" aria-labelledby="today-heading">
         {state.phase !== 'during' ? (
           <div className="today-off">
+            {state.phase === 'before' ? (
+              <p className="today-countdown" aria-hidden="true">
+                <strong>{state.daysToGo}</strong>
+                {state.daysToGo === 1 ? 'day to go' : 'days to go'}
+              </p>
+            ) : null}
             <h2 id="today-heading">Today</h2>
             <p>
               {state.phase === 'before'
@@ -94,84 +100,92 @@ export function TodayPage() {
             {state.dayNumber < 1 ? (
               <p>Nothing is planned for today.</p>
             ) : (
-              <>
-                <div className="today-focus">
-                  {state.now ? (
-                    <article className="today-now" aria-labelledby="today-now-title">
-                      <span className="today-kicker">Now · until {state.now.end_time}</span>
-                      <h3 id="today-now-title">{state.now.title}</h3>
-                    </article>
-                  ) : null}
-                  {state.next ? (
-                    <article className="today-next" aria-labelledby="today-next-title">
-                      <span className="today-kicker">
-                        Next · {state.next.start_time}–{state.next.end_time}
-                      </span>
-                      <h3 id="today-next-title">{state.next.title}</h3>
-                      {state.leaveBy !== null ? (
-                        <p className="today-leave" role="status">
-                          {state.leaveBy > state.minute
-                            ? `Leave ${countdown(state.minute, state.leaveBy)} (by ${clock(state.leaveBy)})`
-                            : 'Time to go'}
-                          {state.next.travel_minutes_before
-                            ? ` · about ${state.next.travel_minutes_before} min on the way (estimate)`
-                            : ''}
-                        </p>
-                      ) : null}
-                      {way ? (
-                        <a
-                          className="button"
-                          href={directions(way)}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Directions from here ↗
-                        </a>
-                      ) : null}
-                    </article>
-                  ) : (
-                    <article className="today-next">
-                      <h3>Nothing else planned today</h3>
-                      <p>Enjoy the evening, or ask for a change to add something.</p>
-                    </article>
-                  )}
-                </div>
-                <ol className="today-stops" aria-label="Today’s plan">
-                  {state.stops.map(({ activity, state: s }) => (
-                    <li key={activity.activity_id} data-state={s}>
-                      <span className="today-time">{activity.start_time}</span>
-                      <span className="today-title">{activity.title}</span>
-                      {labels[s] ? <span className="today-tag">{labels[s]}</span> : null}
-                    </li>
-                  ))}
-                </ol>
-                <div className="today-actions" role="group" aria-label="Change today">
-                  <Link className="chip" {...chat(`I’m tired: make day ${state.dayNumber} easier`)}>
-                    I’m tired
-                  </Link>
-                  <Link
-                    className="chip"
-                    {...chat(
-                      `It’s raining on day ${state.dayNumber}: swap outdoor stops for indoor ones nearby`,
+              <div className="today-grid">
+                <div className="today-main">
+                  <div className="today-focus">
+                    {state.now ? (
+                      <article className="today-now" aria-labelledby="today-now-title">
+                        <span className="today-kicker">Now · until {state.now.end_time}</span>
+                        <h3 id="today-now-title">{state.now.title}</h3>
+                      </article>
+                    ) : null}
+                    {state.next ? (
+                      <article className="today-next" aria-labelledby="today-next-title">
+                        <span className="today-kicker">
+                          Next · {state.next.start_time}–{state.next.end_time}
+                        </span>
+                        <h3 id="today-next-title">{state.next.title}</h3>
+                        {state.leaveBy !== null ? (
+                          <p className="today-leave" role="status">
+                            {state.leaveBy > state.minute
+                              ? `Leave ${countdown(state.minute, state.leaveBy)} (by ${clock(state.leaveBy)})`
+                              : 'Time to go'}
+                            {state.next.travel_minutes_before
+                              ? ` · about ${state.next.travel_minutes_before} min on the way (estimate)`
+                              : ''}
+                          </p>
+                        ) : null}
+                        {way ? (
+                          <a
+                            className="button"
+                            href={directions(way)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Directions from here ↗
+                          </a>
+                        ) : null}
+                      </article>
+                    ) : (
+                      <article className="today-next">
+                        <h3>Nothing else planned today</h3>
+                        <p>Enjoy the evening, or ask for a change to add something.</p>
+                      </article>
                     )}
-                  >
-                    It’s raining
-                  </Link>
-                  <Link
-                    className="chip"
-                    {...chat(`Make day ${state.dayNumber} cheaper with free places`)}
-                  >
-                    Make today cheaper
-                  </Link>
-                  <Link className="chip" {...chat('')}>
-                    Something else…
-                  </Link>
+                  </div>
+                  <ol className="today-stops" aria-label="Today’s plan">
+                    {state.stops.map(({ activity, state: s }) => (
+                      <li key={activity.activity_id} data-state={s}>
+                        <span className="today-time">{activity.start_time}</span>
+                        <span className="today-title">{activity.title}</span>
+                        {labels[s] ? <span className="today-tag">{labels[s]}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-                <p className="today-note">
-                  Times and walks are estimates. Check opening hours before you go.
-                </p>
-                <NearMe date={state.date} minute={state.minute} />
-              </>
+                <aside className="today-side">
+                  <h3 className="today-side-title">Change today</h3>
+                  <div className="today-actions" role="group" aria-label="Change today">
+                    <Link
+                      className="chip"
+                      {...chat(`I’m tired: make day ${state.dayNumber} easier`)}
+                    >
+                      I’m tired
+                    </Link>
+                    <Link
+                      className="chip"
+                      {...chat(
+                        `It’s raining on day ${state.dayNumber}: swap outdoor stops for indoor ones nearby`,
+                      )}
+                    >
+                      It’s raining
+                    </Link>
+                    <Link
+                      className="chip"
+                      {...chat(`Make day ${state.dayNumber} cheaper with free places`)}
+                    >
+                      Make today cheaper
+                    </Link>
+                    <Link className="chip" {...chat('')}>
+                      Something else…
+                    </Link>
+                  </div>
+                  <p className="today-note">
+                    Times and walks are estimates. Check opening hours before you go.
+                  </p>
+                  <NearMe date={state.date} minute={state.minute} />
+                </aside>
+              </div>
             )}
           </>
         )}

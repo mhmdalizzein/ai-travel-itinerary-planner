@@ -5,6 +5,7 @@ observed on the same calendar days last year, labelled as such, never as a forec
 """
 
 import math
+import time
 from datetime import date, timedelta
 
 import httpx
@@ -52,6 +53,26 @@ def same_day_in(day, year):
         return day.replace(year=year, day=28)
 
 
+# Recent answers, so reopening a trip's weather or packing list does not wait on the
+# network again: forecasts for an hour, past-year (archive) weather for a day.
+_CACHE: dict[tuple, tuple[float, dict]] = {}
+_CACHE_SIZE = 256
+
+
+def _cached(key):
+    hit = _CACHE.get(key)
+    if hit and hit[0] > time.monotonic():
+        return hit[1]
+    _CACHE.pop(key, None)
+    return None
+
+
+def _remember(key, raw, forecast):
+    if len(_CACHE) >= _CACHE_SIZE:
+        _CACHE.pop(next(iter(_CACHE)))
+    _CACHE[key] = (time.monotonic() + (3600 if forecast else 86400), raw)
+
+
 def trip_weather(latitude, longitude, timezone_name, start, end, client=None, today=None):
     today = today or date.today()
     if end < start or (end - start).days > 29:
@@ -74,31 +95,33 @@ def trip_weather(latitude, longitude, timezone_name, start, end, client=None, to
             year -= 1
         query_first = same_day_in(start, year)
         query_last = same_day_in(end, year + (end.year - start.year))
+    params = {
+        "latitude": round(latitude, 4),
+        "longitude": round(longitude, 4),
+        "daily": f"weather_code,temperature_2m_max,temperature_2m_min,{rain}",
+        "timezone": timezone_name,
+        "start_date": query_first.isoformat(),
+        "end_date": query_last.isoformat(),
+    }
     owned = client is None
-    if owned:
-        client = httpx.Client(headers={"User-Agent": USER_AGENT})
-    try:
-        try:
-            raw = response_json(
-                client.get(
-                    url,
-                    params={
-                        "latitude": round(latitude, 4),
-                        "longitude": round(longitude, 4),
-                        "daily": f"weather_code,temperature_2m_max,temperature_2m_min,{rain}",
-                        "timezone": timezone_name,
-                        "start_date": query_first.isoformat(),
-                        "end_date": query_last.isoformat(),
-                    },
-                    timeout=10,
-                    follow_redirects=False,
-                )
-            )
-        except httpx.HTTPError as error:
-            raise ProviderError("Weather is unavailable right now.") from error
-    finally:
+    # Only the service's own requests are cached; a caller's client is always asked.
+    key = (url, *params.values()) if owned else None
+    raw = _cached(key) if key else None
+    if raw is None:
         if owned:
-            client.close()
+            client = httpx.Client(headers={"User-Agent": USER_AGENT})
+        try:
+            try:
+                raw = response_json(
+                    client.get(url, params=params, timeout=10, follow_redirects=False)
+                )
+            except httpx.HTTPError as error:
+                raise ProviderError("Weather is unavailable right now.") from error
+        finally:
+            if owned:
+                client.close()
+        if key and isinstance(raw, dict):
+            _remember(key, raw, forecast)
     daily = raw.get("daily")
     try:
         columns = [

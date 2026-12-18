@@ -116,7 +116,8 @@ test('unreadable history responses leave account data untouched and recover safe
   expect(await savedTrips(page)).toEqual(before);
   await page.unroute('**/api/trips');
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Open trip', exact: true })).toBeVisible();
+  // The open trip's card leads back to it.
+  await expect(page.getByRole('link', { name: 'Continue planning', exact: true })).toBeVisible();
   expect(await savedTrips(page)).toEqual(before);
 });
 
