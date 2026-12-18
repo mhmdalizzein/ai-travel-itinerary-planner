@@ -4,6 +4,13 @@ from ai_service import getting_there as gt
 from ai_service.getting_there import GettingThere, getting_there
 
 CITIES = {
+    "Rome": {
+        "city_name": "Rome",
+        "country_code": "IT",
+        "country_name": "Italy",
+        "latitude": 41.8933,
+        "longitude": 12.4829,
+    },
     "Beirut": {
         "city_name": "Beirut",
         "country_code": "LB",
@@ -114,3 +121,14 @@ def test_a_trip_through_several_cities_flies_one_way_and_home_from_the_last():
 
 def test_a_one_city_trip_has_no_separate_way_home():
     assert options("Beirut", trip("Rome", "IT", 41.8933, 12.4829))["home"] is None
+
+
+def test_living_in_the_first_city_still_shows_the_way_home_from_the_last():
+    plan = trip("Rome", "IT", 41.8933, 12.4829)
+    plan["days"] = [{}, {}, {}]
+    milan = {**CITIES["Milan"], "destination_id": 5}
+    plan["planning"] = {"preferences": {"cities": [{"destination": milan, "days": 1}]}}
+    result = options("Rome", plan)
+    assert result["options"] == [] and "already there" in result["message"]
+    assert result["home"]["from"] == "Milan"
+    assert result["home"]["options"]

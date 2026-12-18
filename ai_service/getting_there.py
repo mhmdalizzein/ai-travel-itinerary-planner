@@ -127,7 +127,7 @@ def ground_link(origin, destination):
         "minutes": None,
         "price": None,
         "link": "https://www.rome2rio.com/map/"
-        + quote(f"{origin['city_name']}, {origin['country_name'] or origin['country_code']}")
+        + quote(f"{origin['city_name']}, {origin.get('country_name') or origin['country_code']}")
         + "/"
         + quote(f"{destination['city_name']}, {destination['country_code']}"),
         "link_label": "Compare buses and trains ↗",
@@ -212,26 +212,20 @@ def getting_there(body: GettingThere, client=None):
     km = road_km(origin, destination)
     currency = details.get("currency_code", "EUR")
     same_country = origin["country_code"] == destination["country_code"]
-    if distance_km(origin, destination) < 3:
-        return {
-            "origin": origin["city_name"],
-            "distance_km": 0,
-            "same_country": True,
-            "options": [],
-            "message": "You're already there: no trip to the start needed.",
-        }
     # A trip through several cities ends in another one: one way there, one way home.
     from .multi_city import city_of_day
 
     last = (city_of_day(body.plan) or [(dest,)])[-1][0] or dest
     several = last.get("city_name") != dest.get("city_name") and last.get("latitude") is not None
-    options = _ways(origin, destination, details, currency, one_way=several)
+    there = distance_km(origin, destination) >= 3
+    options = _ways(origin, destination, details, currency, one_way=several) if there else []
     home = None
     if several:
         end = details.get("end_date", "")
         back = {
             "city_name": last.get("city_name", ""),
             "country_code": last.get("country_code", ""),
+            "country_name": last.get("country_name", ""),
             "latitude": last["latitude"],
             "longitude": last["longitude"],
         }
@@ -242,6 +236,16 @@ def getting_there(body: GettingThere, client=None):
                     back, origin, {**details, "start_date": end}, currency, one_way=True
                 ),
             }
+    if not there:
+        # Living in the first city: nothing to the start, but a later city still needs a way home.
+        return {
+            "origin": origin["city_name"],
+            "distance_km": 0,
+            "same_country": True,
+            "options": [],
+            "home": home,
+            "message": "You're already there: no trip to the start needed.",
+        }
     return {
         "origin": f"{origin['city_name']}, {origin.get('country_name') or origin['country_code']}",
         "distance_km": round(km),
