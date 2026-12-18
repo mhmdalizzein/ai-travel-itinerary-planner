@@ -271,7 +271,13 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Link>
         </p>
       </div>
-      <ul className="auth-benefits" aria-label="With an account">
+      <ul
+        className="auth-benefits"
+        aria-label="With an account"
+        style={{
+          backgroundImage: `url(${import.meta.env.BASE_URL}images/destinations/beirut.webp)`,
+        }}
+      >
         <li>
           <strong>Your trips, saved</strong>
           <span>Every itinerary and change is kept, with earlier versions.</span>

@@ -64,6 +64,6 @@ Keep secrets out of chat, Vite variables, source control and screenshots. These 
 2. On day 1, type `In day 2 remove Pantheon`. Review; Apply opens day 2. Undo restores it.
 3. Select day 2 and type `Replace stop 1 with Trevi Fountain`. Review the source and unknown prices. Try `Less walking` and see the removed stop before applying.
 4. Open Flights, enter `BEY` and use Search current flights. Explain that integrated fare cards require live provider activation.
-5. Sign in, Save trip, reopen it and verify the edited schedule. Check mobile and desktop versions.
+5. Sign in, wait for Saved in the header, reopen the trip and verify the edited schedule. Check mobile and desktop versions.
 
 Next exact work: activate and smoke-test the real AI interpreter and Duffel live account with a bounded spend; then continue the F2 live places -> filtering -> compact groups -> checked routes -> LLM -> backend validation pipeline. Existing Google/OpenAI retrieval/assembly adapters are not yet public live generation. Training is still a distinct, unresolved academic requirement; this checkpoint does not train a model.

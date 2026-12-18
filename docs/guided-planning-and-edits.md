@@ -10,7 +10,7 @@ Implemented on 13 December 2026. This supersedes the long-form primary planning 
 2. Complete five categories using Next and Back: destination/dates; budget/interests; daily pace/start/walking; exclusions; review. Each category validates only the answers needed at that step. Known values carry through navigation and account entry. The Rome example explicitly fills a complete editable answer set.
 3. Choose Build itinerary. The PHP/Python catalog-preview backend creates the plan, then the browser opens `/itinerary#trip-preview` and focuses the preview. It shows day selectors and a schedule table with times, places, numbered stops, transfers and known/unknown estimates. Mobile uses readable table rows as stop cards. Open the matching map or Google Maps directions from the preview.
 4. Select a day and Ask for a change. Try `Start this day at 10:30`, `Remove stop 1`, `Rename this day to History and coffee`, or `Set trip budget to 250`.
-5. Read the Before/After proposal. The current itinerary stays unchanged until Apply changes. Keep original discards it. Applying returns to the updated preview; Undo is allowed only if later work has not changed the plan. Save trip explicitly updates the account copy.
+5. Read the Before/After proposal. The current itinerary stays unchanged until Apply changes. Keep original discards it. Applying returns to the updated preview; Undo is allowed only if later work has not changed the plan. For a signed-in traveller the trip then saves itself (the header shows Saving… then Saved).
 
 ## What the editor does now
 

@@ -42,7 +42,7 @@ Each shows a preview first; **Keep original** and **Undo** are always available.
 
 ## 5. Save, share and rate (2 min)
 
-1. Create an account (or sign in) and **Save trip**.
+1. Create an account (or sign in). The trip saves itself; the header shows **Saved** with a check.
 2. **Copy share link** and open it in a private window: read-only, with private notes removed. **Turn off link** disables it.
 3. Back on the itinerary, mark a stop **Good fit** or **Not for me**. Ratings stay in the account; `npm run export:ratings` writes the pseudonymised dataset.
 

@@ -219,3 +219,20 @@ test('the planner keeps Clear details in view while scrolling', async ({ page })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(clear).toBeInViewport();
 });
+
+test('the Home demonstration loops a recording of the app and can be paused', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const video = page.locator('.home-preview video');
+  await expect(video).toHaveAttribute('poster', /demo-poster\.jpg$/);
+  await video.scrollIntoViewIfNeeded();
+  await expect(video).toHaveAttribute('src', /demo\.webm$/);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.loop && v.muted)).toBe(true);
+  const toggle = page.getByRole('button', { name: 'Pause the demonstration', exact: true });
+  await toggle.click();
+  await expect(page.getByRole('button', { name: 'Play the demonstration' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+});

@@ -18,7 +18,7 @@ Implemented on 13 December 2026 after the owner resumed the saved review. The wo
 
 The Playwright suite retains all previous coverage, updated for the intentional entry-flow changes, and adds route-order/waypoint checks, early-session city selection, mobile schedule/map switching, failed-map recovery, Help search, old-bookmark compatibility and readable primary text. Automated accessibility and fitted-panel checks cover mobile and desktop. TypeScript, formatting and production build are checked; the delivery reports the final browser/CI result.
 
-Demo: Home -> choose Rome -> set dates/budget/interests and travel style -> Build itinerary -> View day 1 -> Schedule / Map & directions -> Google Maps walking route -> edit a stop -> budget -> sign in -> Save trip -> My trips -> Open trip. Help explains each of these actions. Current source coverage remains the labeled catalog preview, with unknown prices/hours and explicitly estimated travel times.
+Demo: Home -> choose Rome -> set dates/budget/interests and travel style -> Build itinerary -> View day 1 -> Schedule / Map & directions -> Google Maps walking route -> edit a stop -> budget -> sign in (the trip saves itself) -> My trips -> Open trip. Help explains each of these actions. Current source coverage remains the labeled catalog preview, with unknown prices/hours and explicitly estimated travel times.
 
 ## Next work
 

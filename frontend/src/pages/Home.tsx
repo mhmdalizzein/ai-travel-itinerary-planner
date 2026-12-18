@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
 import { homeTrips, TodayCard, YourTrips } from '../home/YourTrips';
@@ -125,6 +125,67 @@ function HeroTrip() {
         ))}
       </ol>
     </Link>
+  );
+}
+
+const media = (name: string) => `${import.meta.env.BASE_URL}images/home/${name}`;
+const demoText =
+  'A trip to Rome being built from five answers: each day on a map with walking routes, then a change asked for in writing and applied.';
+
+/** A looping recording of the real app; a still frame for reduced motion. */
+function DemoVideo() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const [still] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const element = video.current;
+    if (!element || still) return;
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setNear(true);
+        if (!entry?.isIntersecting) element.pause();
+        else if (playing) void element.play().catch(() => undefined);
+      },
+      { rootMargin: '200px' },
+    );
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [still, playing]);
+  if (still)
+    return (
+      <img src={media('demo-poster.jpg')} alt={demoText} width="1500" height="938" loading="lazy" />
+    );
+  return (
+    <>
+      <video
+        ref={video}
+        src={near ? media('demo.webm') : undefined}
+        poster={media('demo-poster.jpg')}
+        width="1500"
+        height="938"
+        muted
+        loop
+        playsInline
+        autoPlay
+        aria-label={demoText}
+      />
+      <button
+        type="button"
+        className="demo-toggle"
+        aria-pressed={!playing}
+        onClick={() => {
+          const element = video.current;
+          if (!element) return;
+          if (playing) element.pause();
+          else void element.play().catch(() => undefined);
+          setPlaying(!playing);
+        }}
+      >
+        {playing ? 'Pause' : 'Play'}
+        <span className="visually-hidden"> the demonstration</span>
+      </button>
+    </>
   );
 }
 
@@ -260,13 +321,7 @@ export function Home() {
           </ol>
         </div>
         <figure className="home-preview">
-          <img
-            src={`${import.meta.env.BASE_URL}images/home/itinerary-preview.jpg`}
-            alt="A planned day in Rome: four stops with times, walking routes and costs, shown next to a map"
-            width="1770"
-            height="1080"
-            loading="lazy"
-          />
+          <DemoVideo />
         </figure>
       </section>
 

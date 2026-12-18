@@ -2,7 +2,7 @@ import { useTripDraft } from './trip-draft';
 import { type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { accountLink } from './account-entry';
-import { Header, RouteFocus, SessionGate } from './components/Layout';
+import { Header, LogoMark, RouteFocus, SessionGate } from './components/Layout';
 import { useAuth } from './auth';
 import { Home } from './pages/Home';
 import { AuthPage } from './pages/AuthPage';
@@ -269,8 +269,10 @@ export default function App() {
         )}
       </main>
       <footer className="site-footer">
-        <Link to="/" className="footer-brand">
-          Itinerary
+        <Link to="/" className="footer-brand" aria-label="Itinerary, back to the home page">
+          <LogoMark size={24} />
+          <span>itinerary</span>
+          <small>Plan the whole trip, then change it by writing.</small>
         </Link>
         <nav aria-label="Footer">
           <Link to="/">Home</Link>

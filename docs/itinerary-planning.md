@@ -41,6 +41,6 @@ The model can write a day summary and explain the chosen route. Place identity, 
 
 ## Sources and inspiration
 
-The design review considered [Mindtrip](https://mindtrip.ai/), [Wanderlog](https://wanderlog.com/), [Layla](https://layla.ai/), [Trip.com](https://www.trip.com/) and [Skyscanner](https://www.skyscanner.net/). The implementation uses destination photography, prominent trip search, guided preferences and editable daily plans while preserving the project's own olive palette and plain typography.
+The design review considered [Mindtrip](https://mindtrip.ai/), [Wanderlog](https://wanderlog.com/), [Layla](https://layla.ai/), [Trip.com](https://www.trip.com/) and [Skyscanner](https://www.skyscanner.net/). The implementation uses destination photography, prominent trip search, guided preferences and editable daily plans. The 18 December redesign replaced the earlier olive palette with the teal and terracotta system described in next-functions.md.
 
 Routing terms: [FOSSGIS service information](https://routing.openstreetmap.de/about.html). Map attribution: [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Image sources and individual licenses: `/photo-credits` and `frontend/src/data/photo-credits.json`.
