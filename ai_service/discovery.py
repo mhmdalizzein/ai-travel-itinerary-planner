@@ -797,10 +797,29 @@ def geographic_groups(places, day_count, by_rank=False):
             centers = updated
             break
         centers = updated
+    zones = [zone for zone in zones if zone]
+    # A compact old town puts every sight in one zone and leaves the other days empty. Then
+    # the biggest zone is halved along its longer side until each day has a zone (a zone
+    # needs at least four places, so each half still makes a day).
+    while len(zones) < desired:
+        big = max(zones, key=len)
+        if len(big) < 4:
+            break
+        lat_span = max(p["latitude"] for p in big) - min(p["latitude"] for p in big)
+        lon_span = max(p["longitude"] for p in big) - min(p["longitude"] for p in big)
+        axis = "latitude" if lat_span >= lon_span else "longitude"
+        line = sorted(big, key=lambda p: p[axis])
+        zones.remove(big)
+        zones += [line[: len(line) // 2], line[len(line) // 2 :]]
+    centers = [
+        {
+            "latitude": sum(p["latitude"] for p in zone) / len(zone),
+            "longitude": sum(p["longitude"] for p in zone) / len(zone),
+        }
+        for zone in zones
+    ]
     groups = []
     for n, zone in enumerate(zones):
-        if not zone:
-            continue
         if by_rank:
             # Places arrive most-wanted first; each day leads with its best-known sight.
             zone.sort(key=lambda p: rank[p["id"]])

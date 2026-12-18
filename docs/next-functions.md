@@ -643,3 +643,13 @@ Pushed today: locks (af3f6d6), the simple Home (b429d85), chat place search (a98
 - Before: any chat change to a day picked that day's breakfast and dinner again, so a new restaurant appeared after an unrelated change (the known limit noted under the evening checkpoint).
 - Now `around_edit` passes the day's previous meals (`meals_of`) to `reframe`/`frame_days` as `prefer`. If the old café or restaurant is still among the fitting options (near the new last stop, not closed that day, not already used), it is kept and re-timed; otherwise one is chosen as before. A request about the meal itself (dinner, restaurant, eat, food, cheaper; breakfast, café, coffee, morning) drops the preference for that meal. Locks still work as before.
 - Test: `test_a_change_keeps_the_days_meals_when_they_still_fit`.
+
+## Checkpoint: no empty days in a compact city (18 December, live check)
+
+- Live build (free Gemini, Beirut → Rome 2 days → Florence 2 days, 28–31 Dec) left Florence's second day completely empty. Two causes, both fixed:
+  - `geographic_groups` (discovery.py) stops adding day centres when every place is within 0.75 km of the first, so Florence's compact centre became one zone and day 2 had nothing. Now, while there are fewer zones than days, the biggest zone (at least four places) is halved along its longer side.
+  - The AI sometimes picks too few places. `top_up` (generation.py) adds places from the same source list, in its own order, up to about two main stops a day; never food (lunch and dinner cover it) and never anything excluded.
+- After the fix the same build gave Rome: Colosseum + Roman Forum, then San Luigi dei Francesi + Church of the Gesù; Florence: Uffizi + Palazzo Vecchio after the train, then the Cathedral + Loggia del Mercato Nuovo. Each day had its own forecast (Rome 13°/4°, Florence 7°/−3°).
+- Live packing named the cities ("Lows down to −3° in Florence"); Hotels showed picks per city with each city's chosen hotel marked.
+- A hotel change written as "I'm staying at X in Florence" failed the map search because of "in Florence". The city name is now taken out of the search text (the search is already limited to that city); "Hotel Machivaelli Palace" then resolved on OpenStreetMap.
+- Tests: `test_a_compact_old_town_still_fills_every_day`, `test_too_few_chosen_places_are_topped_up_from_the_same_sources`.

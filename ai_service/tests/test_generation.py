@@ -326,6 +326,8 @@ def fresh_candidates():
 def test_multilingual_compound_edit_changes_only_the_named_day_and_is_atomic(
     inputs, provider, monkeypatch
 ):
+    # The trip keeps only the model's picks, so the courtyard below is still free to add.
+    monkeypatch.setattr("ai_service.generation.top_up", lambda selected, *a, **k: selected)
     plan = run(inputs, provider)
     before = copy.deepcopy(plan)
     monkeypatch.setattr("ai_service.change_requests.candidates", lambda body: fresh_candidates())
@@ -873,3 +875,29 @@ def test_a_restaurant_listed_as_closed_at_lunchtime_is_passed_over(inputs, provi
         if a["activity_id"] == lunch["activity_id"]
     )
     assert "Daytime Pizza" in changed["title"]
+
+
+def test_too_few_chosen_places_are_topped_up_from_the_same_sources(inputs):
+    from ai_service.generation import top_up
+
+    def place(n, tag="History", name=None):
+        return {"id": f"p{n}", "name": name or f"Place {n}", "tag": tag, "avoidTags": []}
+
+    request = inputs.model_copy(deep=True)
+    request.preferences.exclude = "zoo"
+    sources = [
+        place(1),
+        place(2, tag="Food"),  # lunch and dinner cover food
+        place(3, name="City Zoo"),  # the traveller wrote "zoo"
+        place(4),
+        place(5),
+        place(6),
+        place(7),
+        place(8),
+        place(9),
+    ]
+    chosen = top_up([sources[0]], sources, request, excluded_ids=["p4"])
+    # Three days: about two stops a day, in the sources' own order.
+    assert [p["id"] for p in chosen] == ["p1", "p5", "p6", "p7", "p8", "p9"]
+    plenty = [place(n) for n in range(10, 17)]
+    assert top_up(plenty, sources, request) == plenty  # enough already: nothing added

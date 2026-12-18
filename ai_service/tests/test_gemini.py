@@ -248,6 +248,8 @@ class GeminiProvider(Provider):
 
 
 def test_gemini_runs_grounded_generation_and_multilingual_compound_edits(inputs, free, monkeypatch):
+    # The trip keeps only the model's picks, so the place added below is still free to add.
+    monkeypatch.setattr("ai_service.generation.top_up", lambda selected, *a, **k: selected)
     provider = GeminiProvider()
     with httpx.Client(transport=httpx.MockTransport(provider)) as client:
         plan = generate(inputs, client=client)["plan"]

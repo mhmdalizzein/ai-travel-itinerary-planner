@@ -241,3 +241,24 @@ def test_a_change_on_a_later_city_day_looks_for_places_in_that_city(monkeypatch)
     Body.plan = plan
     candidates(Body())
     assert asked == ["Seville"]
+
+
+def test_a_compact_old_town_still_fills_every_day():
+    from ai_service.discovery import geographic_groups
+
+    # Six sights within about 500 m of each other (as in Florence's centre).
+    places = [
+        {
+            "id": f"s{n}",
+            "name": f"Sight {n}",
+            "latitude": 43.7690 + n * 0.0008,
+            "longitude": 11.2550,
+        }
+        for n in range(6)
+    ]
+    groups = geographic_groups(places, 2)
+    assert len(groups) == 2
+    assert sorted(len(g["places"]) for g in groups) == [3, 3]
+    assert {p["id"] for g in groups for p in g["places"]} == {p["id"] for p in places}
+    # Too few places to split stays one day rather than two thin ones.
+    assert len(geographic_groups(places[:3], 2)) == 1

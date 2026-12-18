@@ -145,7 +145,30 @@ def select_places(request, places, client, checkpoint=lambda: None):
         raise PlanningError(
             "The requested must-see places and exclusions cannot be satisfied together. Adjust the request; your answers are preserved."
         )
-    return effective, selected, selection
+    return effective, top_up(selected, places, effective, excluded_ids), selection
+
+
+def top_up(selected, places, request, excluded_ids=()):
+    """About two main stops a day: the model sometimes picks too few and leaves a day empty
+    although the sources list more. More places come from the same source list, in its own
+    order (closest to the traveller's interests first), never one the traveller excluded and
+    never food, which lunch and dinner already cover."""
+    want = 2 * request.details.day_count
+    have = {p["id"] for p in selected}
+    added = list(selected)
+    for place in places:
+        if len(added) >= want:
+            break
+        if (
+            place["id"] in have
+            or place["id"] in excluded_ids
+            or place.get("tag") == "Food"
+            or excluded(place, request.preferences)
+        ):
+            continue
+        added.append(place)
+        have.add(place["id"])
+    return added
 
 
 def assign_places(request, selected, must_ids):

@@ -29,15 +29,16 @@ def _which_city(plan, query, day_number):
     for dest, _stay, index, _first in where:
         names.setdefault(index, dest)
     if len(names) < 2:
-        return 0, where
-    text = query.casefold()
+        return 0, where, query
     for index, dest in names.items():
-        name = (dest.get("city_name") or "").casefold()
-        if name and re.search(rf"\b(?:in|at|for)\s+{re.escape(name)}\b", text):
-            return index, where
+        name = dest.get("city_name") or ""
+        said = re.compile(rf"[\s,]+(?:in|at|for)\s+{re.escape(name)}\b\.?", re.I)
+        if name and said.search(query):
+            # The search is already limited to that city; its name in the text only misleads.
+            return index, where, said.sub("", query).strip() or query
     if day_number and day_number <= len(where):
-        return where[day_number - 1][2], where
-    return 0, where
+        return where[day_number - 1][2], where, query
+    return 0, where, query
 
 
 def _point(place):
@@ -55,7 +56,7 @@ def change_stay(body: StayChange, client=None):
         EditRequest.model_validate({"plan": plan, "day_number": 1, "message": "stay"})
     except ValidationError as error:
         raise ValueError("This trip couldn't be read. Reload it and try again.") from error
-    target, where = _which_city(plan, body.query, body.day_number)
+    target, where, query = _which_city(plan, body.query, body.day_number)
     destination = (
         next(dest for dest, _s, index, _f in where if index == target)
         if where
@@ -70,7 +71,7 @@ def change_stay(body: StayChange, client=None):
     center = destination_center(city)
     if center is None:
         raise ValueError("This trip's destination has no map position, so a stay can't be checked.")
-    stay = resolve_stay(body.query, {**city, **center}, client)
+    stay = resolve_stay(query, {**city, **center}, client)
     changed = copy.deepcopy(plan)
     planning = changed.setdefault(
         "planning",
