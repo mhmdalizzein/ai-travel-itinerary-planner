@@ -1,5 +1,6 @@
-/** Cities with a credited photo (public/images/destinations, see Photo credits), used by
- * trip cards on Home. */
+import credits from '../data/photo-credits.json';
+
+/** Cities with a photo in public/images/destinations, used by trip cards on Home. */
 export type CityPhoto = {
   slug: string;
   city: string;
@@ -50,4 +51,10 @@ export const photo = (slug: string, small = true) =>
 export function findDestination(city: string) {
   const key = city.trim().toLowerCase();
   return destinations.find((d) => d.city.toLowerCase() === key);
+}
+
+/** The photographer and license, shown as the photo's hover text (CC BY and BY-SA ask for it). */
+export function photoCredit(slug: string) {
+  const c = credits.find((p) => p.slug === slug.replace(/-small$/, ''));
+  return c && c.license !== 'CC0' ? `Photo: ${c.author}, ${c.license}` : undefined;
 }

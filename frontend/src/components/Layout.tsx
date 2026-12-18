@@ -50,7 +50,6 @@ export function RouteFocus() {
       '/trips/new': 'Plan a trip',
       '/trips/review': 'Your trip details',
       '/trips/preferences': 'Your travel style',
-      '/photo-credits': 'Photo credits',
       '/generating': 'Preparing your itinerary',
       '/itinerary': 'Your itinerary',
       '/budget': 'Budget estimate',

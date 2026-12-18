@@ -89,4 +89,4 @@ Database files, credentials, sessions and logs are ignored by Git. The build out
 
 ## Photos and place data
 
-All destination photographs are served locally as compressed WebP, with smaller responsive versions. Author names, original files, licenses and crop notices are listed on the site's **Photo credits** page and in `frontend/src/data/photo-credits.json`. Place identities and coordinates were checked against Wikipedia/Wikidata source records on 9 December 2026. Neighborhood groupings, visit durations and exclusion tags are editorial planning choices, not live venue data.
+All destination photographs are served locally as compressed WebP, with smaller responsive versions. Author names, original files, licenses and crop notices are kept in `frontend/src/data/photo-credits.json`; each CC BY / BY-SA photo shows its photographer and license as hover text. Place identities and coordinates were checked against Wikipedia/Wikidata source records on 9 December 2026. Neighborhood groupings, visit durations and exclusion tags are editorial planning choices, not live venue data.

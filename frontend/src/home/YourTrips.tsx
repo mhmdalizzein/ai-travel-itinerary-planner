@@ -4,7 +4,7 @@ import { todayIn } from '../planner/live';
 import { minutes, type Plan } from '../planner/model';
 import { useSavedTripOpener } from '../planner/useSavedTripOpener';
 import { dateLabel } from '../trips';
-import { findDestination, photo } from './city-photos';
+import { findDestination, photo, photoCredit } from './city-photos';
 
 const dayMs = 86400000;
 
@@ -45,7 +45,14 @@ export function homeTrips(plan: Plan | null, saved: Plan[]) {
 function TripPhoto({ city }: { city: string }) {
   const known = findDestination(city);
   return known ? (
-    <img src={photo(known.slug)} alt="" loading="lazy" width="480" height="320" />
+    <img
+      src={photo(known.slug)}
+      title={photoCredit(known.slug)}
+      alt=""
+      loading="lazy"
+      width="480"
+      height="320"
+    />
   ) : (
     <span className="trip-photo-empty" aria-hidden="true">
       {city.slice(0, 1)}

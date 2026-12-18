@@ -4,7 +4,7 @@ import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { Arrow } from '../components/Arrow';
 import { guideCost, loadGuide, tripFromGuide, type Guide as GuideData } from '../guides/guides';
-import { photo } from '../home/city-photos';
+import { photo, photoCredit } from '../home/city-photos';
 import { usePlanner } from '../planner/context';
 import { ItineraryPreview } from '../planner/ItineraryPreview';
 import { useTripDraft } from '../trip-draft';
@@ -101,7 +101,11 @@ export function Guide() {
         ← All guides
       </Link>
       <header className="guide-hero">
-        <img src={photo(guide.photo, false)} alt={`${guide.city}, ${guide.country}`} />
+        <img
+          src={photo(guide.photo, false)}
+          title={photoCredit(guide.photo)}
+          alt={`${guide.city}, ${guide.country}`}
+        />
         <div>
           <p className="shared-tag">Trip guide</p>
           <h1>{guide.title}</h1>

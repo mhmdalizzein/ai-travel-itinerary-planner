@@ -113,14 +113,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </Link>
       </nav>
       <div className="auth-card">
-        <div className="auth-head">
-          <h1>{register ? 'Create an account' : 'Sign in'}</h1>
-          <p>
-            {register
-              ? 'Free. Keep every trip in one place and open it on any device.'
-              : 'Open your saved trips and keep planning where you left off.'}
-          </p>
-        </div>
+        <h1 className="auth-title">{register ? 'Create an account' : 'Sign in'}</h1>
         {openTrip ? (
           <p className="auth-trip" role="note">
             Your {openTrip} trip stays open. It is saved to your account as soon as you{' '}
@@ -271,26 +264,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </Link>
         </p>
       </div>
-      <ul
-        className="auth-benefits"
-        aria-label="With an account"
-        style={{
-          backgroundImage: `url(${import.meta.env.BASE_URL}images/destinations/beirut.webp)`,
-        }}
-      >
-        <li>
-          <strong>Your trips, saved</strong>
-          <span>Every itinerary and change is kept, with earlier versions.</span>
-        </li>
-        <li>
-          <strong>On any device</strong>
-          <span>Plan on your laptop, follow the day on your phone.</span>
-        </li>
-        <li>
-          <strong>Private by default</strong>
-          <span>Only you see your trips until you share a read-only link.</span>
-        </li>
-      </ul>
     </section>
   );
 }

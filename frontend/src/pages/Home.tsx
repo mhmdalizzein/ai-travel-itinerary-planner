@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { usePlanner } from '../planner/context';
 import { homeTrips, TodayCard, YourTrips } from '../home/YourTrips';
-import { guideCost, loadGuide, loadGuides, type Guide, type GuideSummary } from '../guides/guides';
+import { guideCost, loadGuides, type GuideSummary } from '../guides/guides';
+import { photoCredit } from '../home/city-photos';
 
 const photo = (name: string) => `${import.meta.env.BASE_URL}images/destinations/${name}.webp`;
 
@@ -91,42 +92,6 @@ const steps: [string, string][] = [
   ['Answer five short questions', 'Budget, what you love, your pace and anything to skip.'],
   ['Shape it by writing', 'See every day on the map, then ask for changes in your own words.'],
 ];
-
-/** The first stops of a real guide, shown on the hero photos. */
-function HeroTrip() {
-  const [guide, setGuide] = useState<Guide | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    loadGuide('istanbul-3', controller.signal)
-      .then(setGuide)
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, []);
-  const stops = guide?.plan.days[0]?.activities.filter((a) => a.place).slice(0, 3) ?? [];
-  if (!guide || !stops.length) return null;
-  return (
-    <Link className="hero-trip" to={`/guides/${guide.slug}`}>
-      <span className="hero-trip-head">
-        <strong>Day 1 · {guide.city}</strong>
-        <span>{guide.title}</span>
-      </span>
-      <ol>
-        {stops.map((a, n) => (
-          <li key={a.activity_id}>
-            <span className="hero-trip-dot" aria-hidden="true">
-              {n + 1}
-            </span>
-            <time>{a.start_time}</time>
-            <span className="hero-trip-title">{a.title}</span>
-            {a.travel_minutes_before ? (
-              <span className="hero-trip-walk">{a.travel_minutes_before} min walk</span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
-    </Link>
-  );
-}
 
 const media = (name: string) => `${import.meta.env.BASE_URL}images/home/${name}`;
 const demoText =
@@ -217,7 +182,12 @@ function Discover() {
             <li key={g.slug}>
               <Link className="discover-card" to={`/guides/${g.slug}`}>
                 <span className="discover-photo">
-                  <img src={photo(`${g.photo}-small`)} alt="" loading="lazy" />
+                  <img
+                    src={photo(`${g.photo}-small`)}
+                    title={photoCredit(g.photo)}
+                    alt=""
+                    loading="lazy"
+                  />
                   <span className="discover-days">{g.days} days</span>
                 </span>
                 <span className="discover-body">
@@ -274,22 +244,19 @@ export function Home() {
               or browse trip guides
             </Link>
           </div>
-          <ul className="hero-facts">
-            <li>Named places from OpenStreetMap and Wikipedia</li>
-            <li>Walks between stops checked on the map</li>
-            <li>Free, no account needed to plan</li>
-          </ul>
         </div>
         <div className="hero-photos">
           <img
             className="hero-photo main"
             src={photo('istanbul')}
+            title={photoCredit('istanbul')}
             alt="Galata Bridge in Istanbul seen from Galata Tower"
             fetchPriority="high"
           />
           <img
             className="hero-photo second"
             src={photo('beirut-small')}
+            title={photoCredit('beirut')}
             alt="Raouché rocks on the Beirut coast"
           />
           <img
@@ -297,7 +264,6 @@ export function Home() {
             src={photo('tokyo-small')}
             alt="Sensō-ji temple in Tokyo"
           />
-          <HeroTrip />
         </div>
       </section>
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { guideCost, loadGuides, type GuideSummary } from '../guides/guides';
-import { photo } from '../home/city-photos';
+import { photo, photoCredit } from '../home/city-photos';
 
 const lengths = [
   { key: 'any', label: 'Any length' },
@@ -76,7 +76,14 @@ export function Guides() {
           {shown.map((g) => (
             <li key={g.slug}>
               <Link className="guide-card" to={`/guides/${g.slug}`}>
-                <img src={photo(g.photo)} alt="" width="480" height="320" loading="lazy" />
+                <img
+                  src={photo(g.photo)}
+                  title={photoCredit(g.photo)}
+                  alt=""
+                  width="480"
+                  height="320"
+                  loading="lazy"
+                />
                 <span className="guide-card-body">
                   <strong>{g.title}</strong>
                   <span className="guide-card-place">
