@@ -55,6 +55,6 @@ export function findDestination(city: string) {
 
 /** The photographer and license, shown as the photo's hover text (CC BY and BY-SA ask for it). */
 export function photoCredit(slug: string) {
-  const c = credits.find((p) => p.slug === slug.replace(/-small$/, ''));
+  const c = credits.find((p) => p.slug === slug.replace(/-(small|hero)$/, ''));
   return c && c.license !== 'CC0' ? `Photo: ${c.author}, ${c.license}` : undefined;
 }

@@ -93,6 +93,68 @@ const steps: [string, string][] = [
   ['Shape it by writing', 'See every day on the map, then ask for changes in your own words.'],
 ];
 
+/** Three photo frames; one frame at a time fades to its next destination. A still set for
+ * reduced motion. */
+// [file, description, focus point that keeps the subject in the cropped frame]. The tall
+// frame takes portrait photos; the two small frames take landscape ones.
+const frames: [string, string, string][][] = [
+  [
+    ['istanbul', 'Galata Bridge and the old city of Istanbul seen from Galata Tower', '45% 50%'],
+    ['rome-hero', 'The Colosseum in Rome', '22% 50%'],
+  ],
+  [
+    ['beirut-small', 'Raouché rocks on the Beirut coast', '68% 50%'],
+    ['new-york-small', 'Central Park in New York from above', '55% 50%'],
+  ],
+  [
+    ['tokyo-small', 'Sensō-ji temple in Tokyo', '50% 50%'],
+    ['london-small', 'Tower Bridge in London at dawn', '40% 50%'],
+  ],
+];
+const SWITCH_MS = 2000;
+
+function HeroPhotos() {
+  const [still] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // Each tick moves one frame on, in turn, so a photo stays for three ticks (6 s).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    const timer = window.setTimeout(() => setTick((t) => t + 1), SWITCH_MS);
+    return () => window.clearTimeout(timer);
+  }, [tick, still]);
+  return (
+    <div className="hero-photos">
+      {frames.map((set, f) => {
+        const turns = Math.floor((tick + (frames.length - 1 - f)) / frames.length);
+        const current = turns % set.length;
+        return (
+          <div key={f} className={`hero-frame frame-${f}`}>
+            {set.map(([name, alt, focus], n) => {
+              // The previous photo stays underneath while the current one fades in over it;
+              // the next one is loaded ahead.
+              const prev = (current + set.length - 1) % set.length;
+              const next = (current + 1) % set.length;
+              if (n !== current && n !== prev && n !== next) return null;
+              const state = n === current ? ' shown' : n === prev && turns > 0 ? ' prev' : '';
+              return (
+                <img
+                  key={name}
+                  className={`hero-slide${state}`}
+                  src={photo(name)}
+                  title={photoCredit(name)}
+                  alt={n === current ? alt : ''}
+                  style={{ objectPosition: focus }}
+                  fetchPriority={f === 0 && n === 0 ? 'high' : undefined}
+                />
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const media = (name: string) => `${import.meta.env.BASE_URL}images/home/${name}`;
 const demoText =
   'A trip to Rome being built from five answers: each day on a map with walking routes, then a change asked for in writing and applied.';
@@ -237,7 +299,7 @@ export function Home() {
             anything by simply writing what you want.
           </p>
           <div className="hero-actions">
-            <Link className="button accent home-start" to="/plan">
+            <Link className="button home-start" to="/plan">
               Start planning
             </Link>
             <Link className="text-link" to="/guides">
@@ -245,26 +307,7 @@ export function Home() {
             </Link>
           </div>
         </div>
-        <div className="hero-photos">
-          <img
-            className="hero-photo main"
-            src={photo('istanbul')}
-            title={photoCredit('istanbul')}
-            alt="Galata Bridge in Istanbul seen from Galata Tower"
-            fetchPriority="high"
-          />
-          <img
-            className="hero-photo second"
-            src={photo('beirut-small')}
-            title={photoCredit('beirut')}
-            alt="Raouché rocks on the Beirut coast"
-          />
-          <img
-            className="hero-photo third"
-            src={photo('tokyo-small')}
-            alt="Sensō-ji temple in Tokyo"
-          />
-        </div>
+        <HeroPhotos />
       </section>
 
       {now || rows.length ? (
