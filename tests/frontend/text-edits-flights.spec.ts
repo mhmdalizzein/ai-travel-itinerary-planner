@@ -7,8 +7,7 @@ import { romeDetails } from '../../frontend/src/demo/rome';
 async function preview(page: Page) {
   await quickJourney(page);
   await page.goto('/plan');
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome&from=Beirut%2C%20Lebanon');
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.locator('.preview-table')).toBeVisible();
 }
@@ -327,9 +326,7 @@ test('mobile map opens from one control, keeps usable directions on tile failure
     /travelmode=walking/,
   );
   await expect(page.getByRole('heading', { name: 'The map couldn’t load.' })).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Show Museum visit on the schedule', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Show Museum visit on the map', exact: true }).click();
   await expect(page.locator('.preview-table tr.selected')).toContainText('Museum visit');
   await page.getByRole('button', { name: 'Hide map', exact: true }).first().click();
   await expect(page.locator('.google-route-actions')).toBeHidden();

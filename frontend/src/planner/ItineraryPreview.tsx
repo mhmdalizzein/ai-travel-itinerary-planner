@@ -232,7 +232,7 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
           </button>
         ))}
       </div>
-      <div className="preview-workspace" data-map={mapOpen}>
+      <div className="preview-workspace" data-map={mapOpen} data-side={!shared}>
         <div className="preview-schedule">
           <div className="preview-day-heading">
             <div>
@@ -392,13 +392,23 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
                               {frameIcon(activity.activity_id, activity.title)}
                             </span>
                           ) : (
-                            <span className="location-number">
+                            // The number is the stop's pin: pressing it shows the stop on the map.
+                            <button
+                              type="button"
+                              className="location-number"
+                              aria-label={`Show ${activity.title} on the map`}
+                              aria-pressed={selected === activity.activity_id}
+                              onClick={() => {
+                                setMapOpen(true);
+                                setSelected(activity.activity_id);
+                              }}
+                            >
                               {
                                 day.activities
                                   .slice(0, n + 1)
                                   .filter((a) => !a.activity_id.startsWith('frame-')).length
                               }
-                            </span>
+                            </button>
                           )}
                           <strong>{activity.title}</strong>
                         </div>
@@ -537,40 +547,43 @@ export function ItineraryPreview({ shared }: { shared?: Plan } = {}) {
             </p>
           ) : null}
         </div>
-        <aside className="preview-map" id="preview-map" hidden={!mapOpen}>
-          {mapOpen ? (
-            <DayMap
-              key={day.day_date}
-              city={plan.details.destination.city_name}
-              activities={day.activities}
-              stay={stay}
-              selected={selected}
-              onSelect={(id) => {
-                setSelected(id);
-                hoverPausedUntil.current = Date.now() + 1000;
+        {/* The map and the change box stay beside the day, so a change never loses your place. */}
+        <div className="preview-side">
+          <aside className="preview-map" id="preview-map" hidden={!mapOpen}>
+            {mapOpen ? (
+              <DayMap
+                key={day.day_date}
+                city={plan.details.destination.city_name}
+                activities={day.activities}
+                stay={stay}
+                selected={selected}
+                onSelect={(id) => {
+                  setSelected(id);
+                  hoverPausedUntil.current = Date.now() + 1000;
+                  requestAnimationFrame(() => {
+                    const stop = document.getElementById(`preview-stop-${id}`);
+                    stop?.focus({ preventScroll: true });
+                    stop?.scrollIntoView({ block: 'center' });
+                  });
+                }}
+              />
+            ) : null}
+          </aside>
+          {shared ? null : (
+            <TripChat
+              key={plan.id}
+              dayNumber={dayIndex + 1}
+              onApplied={(targetDay) => {
+                if (targetDay) setIndex(targetDay - 1);
                 requestAnimationFrame(() => {
-                  const stop = document.getElementById(`preview-stop-${id}`);
-                  stop?.focus({ preventScroll: true });
-                  stop?.scrollIntoView({ block: 'center' });
+                  title.current?.focus({ preventScroll: true });
+                  document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });
                 });
               }}
             />
-          ) : null}
-        </aside>
+          )}
+        </div>
       </div>
-      {shared ? null : (
-        <TripChat
-          key={plan.id}
-          dayNumber={dayIndex + 1}
-          onApplied={(targetDay) => {
-            if (targetDay) setIndex(targetDay - 1);
-            requestAnimationFrame(() => {
-              title.current?.focus({ preventScroll: true });
-              document.getElementById('trip-preview')?.scrollIntoView({ block: 'start' });
-            });
-          }}
-        />
-      )}
     </section>
   );
 }

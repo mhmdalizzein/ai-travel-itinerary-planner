@@ -732,3 +732,10 @@ Owner asked to study wanderlog.com (explored as a guest on 19 Dec; no account; n
 4. "Nearby" suggestions under each day; a tap sends a text change request (keeps the text-only editing rule).
 5. Arabic language.
 6. Planning with friends and splitting costs (largest).
+
+## Checkpoint 20 December: one desktop redesign, Rome example removed
+
+- New palette and trip workspace (see AGENTS.md, "Azulejo"). Trip banner photo with the title on it; day tiles; selected stop and its pin share sun yellow; map and change box in one sticky side column.
+- Fixed: map pins were numbered by every activity while the schedule numbers only sights, so pin 2 could be schedule stop 1. Pins now use the schedule's numbers; meals and breaks show as small dots. The duplicate stop list under the map is gone.
+- Rome example removed from the planner and the empty-trip page (guests get "Browse trip guides"). Tests reach the fixture through `/plan?sample=rome&from=…` and `/example`.
+- Not yet restyled in depth: account pages, budget, hotels and flights tabs, guides list. They take the new colours from the tokens.

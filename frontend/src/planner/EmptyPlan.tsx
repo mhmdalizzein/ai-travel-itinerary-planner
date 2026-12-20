@@ -15,8 +15,8 @@ export function EmptyPlan() {
             Open saved trips
           </Link>
         ) : (
-          <Link className="button secondary" to="/example">
-            Explore the example
+          <Link className="button secondary" to="/guides">
+            Browse trip guides
           </Link>
         )}
       </div>

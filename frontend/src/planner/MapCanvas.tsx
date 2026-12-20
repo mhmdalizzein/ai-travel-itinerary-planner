@@ -19,7 +19,7 @@ export default function MapCanvas({
 }) {
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const markers = useRef(new Map<string, { marker: L.Marker; number: number }>());
+  const markers = useRef(new Map<string, { marker: L.Marker; number: string }>());
   const select = useRef(onSelect);
   select.current = onSelect;
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -64,15 +64,20 @@ export default function MapCanvas({
     tiles.addTo(instance);
     const line: L.LatLngExpression[] = [];
     located.forEach((activity) => {
-      const number = activities.findIndex((a) => a.activity_id === activity.activity_id) + 1;
+      const at = activities.findIndex((a) => a.activity_id === activity.activity_id);
+      const number = activities[at].activity_id.startsWith('frame-')
+        ? ''
+        : String(
+            activities.slice(0, at + 1).filter((a) => !a.activity_id.startsWith('frame-')).length,
+          );
       const point: L.LatLngTuple = [activity.place.latitude, activity.place.longitude];
       line.push(point);
       const marker = L.marker(point, {
         keyboard: false,
         title: activity.title,
         icon: L.divIcon({
-          className: 'trip-marker',
-          html: String(number),
+          className: `trip-marker${number ? '' : ' frame'}`,
+          html: number,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         }),
@@ -107,7 +112,7 @@ export default function MapCanvas({
     }
     if (line.length > 1)
       L.polyline(line, {
-        color: '#0c5a5f',
+        color: '#1d4596',
         weight: 3,
         opacity: 0.8,
         dashArray: '1 7',
@@ -133,8 +138,8 @@ export default function MapCanvas({
     markers.current.forEach(({ marker, number }, id) => {
       marker.setIcon(
         L.divIcon({
-          className: `trip-marker ${id === selected ? 'selected' : ''}`,
-          html: String(number),
+          className: `trip-marker${number ? '' : ' frame'}${id === selected ? ' selected' : ''}`,
+          html: number,
           iconSize: [32, 32],
           iconAnchor: [16, 16],
         }),

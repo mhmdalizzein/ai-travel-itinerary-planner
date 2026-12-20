@@ -121,7 +121,6 @@ export function GuidedPlanner() {
   const [resolving, setResolving] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [clear, setClear] = useState(false);
-  const [example, setExample] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const controller = useRef<AbortController | null>(null);
@@ -340,7 +339,15 @@ export function GuidedPlanner() {
     setMessage('');
     return true;
   }
-  function useExample() {
+  // Automated tests fill the questionnaire with the Rome fixture through /plan?sample=rome
+  // (and &from=<city> for where the trip starts).
+  // Nothing on the site links here: travellers start from their own answers or a trip guide.
+  const sampleRequested = query.get('sample') === 'rome';
+  useEffect(() => {
+    if (sampleRequested) fillSample();
+  }, [sampleRequested]);
+  function fillSample() {
+    const origin = preferences.origin?.trim() || query.get('from')?.trim() || '';
     setStops([]);
     update({
       ...detailsInput(romeDetails()),
@@ -359,17 +366,16 @@ export function GuidedPlanner() {
       interests_text: 'History, local food, walking',
       day_style: 'Relaxed days, two main activities and time for coffee.',
       // The departure city is never part of the example: it stays the traveller's own.
-      ...(preferences.origin ? { origin: preferences.origin } : {}),
+      ...(origin ? { origin } : {}),
     });
-    setExample(false);
-    if (preferences.origin?.trim()) {
+    if (origin) {
       go(4);
       return;
     }
     // The journey and prices depend on where the trip starts, so ask for it first.
     go(0);
     setErrors({ origin: 'Tell us where you’re travelling from.' });
-    setMessage('Where are you travelling from? Then the Rome example is ready to build.');
+    setMessage('Where are you travelling from? Then your trip is ready to build.');
     requestAnimationFrame(() => document.getElementById('origin')?.focus());
   }
   async function build() {
@@ -517,16 +523,6 @@ export function GuidedPlanner() {
           <h1>Plan your trip</h1>
           <p>Five quick steps to a day-by-day itinerary.</p>
         </div>
-        <button
-          type="button"
-          className="text-button"
-          disabled={busy || resolving}
-          onClick={() =>
-            input.destination_id || input.budget_amount ? setExample(true) : useExample()
-          }
-        >
-          Use the Rome example
-        </button>
       </div>
       <ol className="wizard-progress" aria-label="Planning progress">
         {categories.map((category, index) => (
@@ -914,19 +910,6 @@ export function GuidedPlanner() {
         }}
       >
         <p>This clears the questionnaire. Your open itinerary and saved trips stay as they are.</p>
-      </ConfirmDialog>
-      <ConfirmDialog
-        open={example}
-        title="Use the Rome example?"
-        confirmLabel="Use example answers"
-        cancelLabel="Keep my answers"
-        onCancel={() => setExample(false)}
-        onConfirm={useExample}
-      >
-        <p>
-          Your questionnaire answers will be replaced with an editable three-day example. Your open
-          itinerary stays unchanged.
-        </p>
       </ConfirmDialog>
     </section>
   );

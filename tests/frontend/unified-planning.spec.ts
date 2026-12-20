@@ -11,8 +11,7 @@ test('The planning form builds through the PHP and Python backend without review
     if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
   });
   await page.goto('/plan');
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome&from=Beirut%2C%20Lebanon');
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').fill('10:30');
   await page
@@ -38,8 +37,7 @@ test('all five answers survive sign-in and registration from the planning page',
   page,
 }) => {
   await page.goto('/plan');
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome&from=Beirut%2C%20Lebanon');
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').fill('10:30');
   await page
@@ -74,11 +72,11 @@ test('backend failure retains inputs and does not replace the current trip', asy
   await expect(
     page.getByRole('heading', { name: 'Three days in Rome', exact: true }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Plan a trip', exact: true }).click();
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
-  if (await page.getByRole('dialog', { name: 'Use the Rome example?' }).isVisible())
-    await page.getByRole('button', { name: 'Use example answers', exact: true }).click();
+  // Stay in the app (no reload), so the open itinerary is still there to protect.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/plan?sample=rome&from=Beirut%2C%20Lebanon');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
   await page.route('**/api/planning/preview', (route) =>
     route.fulfill({
       status: 503,
@@ -116,8 +114,7 @@ test('the Python-built itinerary survives registration, database save and reopen
   page,
 }) => {
   await page.goto('/plan');
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome&from=Beirut%2C%20Lebanon');
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByLabel('Earliest activity').fill('10:30');
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
@@ -175,7 +172,7 @@ test('the PHP planning boundary enforces CSRF and rejects forged trip inputs', a
 
 test('the Rome example asks where the trip starts before it can be built', async ({ page }) => {
   await page.goto('/plan');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome');
   await expect(page.getByText('Tell us where you’re travelling from.').first()).toBeVisible();
   await expect(page.getByLabel('Travelling from')).toBeFocused();
   await expect(page.getByRole('button', { name: 'Build itinerary', exact: false })).toHaveCount(0);
@@ -183,8 +180,7 @@ test('the Rome example asks where the trip starts before it can be built', async
 
 test('the leave-out step can be skipped', async ({ page }) => {
   await page.goto('/plan');
-  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
-  await page.getByRole('button', { name: 'Use the Rome example', exact: true }).click();
+  await page.goto('/plan?sample=rome&from=Beirut%2C%20Lebanon');
   await page.getByRole('button', { name: 'Change daily style', exact: true }).click();
   await page.getByRole('button', { name: 'Next: Things to skip', exact: false }).click();
   await page.getByLabel('What should we leave out?').fill('Museums');

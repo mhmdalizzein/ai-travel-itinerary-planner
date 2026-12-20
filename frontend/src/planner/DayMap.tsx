@@ -74,27 +74,10 @@ export function DayMap({
       ) : (
         <p className="map-intro">No places with a map location on this day yet.</p>
       )}
-      {activities.length ? (
-        <ol className="map-stop-list">
-          {activities.map((activity, index) => (
-            <li key={activity.activity_id}>
-              <button
-                type="button"
-                aria-label={`Show ${activity.title} on the schedule`}
-                aria-pressed={selected === activity.activity_id}
-                onClick={() => onSelect(activity.activity_id)}
-              >
-                <span className="location-number">{index + 1}</span>
-                <span>{activity.place?.name ?? activity.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      ) : null}
       <div className="google-route-actions">
         {routes.map((route, index) => (
           <a
-            className="button"
+            className="button secondary small"
             key={route.href}
             href={route.href}
             target="_blank"
