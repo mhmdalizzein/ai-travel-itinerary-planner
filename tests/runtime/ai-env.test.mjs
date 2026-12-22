@@ -39,7 +39,7 @@ for (const testing of [false, true])
   });
 
 test('private setup rejects redirected input and never echoes a supplied key', () => {
-  const result = spawnSync(process.execPath, ['scripts/setup-openai.mjs'], {
+  const result = spawnSync(process.execPath, ['scripts/setup-gemini.mjs'], {
     encoding: 'utf8',
     input: 'test-only-key-must-never-be-echoed\n',
   });

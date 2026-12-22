@@ -132,3 +132,25 @@ def test_living_in_the_first_city_still_shows_the_way_home_from_the_last():
     assert result["options"] == [] and "already there" in result["message"]
     assert result["home"]["from"] == "Milan"
     assert result["home"]["options"]
+
+
+def test_a_country_alone_flies_from_its_main_airports_without_asking_for_a_city(monkeypatch):
+    asked = {}
+
+    def fares(froms, tos, start, end, currency):
+        asked["froms"] = froms
+        return None
+
+    monkeypatch.setattr("ai_service.live_prices.flight_fares", fares)
+    result = options("syria", trip("London", "GB", 51.5072, -0.1276))
+    assert result["origin"] == "Syria"
+    assert [o["mode"] for o in result["options"]] == ["flight"]  # no taxi from a whole country
+    assert set(asked["froms"]) == {"ALP", "DAM"}
+    assert result["options"][0]["title"] == "Fly Syria → London"
+
+
+def test_typing_a_country_lists_its_main_airports():
+    from ai_service.airports import search_airports
+
+    assert {a["code"] for a in search_airports("syria")} == {"ALP", "DAM"}
+    assert search_airports("Beirut")[0]["code"] == "BEY"

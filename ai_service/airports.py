@@ -68,6 +68,12 @@ def search_airports(query: str, limit: int = 6) -> list[dict]:
     if len(text) < 2:
         return []
     code = text.upper() if len(text) == 3 and text.isalpha() else ""
+    from .geography import country_only
+
+    country = country_only(query) if not code else None
+    if country:
+        # "Syria": the country's main airports, so a traveller who named a country still flies.
+        return country_airports(country[0], limit)
     scored = []
     for airport in _airports():
         if code and airport["code"] == code:
@@ -99,3 +105,12 @@ def airports_near(latitude: float, longitude: float, radius_km: float = 150, lim
     found = [(d, a) for d, a in found if a["size"] >= min(best, 2)]
     found.sort(key=lambda item: (item[0] > 60, -item[1]["size"], item[0]))
     return [_public(a, distance_km=round(d)) for d, a in found[:limit]]
+
+
+def country_airports(country_code: str, limit: int = 3):
+    """A country's main airports, largest first, for a traveller who named only the country."""
+    found = [a for a in _airports() if a["country_code"] == country_code]
+    if not found:
+        return []
+    best = max(a["size"] for a in found)
+    return [_public(a) for a in found if a["size"] == best][:limit]

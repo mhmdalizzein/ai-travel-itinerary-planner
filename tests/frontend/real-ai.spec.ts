@@ -112,10 +112,11 @@ test('AI failure preserves the previous trip and written answers', async ({ page
     .click();
   await fill(page, false);
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
-  await page
-    .getByRole('dialog', { name: 'Replace the open itinerary?' })
-    .getByRole('button', { name: 'Build itinerary', exact: true })
-    .click();
+  // The open trip asks first only while its last change is still being saved.
+  const replace = page.getByRole('dialog', { name: 'Replace the open itinerary?' });
+  await expect(replace.or(page.getByRole('alert'))).toBeVisible();
+  if (await replace.isVisible())
+    await replace.getByRole('button', { name: 'Build itinerary', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('free quota');
   await expect(page.locator('.answers-table')).toContainText(interests);
   await page.getByRole('link', { name: 'Current trip', exact: true }).click();

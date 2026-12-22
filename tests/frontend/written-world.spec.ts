@@ -129,8 +129,8 @@ test('a source-listed Granada itinerary saves and reopens with its destination a
   await review(page);
   await page.getByRole('button', { name: 'Build itinerary', exact: false }).click();
   await expect(page.getByRole('table', { name: 'Day 1 schedule' })).toBeVisible();
-  await expect(page.locator('.destination-type-cover')).toContainText('Granada');
-  await expect(page.locator('.trip-cover img')).toHaveCount(0);
+  // No bundled photo for Granada: the banner names it (a Wikimedia photo is added when online).
+  await expect(page.locator('.destination-label')).toContainText('Granada');
   await savedNow(page);
   const trips = await savedTrips(page);
   expect(trips[0].details.destination.country_code).toBe('ES');
@@ -305,7 +305,7 @@ test('a worldwide trip sends the written arrival airport to flight search', asyn
   await page.getByLabel('Arriving at').fill('grx');
   await page.getByLabel('Flying from').fill('bey');
   await page.getByRole('button', { name: 'Find flights', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'No offers found' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No flights found' })).toBeVisible();
   expect(submitted?.destination_code).toBe('GRX');
   expect(submitted?.origin).toBe('BEY');
   expect((submitted?.details as typeof world.details).destination.city_name).toBe('Granada');

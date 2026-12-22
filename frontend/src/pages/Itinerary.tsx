@@ -17,7 +17,11 @@ export function Itinerary() {
     <PlanLayout section="overview">
       <TripTools plan={plan} linkable={!!user && saved.some((trip) => trip.id === plan.id)} />
       <TripChecklist plan={plan} />
-      <GettingThere plan={plan} />
+      {/* The full list of fares and other ways to travel stays one click away. */}
+      <details className="getting-there-more">
+        <summary>All ways to get there, and fitting your booked times</summary>
+        <GettingThere plan={plan} />
+      </details>
       <ItineraryPreview />
       <PrintItinerary plan={plan} />
       {plan.planning ? (

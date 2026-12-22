@@ -82,7 +82,8 @@ const serverEnv = serverEnvironments(
   fileURLToPath(new URL('../.env.ai.local', import.meta.url)),
   testing,
 );
-let reopened = false; // the browser opens once, not again after a restart
+// --no-open: no browser tab (the Claude app's preview starts the servers this way).
+let reopened = process.argv.includes('--no-open'); // the browser opens once, not again after a restart
 const starts = [
   () =>
     spawn(aiPython, ['-m', 'ai_service', '--port', String(aiPort)], {

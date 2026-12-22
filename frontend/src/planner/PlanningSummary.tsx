@@ -69,10 +69,7 @@ export function PlanningSummary() {
         <button className="button secondary" disabled={busy} onClick={() => void verify()}>
           {busy ? 'Checking routes…' : 'Check walking routes'}
         </button>
-        <small>
-          Uses OSRM / OpenStreetMap. External service; walking estimates are not guaranteed arrival
-          times.
-        </small>
+        <small>Estimates from OpenStreetMap.</small>
         {status ? <p role="status">{status}</p> : null}
         {error ? (
           <p role="alert" className="field-error">

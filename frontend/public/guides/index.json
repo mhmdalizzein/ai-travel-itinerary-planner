@@ -9,14 +9,15 @@
     "days": 3,
     "interests": "Ancient history, art and local food",
     "currency": "USD",
-    "estimated_total": "271.74",
+    "estimated_total": "271.73",
     "highlights": [
       "Roman Forum",
       "Trajan's Forum",
       "San Luigi dei Francesi",
       "Palazzo Farnese"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "europe"
   },
   {
     "slug": "paris-3",
@@ -28,14 +29,15 @@
     "days": 3,
     "interests": "Art museums, architecture and cafés",
     "currency": "USD",
-    "estimated_total": "261.96",
+    "estimated_total": "261.95",
     "highlights": [
       "Musée d'Orsay",
       "Musée de l'Orangerie",
       "Luxembourg Palace",
       "Sacré-Cœur"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "europe"
   },
   {
     "slug": "london-2",
@@ -47,14 +49,15 @@
     "days": 2,
     "interests": "Museums, royal history and markets",
     "currency": "USD",
-    "estimated_total": "152.61",
+    "estimated_total": "152.62",
     "highlights": [
       "Kensington Palace",
       "Hyde Park",
       "Leather Lane Market",
       "St Martin-in-the-Fields"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "europe"
   },
   {
     "slug": "istanbul-3",
@@ -66,14 +69,15 @@
     "days": 3,
     "interests": "Ottoman history, mosques, bazaars and food",
     "currency": "USD",
-    "estimated_total": "68.48",
+    "estimated_total": "68.49",
     "highlights": [
       "Süleymaniye Mosque",
       "Rüstem Pasha Mosque",
       "Sultan Ahmed Mosque",
       "Basilica Cistern"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "europe"
   },
   {
     "slug": "tokyo-3",
@@ -85,14 +89,15 @@
     "days": 3,
     "interests": "Temples, gardens, neighbourhoods and food",
     "currency": "USD",
-    "estimated_total": "219.70",
+    "estimated_total": "219.69",
     "highlights": [
       "Meiji Jingū",
       "Tōgō Shrine",
       "Gōtoku-ji Temple",
       "Hanegi Park"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "asia"
   },
   {
     "slug": "new-york-3",
@@ -111,7 +116,8 @@
       "Madison Square and Madison Square Park",
       "Brooklyn Museum"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "north-america"
   },
   {
     "slug": "beirut-2",
@@ -129,6 +135,1350 @@
       "Martyrs' Square",
       "Sursock Museum"
     ],
-    "built_at": "2026-12-17"
+    "built_at": "2026-12-17",
+    "continent": "asia"
+  },
+  {
+    "slug": "central-europe-7",
+    "title": "Prague, Vienna and Budapest by train",
+    "city": "Prague",
+    "country": "Czechia",
+    "query": "Prague, Czechia",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Prague_(6365119737).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Prague",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Prague",
+        "country": "Czechia",
+        "query": "Prague, Czechia",
+        "days": 2
+      },
+      {
+        "city": "Vienna",
+        "country": "Austria",
+        "query": "Vienna, Austria",
+        "days": 2
+      },
+      {
+        "city": "Budapest",
+        "country": "Hungary",
+        "query": "Budapest, Hungary",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 4 h",
+        "note": "Direct trains from Praha hlavní nádraží to Wien Hauptbahnhof."
+      },
+      {
+        "by": "train",
+        "time": "about 2 h 40 min",
+        "note": "Direct trains from Wien Hauptbahnhof to Budapest-Keleti."
+      }
+    ],
+    "visa": "Czechia, Austria and Hungary are all in the Schengen area: one Schengen visa covers the whole trip.",
+    "days": 7,
+    "interests": "Old towns, palaces, coffee houses and thermal baths",
+    "currency": "USD",
+    "estimated_total": "358.42",
+    "highlights": [
+      "Old Town Square",
+      "Strahov Monastery",
+      "St. Nicholas Church",
+      "Café Museum"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "italy-rail-7",
+    "title": "Rome, Florence and Venice by fast train",
+    "city": "Rome",
+    "country": "Italy",
+    "query": "Rome, Italy",
+    "photo": "rome",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Rome",
+        "country": "Italy",
+        "query": "Rome, Italy",
+        "days": 3
+      },
+      {
+        "city": "Florence",
+        "country": "Italy",
+        "query": "Florence, Italy",
+        "days": 2
+      },
+      {
+        "city": "Venice",
+        "country": "Italy",
+        "query": "Venice, Italy",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 1 h 35 min",
+        "note": "High-speed trains from Roma Termini to Firenze Santa Maria Novella."
+      },
+      {
+        "by": "train",
+        "time": "about 2 h 15 min",
+        "note": "High-speed trains from Firenze Santa Maria Novella to Venezia Santa Lucia, on the Grand Canal."
+      }
+    ],
+    "visa": "Italy is in the Schengen area.",
+    "days": 7,
+    "interests": "Ancient history, Renaissance art, churches and Italian food",
+    "currency": "USD",
+    "estimated_total": "625.26",
+    "highlights": [
+      "Colosseum",
+      "Roman Forum",
+      "Tevere Art Gallery",
+      "Apostolic Palace"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "paris-benelux-7",
+    "title": "Paris, Brussels and Amsterdam",
+    "city": "Paris",
+    "country": "France",
+    "query": "Paris, France",
+    "photo": "paris",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Paris",
+        "country": "France",
+        "query": "Paris, France",
+        "days": 3
+      },
+      {
+        "city": "Brussels",
+        "country": "Belgium",
+        "query": "Brussels, Belgium",
+        "days": 1
+      },
+      {
+        "city": "Amsterdam",
+        "country": "The Netherlands",
+        "query": "Amsterdam, Netherlands",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 1 h 25 min",
+        "note": "High-speed trains from Paris Gare du Nord to Bruxelles-Midi."
+      },
+      {
+        "by": "train",
+        "time": "about 2 h",
+        "note": "Trains from Bruxelles-Midi to Amsterdam Centraal."
+      }
+    ],
+    "visa": "France, Belgium and the Netherlands are all in the Schengen area: one Schengen visa covers the whole trip.",
+    "days": 7,
+    "interests": "Art museums, architecture, canals and cafés",
+    "currency": "USD",
+    "estimated_total": "610.81",
+    "highlights": [
+      "Louvre",
+      "Musée d'Orsay",
+      "Eiffel Tower",
+      "Sacré-Cœur"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "alps-road-trip-6",
+    "title": "Munich, Salzburg and Innsbruck by car",
+    "city": "Munich",
+    "country": "Germany",
+    "query": "Munich, Germany",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Frauenkirche_and_Neues_Rathaus_Munich_March_2013.JPG?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Munich",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Munich",
+        "country": "Germany",
+        "query": "Munich, Germany",
+        "days": 2
+      },
+      {
+        "city": "Salzburg",
+        "country": "Austria",
+        "query": "Salzburg, Austria",
+        "days": 2
+      },
+      {
+        "city": "Innsbruck",
+        "country": "Austria",
+        "query": "Innsbruck, Austria",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "car",
+        "time": "about 1 h 45 min",
+        "note": "Along the A8 motorway. Austrian motorways need a vignette, sold online before you drive."
+      },
+      {
+        "by": "car",
+        "time": "about 2 h",
+        "note": "Through the Alps on motorways; with a vignette, no other tolls on the usual route."
+      }
+    ],
+    "visa": "Germany and Austria are both in the Schengen area: there are no border checks on the road between them as a rule.",
+    "days": 6,
+    "interests": "Old towns, castles, mountain views and beer gardens",
+    "currency": "USD",
+    "estimated_total": "493.05",
+    "highlights": [
+      "Marienplatz",
+      "Alter Peter - Aussichtsturm",
+      "Nymphenburg Palace",
+      "Hohensalzburg Fortress"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "iberia-8",
+    "title": "Lisbon, Madrid and Barcelona",
+    "city": "Lisbon",
+    "country": "Portugal",
+    "query": "Lisbon, Portugal",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lisbon_(36831596786)_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Lisbon",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Lisbon",
+        "country": "Portugal",
+        "query": "Lisbon, Portugal",
+        "days": 3
+      },
+      {
+        "city": "Madrid",
+        "country": "Spain",
+        "query": "Madrid, Spain",
+        "days": 2
+      },
+      {
+        "city": "Barcelona",
+        "country": "Spain",
+        "query": "Barcelona, Spain",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 15 min in the air",
+        "note": "The quickest way between the two capitals; buses take most of a day."
+      },
+      {
+        "by": "train",
+        "time": "about 2 h 45 min",
+        "note": "High-speed trains from Madrid Atocha to Barcelona Sants."
+      }
+    ],
+    "visa": "Portugal and Spain are both in the Schengen area: one Schengen visa covers the whole trip.",
+    "days": 8,
+    "interests": "Old quarters, viewpoints, art and tapas",
+    "currency": "USD",
+    "estimated_total": "359.13",
+    "highlights": [
+      "Jerónimos Monastery",
+      "Padrão dos Descobrimentos",
+      "Miradouro de Santa Luzia",
+      "Praça do Comércio"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "croatia-coast-7",
+    "title": "Zagreb, Split and Dubrovnik by coach",
+    "city": "Zagreb",
+    "country": "Croatia",
+    "query": "Zagreb, Croatia",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Zagreb_(29255640143).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Zagreb",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Zagreb",
+        "country": "Croatia",
+        "query": "Zagreb, Croatia",
+        "days": 1
+      },
+      {
+        "city": "Split",
+        "country": "Croatia",
+        "query": "Split, Croatia",
+        "days": 3
+      },
+      {
+        "city": "Dubrovnik",
+        "country": "Croatia",
+        "query": "Dubrovnik, Croatia",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "bus",
+        "time": "about 5 h",
+        "note": "Frequent coaches on the motorway to the coast."
+      },
+      {
+        "by": "bus",
+        "time": "about 4 h 30 min",
+        "note": "Coaches along the Adriatic coast road."
+      }
+    ],
+    "visa": "Croatia joined the Schengen area in 2023.",
+    "days": 7,
+    "interests": "Old towns, the sea, Roman ruins and seafood",
+    "currency": "USD",
+    "estimated_total": "272.00",
+    "highlights": [
+      "St. Mark's Square",
+      "Ban Jelačić Square",
+      "Diocletian's Palace",
+      "Glavna tržnica"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "japan-7",
+    "title": "Tokyo, Kyoto and Osaka by bullet train",
+    "city": "Tokyo",
+    "country": "Japan",
+    "query": "Tokyo, Japan",
+    "photo": "tokyo",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Tokyo",
+        "country": "Japan",
+        "query": "Tokyo, Japan",
+        "days": 3
+      },
+      {
+        "city": "Kyoto",
+        "country": "Japan",
+        "query": "Kyoto, Japan",
+        "days": 3
+      },
+      {
+        "city": "Osaka",
+        "country": "Japan",
+        "query": "Osaka, Japan",
+        "days": 1
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 2 h 15 min",
+        "note": "Shinkansen from Tokyo Station to Kyoto Station."
+      },
+      {
+        "by": "train",
+        "time": "about 30 min",
+        "note": "Local rapid trains from Kyoto to Osaka; the Shinkansen takes about 15 minutes."
+      }
+    ],
+    "visa": "Many nationalities can visit Japan without a visa for short stays; check the rule for your passport.",
+    "days": 7,
+    "interests": "Temples, gardens, neighbourhoods and food",
+    "currency": "USD",
+    "estimated_total": "476.62",
+    "highlights": [
+      "Komaba Park",
+      "Tokyo Mosque",
+      "Miyashita Park",
+      "Nezu Museum"
+    ],
+    "built_at": "2026-12-21"
+  },
+  {
+    "slug": "thailand-7",
+    "title": "Bangkok and Chiang Mai",
+    "city": "Bangkok",
+    "country": "Thailand",
+    "query": "Bangkok, Thailand",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/4Y1A1159_Bangkok_(33536795515).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Bangkok",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Bangkok",
+        "country": "Thailand",
+        "query": "Bangkok, Thailand",
+        "days": 4
+      },
+      {
+        "city": "Chiang Mai",
+        "country": "Thailand",
+        "query": "Chiang Mai, Thailand",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 15 min in the air",
+        "note": "Many daily flights; an overnight sleeper train takes about 12 hours."
+      }
+    ],
+    "visa": "Rules depend on your passport: many nationalities can enter Thailand visa-free for a short stay.",
+    "days": 7,
+    "interests": "Temples, markets, old city walls and street food",
+    "currency": "USD",
+    "estimated_total": "162.00",
+    "highlights": [
+      "Grand Palace",
+      "Emerald Buddha",
+      "Lumphini Park",
+      "Dusit Palace"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "singapore-kuala-lumpur-6",
+    "title": "Singapore and Kuala Lumpur",
+    "city": "Singapore",
+    "country": "Singapore",
+    "query": "Singapore, Singapore",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Singapore",
+        "country": "Singapore",
+        "query": "Singapore, Singapore",
+        "days": 3
+      },
+      {
+        "city": "Kuala Lumpur",
+        "country": "Malaysia",
+        "query": "Kuala Lumpur, Malaysia",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "bus",
+        "time": "about 5 h 30 min",
+        "note": "Express coaches cross the border at Woodlands; a flight takes about 1 hour."
+      }
+    ],
+    "visa": "Two countries with separate entry rules; you pass passport control at the border.",
+    "days": 6,
+    "interests": "Gardens, food markets, temples and skylines",
+    "currency": "USD",
+    "estimated_total": "389.00",
+    "highlights": [
+      "The Helix Bridge",
+      "Sri Mariamman Temple, Singapore",
+      "Tekka Wet Market",
+      "Masjid Sultan"
+    ],
+    "built_at": "2026-12-20",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Marina_Bay_Sands_(I).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Marina_Bay_Sands"
+  },
+  {
+    "slug": "us-east-coast-7",
+    "title": "Boston, New York and Washington by train",
+    "city": "Boston",
+    "country": "United States",
+    "query": "Boston, United States",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Boston_-Massachusetts_State_House_(48718911666).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Boston",
+    "continent": "north-america",
+    "route": [
+      {
+        "city": "Boston",
+        "country": "United States",
+        "query": "Boston, United States",
+        "days": 2
+      },
+      {
+        "city": "New York",
+        "country": "United States",
+        "query": "New York, United States",
+        "days": 3
+      },
+      {
+        "city": "Washington D.C.",
+        "country": "United States",
+        "query": "Washington, United States",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 4 h",
+        "note": "Amtrak trains from Boston South Station to New York Penn Station."
+      },
+      {
+        "by": "train",
+        "time": "about 3 h 20 min",
+        "note": "Amtrak trains from New York Penn Station to Washington Union Station."
+      }
+    ],
+    "visa": "Visitors need a US visa or, for eligible passports, an approved ESTA before travelling.",
+    "days": 7,
+    "interests": "History, art museums, architecture and parks",
+    "currency": "USD",
+    "estimated_total": "477.00",
+    "highlights": [
+      "One Beacon Street",
+      "Boston Public Garden",
+      "Museum of Science",
+      "Madison Square Park"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "mexico-7",
+    "title": "Mexico City and Oaxaca",
+    "city": "Mexico City",
+    "country": "Mexico",
+    "query": "Mexico City, Mexico",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Sobrevuelos_CDMX_HJ2A4913_(25514321687)_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Mexico_City",
+    "continent": "north-america",
+    "route": [
+      {
+        "city": "Mexico City",
+        "country": "Mexico",
+        "query": "Mexico City, Mexico",
+        "days": 4
+      },
+      {
+        "city": "Oaxaca City",
+        "country": "Mexico",
+        "query": "Oaxaca, Mexico",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 10 min in the air",
+        "note": "Daily flights; first-class coaches take about 6 to 7 hours."
+      }
+    ],
+    "visa": "Rules depend on your passport; many nationalities can visit Mexico without a visa.",
+    "days": 7,
+    "interests": "Aztec and colonial history, murals, markets and food",
+    "currency": "USD",
+    "estimated_total": "162.00",
+    "highlights": [
+      "National Palace",
+      "Cremería Colonial",
+      "National Museum of Anthropology",
+      "Chapultepec Castle"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "peru-7",
+    "title": "Lima and Cusco",
+    "city": "Lima",
+    "country": "Peru",
+    "query": "Lima, Peru",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Bas%C3%ADlica_Catedral_Metropolitana_de_Lima_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Lima",
+    "continent": "south-america",
+    "route": [
+      {
+        "city": "Lima",
+        "country": "Peru",
+        "query": "Lima, Peru",
+        "days": 2
+      },
+      {
+        "city": "Cusco",
+        "country": "Peru",
+        "query": "Cusco, Peru",
+        "days": 5
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 20 min in the air",
+        "note": "Cusco sits at about 3,400 m: plan an easy first afternoon there."
+      }
+    ],
+    "visa": "Many nationalities can visit Peru without a visa for short stays; check your passport’s rule.",
+    "days": 7,
+    "interests": "Inca and colonial history, markets, museums and Peruvian food",
+    "currency": "USD",
+    "estimated_total": "146.00",
+    "highlights": [
+      "Plaza Mayor, Lima",
+      "Cathedral of Lima",
+      "Mercado Mayorista N°2 de Frutas",
+      "Coricancha"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "morocco-7",
+    "title": "Marrakech and Fes by train",
+    "city": "Marrakesh",
+    "country": "Morocco",
+    "query": "Marrakesh, Morocco",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/%22Ein_lebendiger_Ort%2C_der_von_Touristen_und_Einheimischen_gleicherma%C3%9Fen_gesch%C3%A4tzt_wird%22._08.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Marrakesh",
+    "continent": "africa",
+    "route": [
+      {
+        "city": "Marrakesh",
+        "country": "Morocco",
+        "query": "Marrakesh, Morocco",
+        "days": 4
+      },
+      {
+        "city": "Fes",
+        "country": "Morocco",
+        "query": "Fes, Morocco",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 7 h",
+        "note": "Direct trains from Marrakech to Fès; first class has reserved seats."
+      }
+    ],
+    "visa": "Many nationalities can visit Morocco without a visa; check the rule for your passport.",
+    "days": 7,
+    "interests": "Medinas, palaces, gardens, souks and Moroccan food",
+    "currency": "USD",
+    "estimated_total": "149.00",
+    "highlights": [
+      "Jemaa el-Fnaa",
+      "Olive Souk",
+      "Menara gardens",
+      "Agdal Gardens"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "egypt-7",
+    "title": "Cairo and Luxor",
+    "city": "Cairo",
+    "country": "Egypt",
+    "query": "Cairo, Egypt",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Cairo_From_Tower_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Cairo",
+    "continent": "africa",
+    "route": [
+      {
+        "city": "Cairo",
+        "country": "Egypt",
+        "query": "Cairo, Egypt",
+        "days": 4
+      },
+      {
+        "city": "Luxor",
+        "country": "Egypt",
+        "query": "Luxor, Egypt",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h in the air",
+        "note": "Daily flights; an overnight sleeper train takes about 10 hours."
+      }
+    ],
+    "visa": "Most visitors need a visa for Egypt; many can get an e-Visa online or a visa on arrival.",
+    "days": 7,
+    "interests": "Pharaonic history, temples, museums and the Nile",
+    "currency": "USD",
+    "estimated_total": "170.00",
+    "highlights": [
+      "Egyptian Museum",
+      "Museum of Islamic Art",
+      "Mosque of Ibn Tulun",
+      "Cairo Citadel"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "cape-town-5",
+    "title": "Five days in Cape Town",
+    "city": "Cape Town",
+    "country": "South Africa",
+    "query": "Cape Town, South Africa",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Camps_bay_(53460319478)_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Cape_Town",
+    "continent": "africa",
+    "route": [
+      {
+        "city": "Cape Town",
+        "country": "South Africa",
+        "query": "Cape Town, South Africa",
+        "days": 5
+      }
+    ],
+    "legs": [],
+    "visa": "Many nationalities can visit South Africa without a visa for short stays; check your passport’s rule.",
+    "days": 5,
+    "interests": "Mountains, beaches, history and food",
+    "currency": "USD",
+    "estimated_total": "115.00",
+    "highlights": [
+      "Nelson Mandela Gateway to Robben Island",
+      "Two Oceans Aquarium",
+      "Glen Beach",
+      "Kirstenbosch National Botanical Garden"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "australia-7",
+    "title": "Sydney and Melbourne",
+    "city": "Sydney",
+    "country": "Australia",
+    "query": "Sydney, Australia",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Sydney_Opera_House_and_Harbour_Bridge_Dusk_(2)_2019-06-21.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Sydney",
+    "continent": "oceania",
+    "route": [
+      {
+        "city": "Sydney",
+        "country": "Australia",
+        "query": "Sydney, Australia",
+        "days": 4
+      },
+      {
+        "city": "Melbourne",
+        "country": "Australia",
+        "query": "Melbourne, Australia",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 30 min in the air",
+        "note": "One of the busiest air routes in the world, with flights all day."
+      }
+    ],
+    "visa": "Visitors need an Australian visa or an eTA, applied for online before travelling.",
+    "days": 7,
+    "interests": "Harbour views, beaches, laneways, art and cafés",
+    "currency": "USD",
+    "estimated_total": "447.00",
+    "highlights": [
+      "Art Gallery of New South Wales",
+      "Brown Beans",
+      "Manly Beach",
+      "Johnstons Lookout"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "scandinavia-7",
+    "title": "Copenhagen, Stockholm and Oslo by train",
+    "city": "Copenhagen",
+    "country": "Denmark",
+    "query": "Copenhagen, Denmark",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/2018_-_Christiansborg_from_the_Marble_Bridge.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Copenhagen",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Copenhagen",
+        "country": "Denmark",
+        "query": "Copenhagen, Denmark",
+        "days": 2
+      },
+      {
+        "city": "Stockholm",
+        "country": "Sweden",
+        "query": "Stockholm, Sweden",
+        "days": 3
+      },
+      {
+        "city": "Oslo",
+        "country": "Norway",
+        "query": "Oslo, Norway",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 5 h 15 min",
+        "note": "Direct trains from Copenhagen Central Station to Stockholm Central, over the Øresund Bridge."
+      },
+      {
+        "by": "train",
+        "time": "about 5 h 30 min",
+        "note": "Direct trains from Stockholm Central to Oslo S; a flight takes about 1 hour."
+      }
+    ],
+    "visa": "Denmark, Sweden and Norway are all in the Schengen area: one Schengen visa covers the whole trip.",
+    "days": 7,
+    "interests": "Old harbours, royal palaces, design museums and food halls",
+    "currency": "USD",
+    "estimated_total": "726.63",
+    "highlights": [
+      "Gefion Fountain",
+      "Frederik's Church",
+      "Christiansborg Palace",
+      "Nationalmuseum"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "switzerland-6",
+    "title": "Zurich, Lucerne and Interlaken by train",
+    "city": "Zurich",
+    "country": "Switzerland",
+    "query": "Zurich, Switzerland",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Altstadt_Z%C3%BCrich_2015.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Zurich",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Zurich",
+        "country": "Switzerland",
+        "query": "Zurich, Switzerland",
+        "days": 2
+      },
+      {
+        "city": "Lucerne",
+        "country": "Switzerland",
+        "query": "Lucerne, Switzerland",
+        "days": 2
+      },
+      {
+        "city": "Interlaken",
+        "country": "Switzerland",
+        "query": "Interlaken, Switzerland",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 45 min",
+        "note": "Trains every half hour from Zürich HB to Luzern."
+      },
+      {
+        "by": "train",
+        "time": "about 1 h 50 min",
+        "note": "The panoramic line over the Brünig Pass from Luzern to Interlaken Ost."
+      }
+    ],
+    "visa": "Switzerland is not in the EU but is in the Schengen area: a Schengen visa covers it.",
+    "days": 6,
+    "interests": "Old towns, lakes, bridges and mountain views",
+    "currency": "USD",
+    "estimated_total": "601.00",
+    "highlights": [
+      "Bürkliplatz",
+      "Grossmünster",
+      "Janosh CT Art Gallery",
+      "Wachtturm"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "berlin-dresden-prague-7",
+    "title": "Berlin, Dresden and Prague by train",
+    "city": "Berlin",
+    "country": "Germany",
+    "query": "Berlin, Germany",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Museumsinsel_Berlin_Juli_2021_1_(cropped)_b.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Berlin",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Berlin",
+        "country": "Germany",
+        "query": "Berlin, Germany",
+        "days": 3
+      },
+      {
+        "city": "Dresden",
+        "country": "Germany",
+        "query": "Dresden, Germany",
+        "days": 1
+      },
+      {
+        "city": "Prague",
+        "country": "Czechia",
+        "query": "Prague, Czechia",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 2 h",
+        "note": "Direct trains from Berlin Hauptbahnhof to Dresden Hauptbahnhof."
+      },
+      {
+        "by": "train",
+        "time": "about 2 h 20 min",
+        "note": "Along the Elbe valley from Dresden Hauptbahnhof to Praha hlavní nádraží."
+      }
+    ],
+    "visa": "Germany and Czechia are both in the Schengen area: one Schengen visa covers the whole trip.",
+    "days": 7,
+    "interests": "History, museums, baroque old towns and beer halls",
+    "currency": "USD",
+    "estimated_total": "543.62",
+    "highlights": [
+      "New Museum",
+      "Museum der Stille",
+      "Potsdamer Platz",
+      "Gemäldegalerie"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "london-edinburgh-6",
+    "title": "London and Edinburgh by train",
+    "city": "London",
+    "country": "United Kingdom",
+    "query": "London, United Kingdom",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/London_Skyline_(125508655).jpeg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/London",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "London",
+        "country": "United Kingdom",
+        "query": "London, United Kingdom",
+        "days": 3
+      },
+      {
+        "city": "Edinburgh",
+        "country": "United Kingdom",
+        "query": "Edinburgh, United Kingdom",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 4 h 20 min",
+        "note": "Direct trains from London King’s Cross to Edinburgh Waverley, along the east coast."
+      }
+    ],
+    "visa": "The United Kingdom is not in the Schengen area: many visitors need a UK visa or an electronic travel authorisation (ETA).",
+    "days": 6,
+    "interests": "Museums, royal history, castles and pubs",
+    "currency": "USD",
+    "estimated_total": "564.97",
+    "highlights": [
+      "British Museum",
+      "Crown & Anchor",
+      "Tower of London",
+      "Kensington Palace"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "portugal-6",
+    "title": "Lisbon and Porto by train",
+    "city": "Lisbon",
+    "country": "Portugal",
+    "query": "Lisbon, Portugal",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lisbon_(36831596786)_(cropped).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Lisbon",
+    "continent": "europe",
+    "route": [
+      {
+        "city": "Lisbon",
+        "country": "Portugal",
+        "query": "Lisbon, Portugal",
+        "days": 3
+      },
+      {
+        "city": "Porto",
+        "country": "Portugal",
+        "query": "Porto, Portugal",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 2 h 50 min",
+        "note": "Fast trains from Lisboa Santa Apolónia to Porto Campanhã."
+      }
+    ],
+    "visa": "Portugal is in the Schengen area.",
+    "days": 6,
+    "interests": "Old quarters, viewpoints, tiles, port wine cellars and pastries",
+    "currency": "USD",
+    "estimated_total": "283.00",
+    "highlights": [
+      "Praça do Comércio",
+      "Miradouro de Santa Luzia",
+      "Calouste Gulbenkian Museum",
+      "Miradouro do Parque Eduardo VII"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "vietnam-8",
+    "title": "Hanoi, Hoi An and Ho Chi Minh City",
+    "city": "Hanoi",
+    "country": "Vietnam",
+    "query": "Hanoi, Vietnam",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Hanoi_skyline_with_Ba_Vi_Mountain.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Hanoi",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Hanoi",
+        "country": "Vietnam",
+        "query": "Hanoi, Vietnam",
+        "days": 3
+      },
+      {
+        "city": "Hoi An",
+        "country": "Vietnam",
+        "query": "Hoi An, Vietnam",
+        "days": 3
+      },
+      {
+        "city": "Ho Chi Minh City",
+        "country": "Vietnam",
+        "query": "Ho Chi Minh City, Vietnam",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 20 min in the air",
+        "note": "Fly to Da Nang, then about 45 minutes by car to Hoi An."
+      },
+      {
+        "by": "flight",
+        "time": "about 1 h 25 min in the air",
+        "note": "From Da Nang, about 45 minutes from Hoi An, to Ho Chi Minh City."
+      }
+    ],
+    "visa": "Many visitors need a Vietnam e-Visa, applied for online before travelling.",
+    "days": 8,
+    "interests": "Old quarters, temples, lantern-lit streets, war history and street food",
+    "currency": "USD",
+    "estimated_total": "158.00",
+    "highlights": [
+      "Temple of Literature",
+      "Imperial Citadel of Thăng Long",
+      "Ho Chi Minh Mausoleum",
+      "Ba Ðình Square"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "korea-6",
+    "title": "Seoul and Busan by bullet train",
+    "city": "Seoul",
+    "country": "South Korea",
+    "query": "Seoul, South Korea",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/%EC%A4%91%ED%99%94%EC%A0%84%EC%9D%98_%EB%82%AE.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Seoul",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Seoul",
+        "country": "South Korea",
+        "query": "Seoul, South Korea",
+        "days": 4
+      },
+      {
+        "city": "Busan",
+        "country": "South Korea",
+        "query": "Busan, South Korea",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 2 h 40 min",
+        "note": "KTX high-speed trains from Seoul Station to Busan Station."
+      }
+    ],
+    "visa": "Many nationalities can visit South Korea without a visa but may need a K-ETA; check your passport’s rule.",
+    "days": 6,
+    "interests": "Palaces, markets, temples, beaches and Korean food",
+    "currency": "USD",
+    "estimated_total": "236.00",
+    "highlights": [
+      "Gyeongbokgung",
+      "Tongin Market",
+      "Namdaemun Market",
+      "Seoul Plaza"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "india-golden-triangle-7",
+    "title": "Delhi, Agra and Jaipur",
+    "city": "New Delhi",
+    "country": "India",
+    "query": "New Delhi, India",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Forecourt%2C_Rashtrapati_Bhavan_-_1.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/New_Delhi",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "New Delhi",
+        "country": "India",
+        "query": "New Delhi, India",
+        "days": 3
+      },
+      {
+        "city": "Agra",
+        "country": "India",
+        "query": "Agra, India",
+        "days": 1
+      },
+      {
+        "city": "Jaipur",
+        "country": "India",
+        "query": "Jaipur, India",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 1 h 40 min",
+        "note": "The fast morning train from Delhi to Agra; book seats ahead."
+      },
+      {
+        "by": "car",
+        "time": "about 4 h",
+        "note": "By car with a driver on the expressway from Agra to Jaipur."
+      }
+    ],
+    "visa": "Most visitors need an Indian visa; many can apply for an e-Visa online.",
+    "days": 7,
+    "interests": "Mughal monuments, forts, palaces, bazaars and Indian food",
+    "currency": "USD",
+    "estimated_total": "165.00",
+    "highlights": [
+      "Jama Masjid, Delhi",
+      "Moti Masjid, Delhi",
+      "Janpath Old Mini Market",
+      "Kali Bari Marg Market"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "jordan-5",
+    "title": "Amman and Petra by car",
+    "city": "Amman",
+    "country": "Jordan",
+    "query": "Amman, Jordan",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/New_Abdali_2024.png?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Amman",
+    "continent": "asia",
+    "route": [
+      {
+        "city": "Amman",
+        "country": "Jordan",
+        "query": "Amman, Jordan",
+        "days": 3
+      },
+      {
+        "city": "Petra",
+        "country": "Jordan",
+        "query": "Wadi Musa, Jordan",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "car",
+        "time": "about 3 h",
+        "note": "South on the Desert Highway to Wadi Musa, the town at the entrance to Petra."
+      }
+    ],
+    "visa": "Many visitors get a Jordan visa on arrival; the Jordan Pass combines the visa with Petra entry.",
+    "days": 5,
+    "interests": "Roman ruins, the citadel, Petra and Jordanian food",
+    "currency": "USD",
+    "estimated_total": "96.00",
+    "highlights": [
+      "Roman Theatre of Amman",
+      "Roman Theater",
+      "Amman Citadel",
+      "Citadel Hill"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "toronto-montreal-6",
+    "title": "Toronto and Montreal by train",
+    "city": "Toronto",
+    "country": "Canada",
+    "query": "Toronto, Canada",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Toronto_Skyline_from_Snake_Island%2C_September_11_2026_(01).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Toronto",
+    "continent": "north-america",
+    "route": [
+      {
+        "city": "Toronto",
+        "country": "Canada",
+        "query": "Toronto, Canada",
+        "days": 3
+      },
+      {
+        "city": "Montreal",
+        "country": "Canada",
+        "query": "Montreal, Canada",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "train",
+        "time": "about 5 h",
+        "note": "VIA Rail trains from Toronto Union Station to Montréal Central Station."
+      }
+    ],
+    "visa": "Visitors need a Canadian visa or, for eligible passports, an eTA before flying.",
+    "days": 6,
+    "interests": "Neighbourhoods, markets, museums, old Montreal and food",
+    "currency": "USD",
+    "estimated_total": "449.48",
+    "highlights": [
+      "The former Bank of Montreal",
+      "Nathan Phillips Square",
+      "Royal Ontario Museum",
+      "Bata Shoe Museum"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "colombia-8",
+    "title": "Bogotá, Medellín and Cartagena",
+    "city": "Bogotá",
+    "country": "Colombia",
+    "query": "Bogotá, Colombia",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Bogota%2C_Colombia_(36668708290).jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Bogot%C3%A1",
+    "continent": "south-america",
+    "route": [
+      {
+        "city": "Bogotá",
+        "country": "Colombia",
+        "query": "Bogotá, Colombia",
+        "days": 2
+      },
+      {
+        "city": "Medellín",
+        "country": "Colombia",
+        "query": "Medellín, Colombia",
+        "days": 3
+      },
+      {
+        "city": "Cartagena",
+        "country": "Colombia",
+        "query": "Cartagena, Colombia",
+        "days": 3
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h in the air",
+        "note": "Many daily flights; the road through the mountains takes most of a day."
+      },
+      {
+        "by": "flight",
+        "time": "about 1 h 15 min in the air",
+        "note": "From Medellín to the Caribbean coast."
+      }
+    ],
+    "visa": "Many nationalities can visit Colombia without a visa for short stays; check your passport’s rule.",
+    "days": 8,
+    "interests": "Colonial old towns, murals, museums, cable cars and Colombian food",
+    "currency": "USD",
+    "estimated_total": "183.00",
+    "highlights": [
+      "Botero Museum",
+      "Plaza de Bolívar",
+      "National Museum of Colombia",
+      "Museum of Antioquia"
+    ],
+    "built_at": "2026-12-20"
+  },
+  {
+    "slug": "argentina-6",
+    "title": "Buenos Aires and Iguazú Falls",
+    "city": "Buenos Aires",
+    "country": "Argentina",
+    "query": "Buenos Aires, Argentina",
+    "photo_url": "https://commons.wikimedia.org/wiki/Special:FilePath/CABA_-_Avenida_9_de_Julio.jpg?width=960",
+    "photo_page": "https://en.wikipedia.org/wiki/Buenos_Aires",
+    "continent": "south-america",
+    "route": [
+      {
+        "city": "Buenos Aires",
+        "country": "Argentina",
+        "query": "Buenos Aires, Argentina",
+        "days": 4
+      },
+      {
+        "city": "Puerto Iguazú",
+        "country": "Argentina",
+        "query": "Puerto Iguazú, Argentina",
+        "days": 2
+      }
+    ],
+    "legs": [
+      {
+        "by": "flight",
+        "time": "about 1 h 50 min in the air",
+        "note": "Daily flights to Iguazú airport, about 20 minutes from the town and the falls."
+      }
+    ],
+    "visa": "Many nationalities can visit Argentina without a visa; check your passport’s rule.",
+    "days": 6,
+    "interests": "Neighbourhoods, tango, museums, steak houses and the waterfalls",
+    "currency": "USD",
+    "estimated_total": "182.00",
+    "highlights": [
+      "Plaza de Mayo",
+      "Museo Casa Rosada",
+      "Colón Theater",
+      "Plaza San Martín"
+    ],
+    "built_at": "2026-12-20"
   }
 ]

@@ -172,6 +172,7 @@ class Provider:
                 }
             )
         if name == "itinerary_changes":
+            self.change_payload = json.loads(data["input"][1]["content"])
             return answer(self.change)
         assert name == "itinerary_schedule"
         payload = json.loads(data["input"][1]["content"])
@@ -934,3 +935,63 @@ def test_an_outlying_area_with_one_chosen_sight_gets_a_listed_neighbour(inputs):
     far = place(12, 38.60, -9.40)  # too far from either
     chosen = top_up([*centre, belem], [*centre, belem, far, tower], request)
     assert [p["id"] for p in chosen] == ["p1", "p2", "p3", "p10", "p11"]
+
+
+def test_a_chat_follow_up_is_read_with_the_earlier_messages_and_every_needed_change_is_made(
+    inputs, provider, monkeypatch
+):
+    from ai_service.edits import ChatTurn
+
+    plan = run(inputs, provider)
+    monkeypatch.setattr("ai_service.change_requests.candidates", lambda body: fresh_candidates())
+    stops = plan["days"][0]["activities"]
+    provider.change = {
+        "day_number": 1,
+        "operations": [
+            {
+                "action": "remove_stop",
+                "activity_id": a["activity_id"],
+                "value": None,
+                "explanation": "Keep the day free.",
+            }
+            for a in stops
+            if not a["activity_id"].startswith("break-")
+        ],
+        "clarification": None,
+    }
+    assert len(provider.change["operations"]) > 1
+    history = [
+        ChatTurn(role="you", text="I want to stay at the hotel all day and drink tea."),
+        ChatTurn(role="planner", text="Would you like a teahouse near the water?"),
+    ]
+    body = EditRequest(
+        plan=plan, day_number=1, message="I will just bring my tea with me", history=history
+    )
+    with httpx.Client(transport=httpx.MockTransport(provider)) as c:
+        result = propose_changes(body, c)
+    # The AI saw the earlier turns, oldest first.
+    assert [t["text"] for t in provider.change_payload["earlier_messages"]] == [
+        t.text for t in history
+    ]
+    left = result["plan"]["days"][0]["activities"]
+    assert result["kind"] == "proposal"
+    assert all(a["activity_id"].startswith("break-") for a in left)
+    # The reply names what the proposal really removes.
+    assert result["message"].startswith("This change to day 1 removes")
+    for a in stops:
+        if not a["activity_id"].startswith("break-"):
+            assert a["title"] in result["message"]
+
+
+def test_a_question_never_claims_that_something_was_changed():
+    from ai_service.change_requests import honest_question
+
+    asked = honest_question(
+        "I have cleared your itinerary for day 2 so you can stay at the hotel. "
+        "Would you like me to find a teahouse near the waterfront instead?"
+    )
+    assert "cleared" not in asked
+    assert asked.startswith("Nothing was changed yet.")
+    assert asked.endswith("instead?")
+    plain = "Which stop should I replace?"
+    assert honest_question(plain) == plain

@@ -72,8 +72,30 @@ function PlannerProvider({ children }: { children: ReactNode }) {
   const [workKept, setWorkKept] = useState(true);
   const savingNow = useRef(false);
   const [saveError, setSaveError] = useState('');
-  // Trips deleted while open are not saved back automatically.
-  const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
+  // Trips deleted while open are not saved back automatically. The list is kept with the
+  // working copy in this tab, so a refresh cannot bring a deleted trip back by auto-saving it.
+  const removedKey = owner ? `itinerary.removed.${owner}` : '';
+  const [removed, setRemovedState] = useState<ReadonlySet<string>>(() => {
+    try {
+      const stored = removedKey ? JSON.parse(sessionStorage.getItem(removedKey) ?? '[]') : [];
+      return new Set(Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const setRemoved = useCallback(
+    (next: (current: ReadonlySet<string>) => ReadonlySet<string>) =>
+      setRemovedState((current) => {
+        const value = next(current);
+        try {
+          if (removedKey) sessionStorage.setItem(removedKey, JSON.stringify([...value]));
+        } catch {
+          // Storage can be full or blocked; the in-memory list still protects this page.
+        }
+        return value;
+      }),
+    [removedKey],
+  );
   const latest = useRef(plan);
   latest.current = plan;
   const refreshSaved = useCallback(async () => {

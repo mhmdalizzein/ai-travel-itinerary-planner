@@ -87,6 +87,17 @@ export function TripChat({
   const submittedText = useRef('');
   const activeRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // The quick changes at the top of the trip fill this box and bring it into view.
+  useEffect(() => {
+    const prefill = (event: Event) => {
+      const text = (event as CustomEvent<string>).detail;
+      if (text) setMessage(text);
+      document.getElementById('trip-chat')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
+    };
+    window.addEventListener('trip-chat-prefill', prefill);
+    return () => window.removeEventListener('trip-chat-prefill', prefill);
+  }, []);
   // Arriving with a drafted request (a hotel picked on the Hotels tab, a fix offered on a
   // stop): write it in and bring it into view, once for each link followed.
   const arrived = useRef<string | null>(null);
@@ -154,6 +165,10 @@ export function TripChat({
     }
     const controller = new AbortController();
     abort.current = controller;
+    // The AI reads a message as a reply to the last few turns of this chat.
+    const history = conversation
+      .slice(-6)
+      .map((turn) => ({ role: turn.role === 'you' ? 'you' : 'planner', text: turn.text }));
     setConversation((previous) => [...previous.slice(-7), { role: 'you', text }]);
     submittedText.current = text;
     setMessage('');
@@ -166,7 +181,7 @@ export function TripChat({
         mode === 'ai' && !stayMessage.test(text) && !priceMessage.test(text)
           ? await runAIJob<Reply>(
               post,
-              { kind: 'edit', ...payload },
+              { kind: 'edit', ...payload, history },
               activeRequest.current.id,
               controller.signal,
               setStatus,
@@ -331,7 +346,7 @@ export function TripChat({
         <div className="chat-send-row">
           <span>{message.length}/500</span>
           <button className="button" disabled={busy || !message.trim()}>
-            {busy ? 'Checking your request…' : 'Preview change'} →
+            {busy ? 'Checking your request…' : 'Preview change'}
           </button>
         </div>
       </form>

@@ -122,8 +122,15 @@ def _search(params, client=None, asked=False):
     finally:
         if owned:
             client.close()
-    if response.status_code != 200 or not isinstance(data, dict) or data.get("error"):
-        # Out of searches, refused key, or no results: the links still work.
+    if (
+        isinstance(data, dict)
+        and "hasn't returned any results" in str(data.get("error", ""))
+        and params.get("engine") == "google_flights"
+    ):
+        # Google Flights has nothing for this route and these dates: an answer, not a failure.
+        data = {"best_flights": [], "other_flights": []}
+    elif response.status_code != 200 or not isinstance(data, dict) or data.get("error"):
+        # Out of searches or a refused key: the links still work.
         return None
     if _left["value"] is not None:
         _left["value"] -= 1
@@ -326,11 +333,36 @@ def hotel_price(name, city, check_in, check_out, currency="USD", client=None, ne
     }
 
 
+def _photo(item):
+    """The first photo Google Hotels shows for this hotel (served by Google), or ""."""
+    for image in item.get("images") or []:
+        src = str((image or {}).get("thumbnail", "")) if isinstance(image, dict) else ""
+        if src.startswith("https://") and len(src) < 1000:
+            return src
+    return ""
+
+
+def _site(link):
+    link = str(link or "")
+    return link if link.startswith(("https://", "http://")) and len(link) < 500 else ""
+
+
 def hotel_list(
-    query, check_in, check_out, currency="USD", client=None, cheapest=False, max_price=None
+    query,
+    check_in,
+    check_out,
+    currency="USD",
+    client=None,
+    cheapest=False,
+    max_price=None,
+    stars=None,
+    top_rated=False,
+    asked=True,
 ):
     """Hotels Google Hotels lists for a search such as "hotels near the Louvre, Paris", with
-    their real price for these nights. Asked for in the chat, so the reserve may be used."""
+    their real price for these nights. From the chat (asked) the reserve may be used.
+
+    stars: only hotels of this class (2–5); top_rated: best guest rating first."""
     if not _future(check_in) or currency != "USD":
         return None
     try:
@@ -355,7 +387,11 @@ def hotel_list(
         params["sort_by"] = "3"
     if max_price:
         params["max_price"] = str(int(max_price))
-    data = _search(params, client, asked=True)
+    if stars:
+        params["hotel_class"] = str(int(stars))
+    if top_rated and not cheapest:
+        params["sort_by"] = "8"
+    data = _search(params, client, asked=asked)
     if not data:
         return None
     hotels = []
@@ -380,6 +416,17 @@ def hotel_list(
                 "currency": currency,
                 "stars": item.get("extracted_hotel_class"),
                 "rating": item.get("overall_rating"),
+                "reviews": item.get("reviews"),
+                "photo": _photo(item),
+                # Google gives hostels a class too; a traveller choosing stars wants a hotel.
+                "hostel": bool(
+                    re.search(
+                        r"\b(hostels?|ostello|albergue|backpackers?|dorms?|dormitor(y|ies)|yha|camping|campsite|campground)\b",
+                        f"{item.get('name', '')} {item.get('description', '')}",
+                        re.I,
+                    )
+                ),
+                "website": _site(item.get("link")),
             }
         )
     return {

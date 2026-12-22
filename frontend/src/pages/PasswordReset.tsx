@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ApiError, request, type Session } from '../api';
 import { useAuth } from '../auth';
-import { Arrow } from '../components/Arrow';
 
 async function csrf() {
   return (await request<Session>('/session')).csrf_token;
@@ -64,7 +63,7 @@ export function ForgotPassword() {
               />
             </div>
             <button className="button full-width" disabled={busy || !email.trim()}>
-              {busy ? 'Sending…' : 'Send reset link'} <Arrow />
+              {busy ? 'Sending…' : 'Send reset link'}
             </button>
           </form>
         )}
@@ -115,7 +114,7 @@ export function ResetPassword() {
           <>
             <p role="alert">This reset link has expired or was already used.</p>
             <Link className="button" to="/forgot-password">
-              Get a new link <Arrow />
+              Get a new link
             </Link>
           </>
         ) : (
@@ -143,7 +142,7 @@ export function ResetPassword() {
               {fieldError ? <p className="field-error">{fieldError}</p> : null}
             </div>
             <button className="button full-width" disabled={busy || !password}>
-              {busy ? 'Saving…' : 'Save and sign in'} <Arrow />
+              {busy ? 'Saving…' : 'Save and sign in'}
             </button>
           </form>
         )}

@@ -280,3 +280,16 @@ def test_a_name_written_all_in_lower_case_is_capitalised():
     assert _clean_name({"name": "wine lover bairro alto"}) == "Wine Lover Bairro Alto"
     assert _clean_name({"name": "Copenhagen coffee lab"}) == "Copenhagen coffee lab"
     assert _clean_name({"name": "喫茶店"}) == "喫茶店"
+
+
+def test_interests_named_for_one_city_reach_only_that_city():
+    from ai_service.multi_city import for_city
+
+    text = "Art and food. In Florence: the Uffizi, Ponte Vecchio. In Venice: Doge's Palace. Quiet evenings."
+    assert (
+        for_city(text, "Florence")
+        == "Art and food. In Florence: the Uffizi, Ponte Vecchio. Quiet evenings."
+    )
+    assert for_city(text, "Venice") == "Art and food. In Venice: Doge's Palace. Quiet evenings."
+    assert for_city(text, "Rome") == "Art and food. Quiet evenings."
+    assert for_city("Museums and parks.", "Rome") == "Museums and parks."

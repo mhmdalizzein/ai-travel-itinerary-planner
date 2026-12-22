@@ -11,7 +11,7 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navig
 async function example(page: Page) {
   await account(page);
   await page.goto('/example');
-  await expect(page.getByTestId('itinerary-total')).toHaveText(/180\.00/);
+  await expect(page.getByTestId('itinerary-total')).toHaveText(/USD 180$/);
 }
 async function route(page: Page, path: string) {
   if (path === '/budget') {
@@ -72,6 +72,9 @@ test('account copies and text exports preserve versions while invalid records ar
   const text = await readFile((await file.path())!, 'utf8');
   expect(text).toContain('Three days in Rome');
   expect(text).toContain('Museum visit');
+  // An organised page: a summary, then every day with numbered, timed stops.
+  expect(file.suggestedFilename()).toBe('rome-itinerary.html');
+  expect(text).toMatch(/<h2>Day by day<\/h2>[\s\S]*Day 3 ·/);
   const copy = {
     ...initial,
     id: `trip-${crypto.randomUUID()}`,

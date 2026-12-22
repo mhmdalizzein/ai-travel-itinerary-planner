@@ -82,7 +82,6 @@ export function MyTrips() {
       <div className="page-heading-row">
         <div>
           <h1>My trips</h1>
-          <p>Only you can see the trips you save.</p>
         </div>
         <Link className="button" to="/plan">
           Plan a trip
@@ -274,7 +273,6 @@ export function MyTrips() {
       ) : !loadError ? (
         <div className="saved-empty">
           <h2>No saved trips yet</h2>
-          <p>Every trip you plan while signed in saves itself and appears here.</p>
           <Link className="button" to="/plan">
             Plan your first trip
           </Link>

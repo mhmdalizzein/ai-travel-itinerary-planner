@@ -3,14 +3,14 @@ import type { Plan } from './model';
 import { planText } from './model';
 import { planCalendar } from './calendar';
 import { downloadFile } from './download';
+import { planDocument } from './trip-document';
+import { useTripCost } from './TripCost';
 import { useAuth } from '../auth';
 import { dropOffline, keepOffline, offlineCopy, refreshOffline } from './offline';
 
 const icons = {
   calendar:
     'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4M17 3v4M3 11h18',
-  print:
-    'M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z',
   share: 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
   download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
   offline: 'M12 3v10M8 9l4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M7 17h.01',
@@ -46,6 +46,7 @@ function fileName(plan: Plan, extension: string) {
 /** Ways to take the itinerary elsewhere: calendar, paper/PDF, another app, or a text file. */
 export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: boolean }) {
   const { post, user } = useAuth();
+  const cost = useTripCost(plan);
   const [status, setStatus] = useState('');
   const [kept, setKept] = useState(() => offlineCopy()?.plan.id === plan.id);
   useEffect(() => {
@@ -130,9 +131,6 @@ export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: b
         >
           <ToolIcon name="calendar" /> Add to calendar
         </button>
-        <button type="button" className="tool-button" onClick={() => window.print()}>
-          <ToolIcon name="print" /> Print or PDF
-        </button>
         <button type="button" className="tool-button" onClick={() => void share()}>
           <ToolIcon name="share" /> Share
         </button>
@@ -140,7 +138,14 @@ export function TripTools({ plan, linkable = false }: { plan: Plan; linkable?: b
           type="button"
           className="tool-button"
           aria-label="Download itinerary"
-          onClick={() => downloadFile(fileName(plan, 'txt'), planText(plan))}
+          onClick={() => {
+            downloadFile(
+              fileName(plan, 'html'),
+              planDocument(plan, cost),
+              'text/html;charset=utf-8',
+            );
+            setStatus('Trip saved as a page. Open it in any browser, even offline, or print it.');
+          }}
         >
           <ToolIcon name="download" /> Download
         </button>

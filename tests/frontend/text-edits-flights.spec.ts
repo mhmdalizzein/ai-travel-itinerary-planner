@@ -149,7 +149,9 @@ test('flights provide a real external search with trip dates and no invented far
   await page.goto('/example');
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Flights to Rome' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Find flights', exact: true })).toHaveCount(0);
+  // The button always answers: here it asks for the departure first.
+  await page.getByRole('button', { name: 'Find flights', exact: true }).click();
+  await expect(page.getByText('Type the city or airport you are flying from.')).toBeVisible();
   await page.getByLabel('Flying from').fill('Beirut');
   const link = page.getByRole('link', { name: 'Google Flights', exact: false });
   await expect(link).toBeVisible();
@@ -162,6 +164,10 @@ test('flights provide a real external search with trip dates and no invented far
   await page.getByLabel('Arriving at').fill('fco');
   await page.getByLabel('Adults', { exact: true }).selectOption('2');
   await page.getByLabel('Nonstop only').check();
+  await page.getByRole('button', { name: 'Find flights', exact: true }).click();
+  await expect(
+    page.getByText('Live fares are not connected right now', { exact: false }),
+  ).toBeVisible();
   await expect(link).toHaveAttribute('href', /BEY%20to%20Rome.*2%20adults.*nonstop/);
   await expect(page.getByRole('link', { name: 'Kayak', exact: false })).toHaveAttribute(
     'href',
@@ -372,17 +378,24 @@ test('flight page has its own title and account entry returns to the same trip f
   ).toBeVisible();
 });
 
-test('flights preselect the nearest airport and turn a typed city into its airport code', async ({
+test('flights search every airport of the city until one is picked and turn a typed city into its airport code', async ({
   page,
 }) => {
   await page.goto('/example');
   await page.getByRole('link', { name: 'Flights', exact: true }).click();
   const near = page.getByRole('group', { name: 'Airports near Rome' });
   await expect(near.getByRole('button', { name: /FCO/ })).toBeVisible();
-  await expect(page.getByLabel('Arriving at')).toHaveValue(/^(FCO|CIA)$/);
+  // No airport picked: Ciampino and Fiumicino are searched together (Google Flights finds
+  // nothing for some routes into Ciampino alone).
+  await expect(page.getByLabel('Arriving at')).toHaveValue('');
+  await expect(page.getByLabel('Arriving at')).toHaveAttribute('placeholder', 'All airports');
   await near.getByRole('button', { name: /FCO/ }).click();
   await expect(page.getByLabel('Arriving at')).toHaveValue('FCO');
   await expect(near.getByRole('button', { name: /FCO/ })).toHaveAttribute('aria-pressed', 'true');
+  // Picking it again goes back to all airports.
+  await near.getByRole('button', { name: /FCO/ }).click();
+  await expect(page.getByLabel('Arriving at')).toHaveValue('');
+  await near.getByRole('button', { name: /FCO/ }).click();
   await page.getByLabel('Flying from').fill('Beirut');
   const from = page.getByRole('group', { name: 'Airports to fly from' });
   await from.getByRole('button', { name: /BEY/ }).click();

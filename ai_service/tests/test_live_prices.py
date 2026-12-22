@@ -187,3 +187,126 @@ def test_a_differently_named_hotel_down_the_street_gives_no_price(monkeypatch):
         live_prices.hotel_price("Hotel Regency", "Florence", LATER, BACK, near=(43.7705, 11.2502))
         is None
     )
+
+
+def test_a_city_with_several_airports_is_searched_at_once_and_no_flights_is_an_answer(monkeypatch):
+    monkeypatch.setenv("SERPAPI_API_KEY", "test-key")
+    monkeypatch.setattr(live_prices, "searches_left", lambda client=None: 100)
+    asked = []
+
+    def handler(request):
+        asked.append(dict(request.url.params))
+        return httpx.Response(
+            200, json={"error": "Google Flights hasn't returned any results for this query."}
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    body = FlightSearch(
+        origin="ALP,DAM",
+        destination="CIA,FCO",
+        departure_date=LATER,
+        return_date=BACK,
+        adults=1,
+        currency="USD",
+        non_stop=False,
+    )
+    result = google_search(body, client)
+    assert asked[0]["departure_id"] == "ALP,DAM" and asked[0]["arrival_id"] == "CIA,FCO"
+    # Nothing on this route is said plainly, never as "could not be checked".
+    assert result["offers"] == [] and result["source"] == "Google Flights"
+
+
+def test_the_same_airport_on_both_sides_is_refused():
+    with pytest.raises(ValueError):
+        FlightSearch(
+            origin="FCO",
+            destination="CIA,FCO",
+            departure_date=LATER,
+            return_date=None,
+            adults=1,
+            currency="USD",
+            non_stop=False,
+        )
+
+
+def _hotel(name, night, stars, rating, description="", kind="hotel"):
+    return {
+        "type": kind,
+        "name": name,
+        "description": description,
+        "gps_coordinates": {"latitude": 41.9, "longitude": 12.49},
+        "rate_per_night": {"extracted_lowest": night},
+        "total_rate": {"extracted_lowest": night * 2 if night else None},
+        "extracted_hotel_class": stars,
+        "overall_rating": rating,
+        "reviews": 100,
+        "images": [{"thumbnail": "https://lh3.googleusercontent.com/p/abc"}],
+        "link": "https://hotel.example/",
+    }
+
+
+def _trip():
+    days = [
+        (datetime.date.fromisoformat(LATER) + datetime.timedelta(days=n)).isoformat()
+        for n in range(3)
+    ]
+    return {
+        "details": {
+            "destination": {"city_name": "Rome", "country_name": "Italy"},
+            "start_date": days[0],
+            "end_date": days[-1],
+            "currency_code": "USD",
+        },
+        "days": [{"day_date": d, "activities": []} for d in days],
+    }
+
+
+def test_hotels_can_be_chosen_by_class_and_price_with_real_prices_only(monkeypatch):
+    from ai_service.hotels import HotelBrowse, browse_hotels
+
+    asked = []
+
+    def answer(params, client=None, asked_flag=False, **kw):
+        asked.append(params)
+        return {
+            "search_metadata": {"google_hotels_url": "https://www.google.com/travel/search?q=x"},
+            "properties": [
+                _hotel("Hotel Uno", 140, 4, 4.2),
+                _hotel("Hostel Due", 30, 4, 4.8, "Bright dorms in a hostel"),
+                _hotel("Seven Hills Camping", 24, 4, 3.0),
+                _hotel("Hotel Tre", 95, 4, 4.6),
+                _hotel("No Price Inn", None, 4, 4.0),
+                _hotel("Hotel Quattro", 60, 3, 4.1),
+            ],
+        }
+
+    monkeypatch.setattr(live_prices, "_search", answer)
+    found = browse_hotels(HotelBrowse(plan=_trip(), stars=4, sort="price", max_price=150))
+    assert [h["name"] for h in found["hotels"]] == ["Hotel Tre", "Hotel Uno"]
+    assert found["hotels"][0]["per_night"] == "95.00"
+    assert found["hotels"][0]["total"] == "190.00"
+    assert found["hotels"][0]["photo"].startswith("https://lh3.googleusercontent.com/")
+    assert found["nights"] == 2
+    assert asked[0]["hotel_class"] == "4"
+    assert asked[0]["max_price"] == "150"
+    assert asked[0]["sort_by"] == "3"
+
+    best = browse_hotels(HotelBrowse(plan=_trip(), sort="rating"))
+    # Any class keeps hostels (they are real places to stay); a hotel with no price is never shown.
+    assert [h["name"] for h in best["hotels"]][:2] == ["Hostel Due", "Hotel Tre"]
+    assert "No Price Inn" not in [h["name"] for h in best["hotels"]]
+    assert asked[1]["sort_by"] == "8" and "hotel_class" not in asked[1]
+
+
+def test_a_day_trip_has_no_hotel_to_browse_and_a_failed_search_says_so(monkeypatch):
+    from ai_service.hotels import HotelBrowse, browse_hotels
+    from ai_service.providers import ProviderError
+
+    day = _trip()
+    day["days"] = day["days"][:1]
+    day["details"]["end_date"] = day["details"]["start_date"]
+    with pytest.raises(ValueError, match="no night"):
+        browse_hotels(HotelBrowse(plan=day))
+    monkeypatch.setattr(live_prices, "_search", lambda params, client=None, asked=False: None)
+    with pytest.raises(ProviderError, match="could not be checked"):
+        browse_hotels(HotelBrowse(plan=_trip()))

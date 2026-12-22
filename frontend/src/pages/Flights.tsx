@@ -68,10 +68,12 @@ export function Flights() {
     [error, setError] = useState(''),
     [results, setResults] = useState<Results | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // The answer appears under the button and is brought into view.
+  const answer = useRef<HTMLElement | null>(null);
   const [nearby, setNearby] = useState<Airport[]>([]);
   const [suggestions, setSuggestions] = useState<Airport[]>([]);
   const destinationId = plan?.details.destination.destination_id ?? 0;
-  // Airports a traveller would fly into; the closest main one is preselected.
+  // Airports a traveller would fly into; all of them are searched together until one is picked.
   useEffect(() => {
     if (!destinationId) return;
     const abort = new AbortController();
@@ -81,7 +83,6 @@ export function Flights() {
       .then((r) => {
         if (abort.signal.aborted || !Array.isArray(r.airports)) return;
         setNearby(r.airports);
-        if (r.airports[0]) setArrival((current) => current || r.airports[0].code);
       })
       .catch(() => undefined);
     return () => abort.abort();
@@ -126,6 +127,9 @@ export function Flights() {
     setError('');
   }, [origin, arrival, adults, roundTrip, direct, plan]);
   useEffect(() => {
+    if (results || error) answer.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [results, error]);
+  useEffect(() => {
     if (!results?.offers.length) return;
     // Google Flights prices carry no expiry; a provider offer that expires is cleared.
     const expiring = results.offers
@@ -146,12 +150,33 @@ export function Flights() {
   const currentPlan = plan;
   const originText = origin.trim();
   // A typed city flies from its main airport (Beirut -> BEY), found as the traveller types.
-  const originCode = /^[A-Z]{3}$/.test(originText) ? originText : (suggestions[0]?.code ?? '');
-  const validOrigin = /^[A-Z]{3}$/.test(originCode);
+  // A typed country ("Syria") matches no city: its main airports are searched together.
+  const lower = originText.toLowerCase();
+  const country =
+    suggestions.length > 1 &&
+    !suggestions.some((a) => a.city.toLowerCase().startsWith(lower) || a.code === originText) &&
+    suggestions.every((a) => a.country_code === suggestions[0].country_code);
+  const originCode = /^[A-Z]{3}$/.test(originText)
+    ? originText
+    : country
+      ? suggestions
+          .slice(0, 3)
+          .map((a) => a.code)
+          .join(',')
+      : (suggestions[0]?.code ?? '');
+  const validOrigin = /^[A-Z]{3}(?:,[A-Z]{3}){0,2}$/.test(originCode);
+  // No airport picked: every main airport of the city at once (Ciampino and Fiumicino for Rome).
+  const cityAirports = nearby.filter((a, n) => n === 0 || (a.distance_km ?? 999) <= 60);
+  const arrivalCodes =
+    arrival ||
+    cityAirports
+      .slice(0, 3)
+      .map((a) => a.code)
+      .join(',');
   const canCompare = originText.length >= 2;
-  const destinationCode = /^[A-Z]{3}$/.test(arrival) ? arrival : '';
+  const destinationCode = /^[A-Z]{3}$/.test(arrival) ? arrival : (nearby[0]?.code ?? '');
   const links = compareLinks({
-    from: /^[A-Z]{3}$/.test(originText) ? originText : (suggestions[0]?.code ?? originText),
+    from: /^[A-Z]{3}$/.test(originText) ? originText : originCode.split(',')[0] || originText,
     to: destinationCode,
     start: plan.details.start_date,
     end: roundTrip ? plan.details.end_date : '',
@@ -161,7 +186,22 @@ export function Flights() {
   const flightQuery = `Flights from ${originText} to ${plan.details.destination.city_name}, ${plan.details.destination.country_name ?? plan.details.destination.country_code} on ${plan.details.start_date}${roundTrip ? ` returning ${plan.details.end_date}` : ' one way'} for ${adults} ${adults === 1 ? 'adult' : 'adults'}${direct ? ' nonstop' : ''}`;
   const external = `https://www.google.com/travel/flights?q=${encodeURIComponent(flightQuery)}`;
   async function search() {
-    if (busy || !available || !validOrigin) return;
+    if (busy) return;
+    // Every press ends in an answer the traveller can see.
+    if (!validOrigin) {
+      setResults(null);
+      setError(
+        originText.length < 2
+          ? 'Type the city or airport you are flying from.'
+          : `No airport matches “${originText}”. Type a city or a 3-letter airport code.`,
+      );
+      return;
+    }
+    if (!available) {
+      setResults(null);
+      setError('Live fares are not connected right now. Use Google Flights below to see them.');
+      return;
+    }
     setError('');
     setResults(null);
     setBusy(true);
@@ -176,7 +216,7 @@ export function Flights() {
           adults,
           round_trip: roundTrip,
           non_stop: direct,
-          ...(arrival ? { destination_code: arrival } : {}),
+          ...(arrivalCodes ? { destination_code: arrivalCodes } : {}),
         },
         abort.signal,
       );
@@ -279,7 +319,7 @@ export function Flights() {
                 id="flight-arrival"
                 maxLength={3}
                 value={arrival}
-                placeholder="Airport code, optional"
+                placeholder="All airports"
                 autoCapitalize="characters"
                 onChange={(e) => setArrival(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
               />
@@ -296,7 +336,7 @@ export function Flights() {
                       className="chip"
                       aria-pressed={arrival === a.code}
                       title={a.name}
-                      onClick={() => setArrival(a.code)}
+                      onClick={() => setArrival((current) => (current === a.code ? '' : a.code))}
                     >
                       <b>{a.code}</b> {a.distance_km !== undefined ? `${a.distance_km} km` : ''}
                     </button>
@@ -334,22 +374,83 @@ export function Flights() {
             <input type="checkbox" checked={direct} onChange={(e) => setDirect(e.target.checked)} />{' '}
             Nonstop only
           </label>
-          {available ? (
-            <div className="action-row">
-              <button className="button" disabled={!validOrigin || busy}>
-                {busy ? 'Checking current fares…' : 'Find flights'}
-              </button>
-            </div>
-          ) : null}
+          <div className="action-row">
+            <button className="button" disabled={busy} aria-busy={busy || undefined}>
+              {busy ? 'Searching flights…' : 'Find flights'}
+            </button>
+          </div>
         </form>
+        {error ? (
+          <p role="alert" className="form-error" ref={(el) => void (answer.current = el)}>
+            {error}
+          </p>
+        ) : null}
+        {results ? (
+          <section
+            className="flight-results"
+            aria-label="Flight search results"
+            aria-live="polite"
+            ref={answer}
+          >
+            <h3>{results.offers.length ? 'Current flight offers' : 'No flights found'}</h3>
+            {!results.offers.length ? (
+              <p>
+                Google Flights has no {direct ? 'nonstop ' : ''}flights on this route for{' '}
+                {dateLabel(currentPlan.details.start_date)}.
+                {direct ? ' Untick “Nonstop only” to include flights with a stop.' : ''}
+                {arrival ? ' Clear the arrival airport to search every airport of the city.' : ''}
+              </p>
+            ) : null}
+            <p>
+              Source: {results.source} · Checked{' '}
+              {new Date(results.checked_at).toLocaleString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+              . Total for {adults} {adults === 1 ? 'adult' : 'adults'}
+              {results.round_trip ? ', return flight included' : ''}.
+            </p>
+            {results.round_trip && results.link ? (
+              <p className="flight-note">
+                Round-trip prices.{' '}
+                <a href={results.link} target="_blank" rel="noopener noreferrer">
+                  Choose the return flight on Google Flights ↗
+                </a>
+              </p>
+            ) : null}
+            {results.offers.map((offer, n) => (
+              <article className="flight-offer" key={n}>
+                <strong className="flight-price">
+                  {offer.currency} {offer.amount}
+                </strong>
+                {offer.journeys.map((journey, j) => (
+                  <div key={j}>
+                    <h4>{j === 0 ? 'Outbound' : 'Return'}</h4>
+                    {journey.map((leg, k) => (
+                      <p key={k}>
+                        <strong>
+                          {leg.from} → {leg.to}
+                        </strong>{' '}
+                        · {leg.departure.replace('T', ' ')} — {leg.arrival.replace('T', ' ')} ·{' '}
+                        {leg.carrier} {leg.number} · Operated by {leg.operator}
+                      </p>
+                    ))}
+                    <p>
+                      {journey.length === 1 ? 'Nonstop' : `${journey.length - 1} connection(s)`} ·
+                      Airport-local times
+                    </p>
+                  </div>
+                ))}
+              </article>
+            ))}
+            <p className="flight-note">Prices can change until you book.</p>
+          </section>
+        ) : null}
+
         <section className="flight-compare" aria-labelledby="compare-title">
           <h3 id="compare-title">Compare current prices</h3>
           {canCompare ? (
             <>
-              <p>
-                Opens each site with your route, dates and travellers filled in. Prices there are
-                live; booking and payment happen on the site you choose.
-              </p>
               <div className="compare-links">
                 <a className="button" href={external} target="_blank" rel="noopener noreferrer">
                   Google Flights ↗
@@ -382,75 +483,18 @@ export function Flights() {
               ) : null}
             </>
           ) : (
-            <p className="flight-note">Enter where you’re flying from to compare prices.</p>
+            <p className="flight-note">Add where you’re flying from.</p>
           )}
         </section>
         <TripLegs
           plan={plan}
           origin={originText}
           // A typed city uses its main airport (the first suggestion) for the comparison links.
-          originCode={originCode}
+          originCode={originCode.split(',')[0]}
           firstAirport={destinationCode}
           adults={adults}
           direct={direct}
         />
-        {error ? (
-          <p role="alert" className="form-error">
-            {error}
-          </p>
-        ) : null}
-        {results ? (
-          <section aria-label="Flight search results" aria-live="polite">
-            <h3>{results.offers.length ? 'Current flight offers' : 'No offers found'}</h3>
-            <p>
-              Source: {results.source} · Checked{' '}
-              {new Date(results.checked_at).toLocaleString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-              . Total for {adults} {adults === 1 ? 'adult' : 'adults'}
-              {results.round_trip ? ', return flight included' : ''}.
-            </p>
-            {results.round_trip && results.link ? (
-              <p className="flight-note">
-                These are the outbound flights; each price covers the whole round trip.{' '}
-                <a href={results.link} target="_blank" rel="noopener noreferrer">
-                  Choose the return flight on Google Flights ↗
-                </a>
-              </p>
-            ) : null}
-            {results.offers.map((offer, n) => (
-              <article className="flight-offer" key={n}>
-                <strong className="flight-price">
-                  {offer.currency} {offer.amount}
-                </strong>
-                {offer.journeys.map((journey, j) => (
-                  <div key={j}>
-                    <h4>{j === 0 ? 'Outbound' : 'Return'}</h4>
-                    {journey.map((leg, k) => (
-                      <p key={k}>
-                        <strong>
-                          {leg.from} → {leg.to}
-                        </strong>{' '}
-                        · {leg.departure.replace('T', ' ')} — {leg.arrival.replace('T', ' ')} ·{' '}
-                        {leg.carrier} {leg.number} · Operated by {leg.operator}
-                      </p>
-                    ))}
-                    <p>
-                      {journey.length === 1 ? 'Nonstop' : `${journey.length - 1} connection(s)`} ·
-                      Airport-local times
-                    </p>
-                  </div>
-                ))}
-              </article>
-            ))}
-            <p className="flight-note">
-              Fares and seats can change. Confirm the final price, baggage and conditions with the
-              airline before paying. These results are not reservations. Fares use the provider
-              currency shown, independently of your activity budget.
-            </p>
-          </section>
-        ) : null}
       </section>
     </PlanLayout>
   );

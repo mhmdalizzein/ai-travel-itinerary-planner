@@ -3,7 +3,6 @@ import { GoogleSignIn } from '../components/GoogleSignIn';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
-import { Arrow } from '../components/Arrow';
 import { accountEntry } from '../account-entry';
 import { tripSearchFromState } from '../trip-search';
 import { usePlanner } from '../planner/context';
@@ -253,7 +252,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 : register
                   ? 'Create account'
                   : 'Sign in'}
-              <Arrow />
             </button>
           </fieldset>
         </form>

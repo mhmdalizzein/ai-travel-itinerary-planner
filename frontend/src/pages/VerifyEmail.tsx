@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError, request, type Session } from '../api';
 import { useAuth } from '../auth';
-import { Arrow } from '../components/Arrow';
 
 /** Opened from the confirmation email: confirms the address once, then forgets the link. */
 export function VerifyEmail() {
@@ -49,7 +48,7 @@ function Confirm({ hash }: { hash: string }) {
           <>
             <p role="status">Your email is confirmed. Thank you.</p>
             <Link className="button" to={user ? '/my-trips' : '/login'}>
-              {user ? 'Go to my trips' : 'Sign in'} <Arrow />
+              {user ? 'Go to my trips' : 'Sign in'}
             </Link>
           </>
         ) : state === 'expired' ? (
@@ -62,7 +61,7 @@ function Confirm({ hash }: { hash: string }) {
             </p>
             {user ? null : (
               <Link className="button" to="/login">
-                Sign in <Arrow />
+                Sign in
               </Link>
             )}
           </>

@@ -112,6 +112,8 @@ test('a new account is reminded to confirm its email until the emailed link is o
   await expect(page).toHaveURL(/\/verify-email$/);
   await expect(banner).toHaveCount(0);
   await page.goto('/account');
-  await expect(page.getByText(`${email} · confirmed`)).toBeVisible();
+  await page.goto('/account/settings');
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Confirm your email' })).toHaveCount(0);
 });

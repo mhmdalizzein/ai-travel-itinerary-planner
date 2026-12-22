@@ -34,13 +34,6 @@ const headings = [
   'Anything you want to avoid?',
   'Ready to preview your trip?',
 ];
-const descriptions = [
-  'Any city in the world, for up to 30 days.',
-  'In your own words — the more specific, the better.',
-  'Your pace and the earliest time you want to start.',
-  'Places or kinds of places to leave out. Optional.',
-  'Check your answers, then build your itinerary.',
-];
 
 export function GuidedPlanner() {
   const { input, update, preferences, setPreferences, review, bindPlan, reset } = useTripDraft();
@@ -521,7 +514,6 @@ export function GuidedPlanner() {
       <div className="guided-page-title">
         <div>
           <h1>Plan your trip</h1>
-          <p>Five quick steps to a day-by-day itinerary.</p>
         </div>
       </div>
       <ol className="wizard-progress" aria-label="Planning progress">
@@ -549,7 +541,6 @@ export function GuidedPlanner() {
             <h2 ref={title} tabIndex={-1}>
               {headings[step]}
             </h2>
-            <p>{descriptions[step]}</p>
           </div>
           {message ? (
             <div role="alert" tabIndex={-1} ref={feedback} className="form-error">
@@ -588,9 +579,6 @@ export function GuidedPlanner() {
                 <div className="wizard-fields">
                   <div className="field">
                     <label htmlFor="origin">Travelling from</label>
-                    <p className="field-hint" id="origin-hint">
-                      Your city. We’ll show the flight, train, bus or taxi to get there.
-                    </p>
                     <input
                       id="origin"
                       value={preferences.origin ?? ''}
@@ -599,7 +587,7 @@ export function GuidedPlanner() {
                       autoComplete="address-level2"
                       required
                       aria-invalid={!!errors.origin}
-                      aria-describedby={errors.origin ? 'origin-hint origin-error' : 'origin-hint'}
+                      aria-describedby={errors.origin ? 'origin-error' : undefined}
                       onChange={(e) => {
                         setPreferences({ ...preferences, origin: e.target.value });
                         setErrors({});
@@ -703,9 +691,7 @@ export function GuidedPlanner() {
                       {fieldError('budget_amount')}
                     </div>
                   </div>
-                  <p className="field-hint">
-                    For activities, food and getting around. Flights and hotels are separate.
-                  </p>
+                  <p className="field-hint">Not counting flights and hotels.</p>
                   <div className="field">
                     <label htmlFor="interest_ids">Your interests</label>
                     <textarea
@@ -837,8 +823,7 @@ export function GuidedPlanner() {
                       ? 'Building your itinerary…'
                       : step === 4
                         ? 'Build itinerary'
-                        : `Next: ${categories[step + 1]}`}{' '}
-                  <span aria-hidden="true">→</span>
+                        : `Next: ${categories[step + 1]}`}
                 </button>
               </div>
             </fieldset>

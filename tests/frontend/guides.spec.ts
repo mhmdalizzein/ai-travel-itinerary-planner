@@ -2,6 +2,7 @@ import { test, expect } from './fixtures';
 import { quickJourney } from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import index from '../../frontend/public/guides/index.json';
+import centralEurope from '../../frontend/public/guides/central-europe-7.json';
 
 test('the guides list shows our guides and filters by city and length', async ({ page }) => {
   await page.goto('/');
@@ -21,18 +22,29 @@ test('the guides list shows our guides and filters by city and length', async ({
   }
   await expect(page.getByText(/\(estimate\)/).first()).toBeVisible();
 
-  await page.getByLabel('City').fill('tok');
+  await page.getByRole('searchbox', { name: 'City' }).fill('beir');
   await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText('3 days in Tokyo');
-  await page.getByLabel('City').fill('nowhere');
+  await expect(cards.first()).toContainText('2 days in Beirut');
+  await page.getByRole('searchbox', { name: 'City' }).fill('nowhere');
   await expect(page.getByText('No guide for that yet.')).toBeVisible();
-  await page.getByLabel('City').fill('');
-  await page.getByRole('button', { name: '1–2 days' }).click();
-  await expect(page.getByRole('button', { name: '1–2 days' })).toHaveAttribute(
+  await page.getByRole('searchbox', { name: 'City' }).fill('');
+  await page.getByRole('button', { name: '1–3 days' }).click();
+  await expect(page.getByRole('button', { name: '1–3 days' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(cards).toHaveCount(index.filter((g) => g.days <= 2).length);
+  await expect(cards).toHaveCount(index.filter((g) => g.days <= 3).length);
+  await page.getByRole('button', { name: 'Any length' }).click();
+  // A part of the world, then routes through several cities.
+  const parts = page.getByRole('group', { name: 'Part of the world' });
+  await parts.getByRole('button', { name: /^Asia/ }).click();
+  await expect(cards).toHaveCount(index.filter((g) => g.continent === 'asia').length);
+  await page.getByRole('button', { name: 'Several cities' }).click();
+  await expect(cards).toHaveCount(
+    index.filter((g) => g.continent === 'asia' && (g.route?.length ?? 1) > 1).length,
+  );
+  await parts.getByRole('button', { name: /^Everywhere/ }).click();
+  await page.getByRole('button', { name: 'Any trip' }).click();
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -124,4 +136,44 @@ test('listed opening hours are checked against the day you will be there', async
   // A Tuesday: open at that time.
   await use('2027-05-11');
   await expect(orsay.getByText(/Open then, per OpenStreetMap/)).toBeVisible();
+});
+
+test('a guide through several countries shows its route, transport and visa, and every city becomes yours', async ({
+  page,
+}) => {
+  const guide = centralEurope;
+  // Each city is looked up again on this installation; answer with the guide's own records.
+  const records = [
+    guide.plan.details.destination,
+    ...guide.plan.planning.preferences.cities.map((c: { destination: unknown }) => c.destination),
+  ];
+  await page.route('**/api/destinations/resolve', (route) => {
+    const query = String(route.request().postDataJSON().query).split(',')[0];
+    const found = records.find((d: { city_name: string }) => d.city_name === query);
+    return found
+      ? route.fulfill({ json: { destination: found } })
+      : route.fulfill({ status: 422, json: { error: { message: 'Unknown city.' } } });
+  });
+  await page.goto('/guides');
+  await page.getByRole('link', { name: /Prague, Vienna and Budapest by train/ }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Prague, Vienna and Budapest by train' }),
+  ).toBeVisible();
+  const route = page.getByRole('region', { name: 'The route' });
+  await expect(route.getByRole('listitem')).toHaveCount(3);
+  await expect(route).toContainText('By train, about 4 h');
+  await expect(route).toContainText('one Schengen visa covers the whole trip');
+  // The move days say how you travel, not a generic "train or coach".
+  await page.getByRole('button', { name: /^Day 3/ }).click();
+  await expect(page.getByText('Train to Vienna').first()).toBeVisible();
+
+  const start = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+  await page.getByLabel('Travelling from').fill('Beirut, Lebanon');
+  await page.getByLabel('First day').fill(start);
+  await page.getByRole('button', { name: 'Use this trip' }).click();
+  await expect(page).toHaveURL(/\/itinerary$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Prague, Vienna and Budapest by train' }),
+  ).toBeVisible();
+  await expect(page.getByText('Prague → Vienna → Budapest').first()).toBeVisible();
 });

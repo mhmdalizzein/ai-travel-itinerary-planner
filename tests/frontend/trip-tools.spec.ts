@@ -125,11 +125,12 @@ test('a trip links to flights and a place to stay, with the best area and prefil
 }) => {
   await page.goto('/example');
   const checklist = page.getByRole('region', { name: 'Before you go' });
-  await expect(checklist).toContainText('Compare current prices to Rome');
+  // No departure place yet: the flight card asks for it in place.
+  await expect(checklist).toContainText('Where are you leaving from?');
   await expect(checklist).toContainText('2 nights · best area and prices');
   await checklist.getByRole('link', { name: /Place to stay/ }).click();
   await expect(page.getByRole('heading', { name: 'Where to stay in Rome' })).toBeVisible();
-  await expect(page.locator('.stay-area')).toContainText('centre around');
+  await expect(page.locator('.stay-area')).toContainText('Around');
   await expect(page.getByRole('link', { name: /Hotels near/ })).toHaveAttribute(
     'href',
     /^https:\/\/www\.google\.com\/maps\/search\/hotels\/@41\.\d+,12\.\d+,15z$/,

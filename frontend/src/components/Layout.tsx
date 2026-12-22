@@ -1,3 +1,5 @@
+import { Avatar } from './Avatar';
+import { dateLabel } from '../trips';
 import { useTripDraft } from '../trip-draft';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
@@ -60,6 +62,7 @@ export function RouteFocus() {
       '/reset-password': 'Choose a new password',
       '/my-trips': 'My trips',
       '/account': 'Account',
+      '/account/settings': 'Settings',
     };
     document.title = `${titles[pathname] ?? (pathname.startsWith('/guides/') ? 'Trip guide' : pathname.startsWith('/itinerary/day/') ? (pathname.endsWith('/edit') ? 'Edit your day' : 'Daily plan') : 'Page not found')} — Itinerary`;
     // Search results and shared links show the page's own summary.
@@ -106,9 +109,23 @@ export function Header() {
   const planning = ['/plan', '/trips/new', '/trips/review', '/start', '/generating'].some(
     (path) => pathname === path || pathname.startsWith(path + '/'),
   );
+  // On a trip's own pages the bar names the trip and offers to share it.
+  const tripPage =
+    Boolean(plan) &&
+    ['/itinerary', '/budget', '/flights', '/hotels', '/packing', '/today'].some(
+      (path) => pathname === path,
+    );
   return (
-    <header className="site-header">
+    <header className="site-header" data-trip={tripPage || undefined}>
       <Brand />
+      {tripPage && plan ? (
+        <p className="header-trip">
+          <strong>{plan.title}</strong>
+          <span>
+            {dateLabel(plan.details.start_date)} – {dateLabel(plan.details.end_date)}
+          </span>
+        </p>
+      ) : null}
       <nav className="primary-nav" aria-label="Main navigation">
         <NavLink end className="nav-link" to="/">
           Home
@@ -130,8 +147,8 @@ export function Header() {
           </NavLink>
         ) : null}
         {user ? (
-          <NavLink className="button secondary header-account-link" to="/account">
-            Account
+          <NavLink className="header-avatar-link" to="/account" aria-label="Account">
+            <Avatar user={user} size={40} />
           </NavLink>
         ) : (
           <NavLink

@@ -15,7 +15,7 @@ from .flights import FlightSearch
 from .flights import search as search_flights
 from .geography import AmbiguousPlace, CityQuery, StayQuery, resolve_city, resolve_stay
 from .getting_there import GettingThere, getting_there
-from .hotels import HotelRequest, add_hotel, hotel_picks
+from .hotels import HotelBrowse, HotelRequest, add_hotel, browse_hotels, hotel_picks
 from .jobs import JobError, JobManager, JobStart
 from .models import Journey, PlanningRequest, StrictModel
 from .nearby import NearbyRequest, nearby
@@ -58,11 +58,15 @@ def create_app(service_token: str):
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, error: RequestValidationError):
-        # Do not echo submitted payloads, credentials or internal exception details.
-        return JSONResponse(
-            {"error": {"message": "Check the trip details and planning preferences."}},
-            status_code=422,
-        )
+        # Do not echo submitted payloads, credentials or internal exception details. The app's own
+        # rules (dates, airports) explain themselves: those messages are written for travellers.
+        own = [
+            str(e.get("msg", "")).removeprefix("Value error, ")
+            for e in error.errors()
+            if e.get("type") == "value_error"
+        ]
+        message = own[0][:200] if own else "Check the trip details and planning preferences."
+        return JSONResponse({"error": {"message": message}}, status_code=422)
 
     @app.get("/health")
     def health():
@@ -217,6 +221,24 @@ def create_app(service_token: str):
             )
         try:
             return hotel_picks(body)
+        except ProviderError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=503)
+        except ValueError as error:
+            return JSONResponse({"error": {"message": str(error)}}, status_code=422)
+
+    @app.post("/v1/hotels/browse", dependencies=[Depends(authorize)])
+    def hotels_browse(body: HotelBrowse):
+        try:
+            EditRequest.model_validate(
+                {"plan": unframe(body.plan), "day_number": 1, "message": "stay"}
+            )
+        except ValueError:
+            return JSONResponse(
+                {"error": {"message": "This trip couldn't be read. Reload it and try again."}},
+                status_code=422,
+            )
+        try:
+            return browse_hotels(body)
         except ProviderError as error:
             return JSONResponse({"error": {"message": str(error)}}, status_code=503)
         except ValueError as error:

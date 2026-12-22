@@ -61,6 +61,7 @@ test('a trip kept offline opens without a connection and is removed on sign-out'
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Account' })
     .click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   const confirm = page.getByRole('dialog').getByRole('button', { name: 'Sign out' });
   if (await confirm.isVisible().catch(() => false)) await confirm.click();

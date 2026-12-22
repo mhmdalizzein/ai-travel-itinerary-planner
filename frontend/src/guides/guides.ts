@@ -1,6 +1,8 @@
 import type { Plan } from '../planner/model';
 import { isPlan } from '../planner/storage';
+import { photo } from '../home/city-photos';
 import type { Destination } from '../trips';
+import type { Continent } from './continents';
 
 /** One of our own ready-made trips (built by scripts/build-guides.mjs). */
 export type GuideSummary = {
@@ -9,7 +11,16 @@ export type GuideSummary = {
   city: string;
   country: string;
   query: string;
-  photo: string;
+  photo?: string;
+  /** A Wikipedia photo of the first city, for guides without a bundled one. */
+  photo_url?: string;
+  photo_page?: string;
+  continent?: Continent;
+  /** The cities in order with their days; one entry for a one-city guide. */
+  route?: { city: string; country: string; query: string; days: number }[];
+  /** How to travel from each city to the next: the way, a typical time and a short note. */
+  legs?: { by: 'train' | 'bus' | 'car' | 'flight' | 'ferry'; time: string; note: string }[];
+  visa?: string;
   days: number;
   interests: string;
   currency: string;
@@ -62,6 +73,7 @@ export function tripFromGuide(
   destination: Destination,
   startDate: string,
   origin: string,
+  more: Destination[] = [],
 ): Plan {
   const plan = structuredClone(guide.plan);
   const offset = Math.round(
@@ -83,10 +95,43 @@ export function tripFromGuide(
         ? day.activities
         : day.activities.map((a) => ({ ...a, notes: neutralHours(a.notes) })),
   }));
-  if (plan.planning)
-    plan.planning = {
-      ...plan.planning,
-      preferences: { ...plan.planning.preferences, origin: origin.trim().slice(0, 150) },
-    };
+  if (plan.planning) {
+    const preferences = { ...plan.planning.preferences, origin: origin.trim().slice(0, 150) };
+    // Further cities use this installation's own records, looked up like the first one.
+    if (preferences.cities?.length)
+      preferences.cities = preferences.cities.map((c, i) => ({
+        ...c,
+        destination: more[i] ?? c.destination,
+      }));
+    plan.planning = { ...plan.planning, preferences };
+  }
   return plan;
 }
+
+/** The guide's cities, also for guides built before routes were recorded. */
+export const guideRoute = (g: GuideSummary) =>
+  g.route?.length ? g.route : [{ city: g.city, country: g.country, query: g.query, days: g.days }];
+
+/** The guide's photo: our own bundled one, else the Wikipedia one recorded when it was built. */
+/** The countries a guide goes through, in route order: "Czechia · Austria · Hungary". */
+export const guideCountries = (g: GuideSummary) =>
+  [...new Set(guideRoute(g).map((r) => r.country))].join(' · ');
+
+export const guidePhoto = (g: GuideSummary, small = true) =>
+  g.photo ? photo(g.photo, small) : (g.photo_url ?? '');
+
+/** The icon and the word for each way of travelling between cities. */
+export const LEG_ICON = {
+  train: 'train',
+  bus: 'bus',
+  car: 'car',
+  flight: 'plane',
+  ferry: 'ferry',
+} as const;
+export const LEG_NAME = {
+  train: 'train',
+  bus: 'coach',
+  car: 'car',
+  flight: 'flight',
+  ferry: 'ferry',
+} as const;

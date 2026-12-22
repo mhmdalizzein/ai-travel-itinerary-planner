@@ -75,6 +75,20 @@ class AmbiguousPlace(ValueError):
         self.choices = choices
 
 
+def country_only(query):
+    """The ISO code when the text names only a country ("syria", "Lebanon"), else None."""
+    query = normalize_city_query(query)
+    names = json.loads(
+        (Path(__file__).resolve().parents[1] / "database/country-names.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    codes = {n.casefold(): c for c, n in names.items() if c not in WITHDRAWN_COUNTRY_CODES}
+    codes.update({c.casefold(): c for c in names})
+    code = codes.get(query.strip().casefold())
+    return (code, names.get(code, query.strip())) if code else None
+
+
 def resolve_city(query, client=None):
     query = normalize_city_query(query)
     if len(query) < 2 or any(ord(c) < 32 for c in query):

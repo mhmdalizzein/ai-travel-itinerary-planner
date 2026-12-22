@@ -113,10 +113,6 @@ export function TripLegs({
   return (
     <section className="trip-legs" aria-labelledby="trip-legs-title">
       <h3 id="trip-legs-title">Every journey on this trip</h3>
-      <p>
-        Your trip ends in {cities[cities.length - 1].destination.city_name}, so a one-way ticket
-        each way is often simpler than a return. Each link opens with that journey’s date filled in.
-      </p>
       <ol>
         {legs.map((leg, n) => {
           const named = leg.from && leg.to;

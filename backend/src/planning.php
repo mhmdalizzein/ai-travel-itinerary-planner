@@ -15,7 +15,7 @@ function planning_service(string $path, ?array $payload = null): array
         'method'=>$payload === null ? 'GET' : 'POST',
         'header'=>"Content-Type: application/json\r\nAccept: application/json\r\nX-Service-Token: $token\r\n",
         'content'=>$payload === null ? '' : json_encode($payload, JSON_THROW_ON_ERROR),
-        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/getting-there','/v1/journey','/v1/prices/ask','/v1/stay/change'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
+        'timeout'=>$path==='/v1/discover' ? 45 : (in_array($path,['/v1/edit','/v1/hotels/pick','/v1/hotels/browse','/v1/getting-there','/v1/journey','/v1/prices/ask','/v1/stay/change'],true) ? 25 : 10), 'ignore_errors'=>true, 'follow_location'=>0,
     ]]);
     // The destination is loopback-only; no URL or credentials come from the request body.
     $raw = @file_get_contents('http://127.0.0.1:' . $port . $path, false, $context, 0, 2000001);
@@ -94,10 +94,10 @@ function search_flight_offers(PDO $pdo, array $body): array
     ]);
     $airports = ['Beirut'=>'BEY', 'Paris'=>'PAR', 'London'=>'LON', 'Tokyo'=>'TYO', 'Istanbul'=>'IST', 'Rome'=>'ROM', 'New York'=>'NYC'];
     $destination = $body['destination_code'] ?? ($airports[$details['destination']['city_name']] ?? null);
-    if (!is_string($destination) || !preg_match('/^[A-Z]{3}$/',$destination)) throw new HttpError(422,'Enter the arrival airport or city code for this destination.');
+    if (!is_string($destination) || !preg_match('/^[A-Z]{3}(?:,[A-Z]{3}){0,2}$/',$destination)) throw new HttpError(422,'Enter the arrival airport or city code for this destination.');
     $origin = $body['origin'] ?? null;
     $adults = $body['adults'] ?? null;
-    if (!$destination || !is_string($origin) || !preg_match('/^[A-Z]{3}$/', $origin) || !is_int($adults) || $adults < 1 || $adults > 6 || !is_bool($body['non_stop'] ?? null) || !is_bool($body['round_trip'] ?? null)) throw new HttpError(422, 'Choose a departure airport and between 1 and 6 adult passengers.');
+    if (!$destination || !is_string($origin) || !preg_match('/^[A-Z]{3}(?:,[A-Z]{3}){0,2}$/', $origin) || !is_int($adults) || $adults < 1 || $adults > 6 || !is_bool($body['non_stop'] ?? null) || !is_bool($body['round_trip'] ?? null)) throw new HttpError(422, 'Choose a departure airport and between 1 and 6 adult passengers.');
     return planning_service('/v1/flights/search', ['origin'=>$origin, 'destination'=>$destination, 'departure_date'=>$details['start_date'], 'return_date'=>$body['round_trip'] ? $details['end_date'] : null, 'adults'=>$adults, 'currency'=>$details['currency_code'], 'non_stop'=>$body['non_stop']]);
 }
 
@@ -324,6 +324,58 @@ function clean_fares($f): ?array
 }
 
 /** A hotel's real price for the trip's nights, as Google Hotels showed it. */
+/** Hotels in the trip's city from Google Hotels, filtered by class and price, each with its
+ * real price for the trip's nights. Every field is checked before it reaches the page. */
+function trip_hotel_browse(PDO $pdo, array $body): array
+{
+    rate_limit('hotels-browse:' . ($_SERVER['REMOTE_ADDR'] ?? ''), 20, 600);
+    $plan = validate_plan($pdo, $body['plan'] ?? null);
+    $city = $body['city'] ?? 0;
+    if (!is_int($city) || $city < 0 || $city > count($plan['planning']['preferences']['cities'] ?? [])) throw new HttpError(422, 'Choose a city of this trip.');
+    $stars = $body['stars'] ?? null;
+    if ($stars !== null && (!is_int($stars) || $stars < 2 || $stars > 5)) throw new HttpError(422, 'Choose 2 to 5 stars, or any.');
+    $sort = $body['sort'] ?? 'best';
+    if (!in_array($sort, ['best', 'price', 'rating'], true)) throw new HttpError(422, 'Choose how to sort the hotels.');
+    $max = $body['max_price'] ?? null;
+    if ($max !== null && (!is_int($max) || $max < 20 || $max > 5000)) throw new HttpError(422, 'Enter a nightly price between 20 and 5000.');
+    $result = planning_service('/v1/hotels/browse', ['plan' => $plan, 'city' => $city, 'stars' => $stars, 'sort' => $sort, 'max_price' => $max]);
+    $clean = fn($v, $n) => is_string($v) ? mb_substr(preg_replace('/[\x00-\x1F<>]/u', '', $v), 0, $n) : '';
+    $money = fn($v) => is_string($v) && preg_match('/^[0-9]{1,7}\.[0-9]{2}$/', $v);
+    $hotels = [];
+    foreach (array_slice(is_array($result['hotels'] ?? null) ? $result['hotels'] : [], 0, 12) as $h) {
+        if (!is_array($h)) continue;
+        $name = $clean($h['name'] ?? null, 120);
+        $lat = $h['latitude'] ?? null;
+        $lon = $h['longitude'] ?? null;
+        if ($name === '' || !is_numeric($lat) || !is_numeric($lon) || abs($lat) > 90 || abs($lon) > 180 || !$money($h['per_night'] ?? null) || !$money($h['total'] ?? null)) continue;
+        $photo = is_string($h['photo'] ?? null) && preg_match('#^https://[a-z0-9.-]+\.(googleusercontent|gstatic|ggpht)\.com/[^\s<>"]{1,900}$#', $h['photo']) ? $h['photo'] : '';
+        $site = is_string($h['website'] ?? null) && preg_match('#^https?://[^\s<>"]{3,400}$#', $h['website']) ? $h['website'] : '';
+        $rating = is_numeric($h['rating'] ?? null) && $h['rating'] >= 1 && $h['rating'] <= 5 ? round((float)$h['rating'], 1) : null;
+        $hotels[] = [
+            'name' => $name,
+            'latitude' => (float)$lat,
+            'longitude' => (float)$lon,
+            'per_night' => $h['per_night'],
+            'total' => $h['total'],
+            'currency' => 'USD',
+            'stars' => is_int($h['stars'] ?? null) && $h['stars'] >= 1 && $h['stars'] <= 5 ? $h['stars'] : null,
+            'rating' => $rating,
+            'reviews' => is_int($h['reviews'] ?? null) && $h['reviews'] >= 0 ? $h['reviews'] : null,
+            'photo' => $photo,
+            'website' => $site,
+            'walk_minutes' => is_int($h['walk_minutes'] ?? null) && $h['walk_minutes'] > 0 && $h['walk_minutes'] < 600 ? $h['walk_minutes'] : null,
+        ];
+    }
+    $link = $result['link'] ?? '';
+    return [
+        'hotels' => $hotels,
+        'nights' => is_int($result['nights'] ?? null) && $result['nights'] >= 1 && $result['nights'] <= 60 ? $result['nights'] : 1,
+        'link' => is_string($link) && preg_match('#^https://www\.google\.com/travel/search\?[^\s<>"]{1,1500}$#', $link) ? $link : '',
+        'checked' => is_string($result['checked'] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $result['checked']) ? $result['checked'] : '',
+        'source' => 'Google Hotels',
+    ];
+}
+
 function clean_hotel_price($p): ?array
 {
     if (!is_array($p)) return null;

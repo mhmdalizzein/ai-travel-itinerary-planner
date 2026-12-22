@@ -362,3 +362,70 @@ def add_hotel(plan, client=None):
             continue
         first["travel_minutes_before"] = stay_leg(stay, place)
     return plan
+
+
+class HotelBrowse(StrictModel):
+    plan: dict
+    city: int = Field(default=0, ge=0, le=3)
+    stars: int | None = Field(default=None, ge=2, le=5)
+    sort: str = Field(default="best", pattern=r"^(best|price|rating)$")
+    max_price: int | None = Field(default=None, ge=20, le=5000)
+
+
+def browse_hotels(body: HotelBrowse, client=None):
+    """Every hotel Google Hotels lists in this city for the trip's nights, filtered by class and
+    price and sorted as the traveller asks, each with its real price, rating and photo."""
+    from .live_prices import hotel_list
+
+    plan, destination = city_part(body.plan, body.city)
+    details = body.plan.get("details", {})
+    check_in, check_out = stay_nights(body.plan, plan)
+    city = destination.get("city_name", "")
+    country = destination.get("country_name") or destination.get("country_code") or ""
+    if not city:
+        raise ValueError("This trip has no city to search.")
+    if not check_in or not check_out or check_out <= check_in:
+        raise ValueError("A day trip has no night to book.")
+    found = hotel_list(
+        f"hotels in {city}, {country}".strip(", "),
+        check_in,
+        check_out,
+        details.get("currency_code", "USD"),
+        client,
+        cheapest=body.sort == "price",
+        max_price=body.max_price,
+        stars=body.stars,
+        top_rated=body.sort == "rating",
+        asked=False,
+    )
+    if found is None:
+        raise ProviderError(
+            "Hotel prices could not be checked just now. The booking sites below have them."
+        )
+    points = stops(plan)
+    centre = (
+        {
+            "latitude": sorted(p["latitude"] for p in points)[len(points) // 2],
+            "longitude": sorted(p["longitude"] for p in points)[len(points) // 2],
+        }
+        if points
+        else None
+    )
+    hotels = [
+        {**h, "walk_minutes": walk_minutes(h, centre) if centre else None}
+        for h in found["hotels"]
+        if not body.stars or (h.get("stars") == body.stars and not h.get("hostel"))
+    ]
+    # Google's own order is only roughly by price or rating; the traveller asked for exact.
+    if body.sort == "price":
+        hotels.sort(key=lambda h: float(h["per_night"]))
+    elif body.sort == "rating":
+        hotels.sort(key=lambda h: (-(h.get("rating") or 0), -(h.get("reviews") or 0)))
+    hotels = hotels[:12]
+    return {
+        "hotels": hotels,
+        "link": found["link"],
+        "checked": found["checked"],
+        "nights": (date.fromisoformat(check_out) - date.fromisoformat(check_in)).days,
+        "source": "Google Hotels",
+    }

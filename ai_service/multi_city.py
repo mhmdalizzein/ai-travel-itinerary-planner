@@ -7,10 +7,25 @@ The move between cities is framed by `day_frame` on the first day in each new ci
 rebuilt after every change like breakfast and dinner are.
 """
 
+import re
 from datetime import timedelta
 from decimal import ROUND_DOWN, Decimal
 
 from .models import CURRENCIES
+
+
+def for_city(text, city):
+    """Written interests for one city of a route: "In Florence: the Uffizi." only reaches Florence.
+
+    Sentences that name no city ("I love museums.") reach every city."""
+    if not text or not re.search(r"\bIn [^:.;]{2,40}:", text):
+        return text
+    kept = []
+    for part in re.split(r"(?<=[.;])\s+", text):
+        named = re.match(r"\s*In ([^:.;]{2,40}):", part)
+        if not named or named.group(1).strip().casefold() == city.casefold():
+            kept.append(part)
+    return " ".join(kept).strip()
 
 
 def segments(request):
@@ -39,7 +54,14 @@ def segments(request):
         )
         # Arrival and return times belong to the whole trip; they are fitted after joining.
         part_prefs = request.preferences.model_copy(
-            update={"cities": [], "stay": stay, "journey": None}
+            update={
+                "cities": [],
+                "stay": stay,
+                "journey": None,
+                "interests_text": for_city(
+                    request.preferences.interests_text, destination.city_name
+                ),
+            }
         )
         parts.append(
             request.model_copy(update={"details": part_details, "preferences": part_prefs})

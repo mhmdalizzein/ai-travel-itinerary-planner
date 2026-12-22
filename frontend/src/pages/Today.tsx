@@ -188,9 +188,6 @@ export function TodayPage() {
                       Something else…
                     </Link>
                   </div>
-                  <p className="today-note">
-                    Times and walks are estimates. Check opening hours before you go.
-                  </p>
                   <NearMe date={state.date} minute={state.minute} />
                 </aside>
               </div>

@@ -5,7 +5,7 @@ import { useAuth } from '../auth';
 import { usePlanner } from './context';
 import type { Plan } from './model';
 
-type Offer = {
+export type Offer = {
   price: string;
   currency: string;
   airlines: string[];
@@ -19,14 +19,14 @@ type Offer = {
   to: string;
   flights: string[];
 };
-type Fares = {
+export type Fares = {
   offers: Offer[];
   round_trip: boolean;
   link: string;
   checked: string;
   source: string;
 };
-type Option = {
+export type Option = {
   mode: 'taxi' | 'bus_train' | 'flight';
   fares?: Fares | null;
   title: string;
@@ -38,7 +38,7 @@ type Option = {
   second_link: string;
   second_label: string;
 };
-type Route = {
+export type Route = {
   origin: string;
   distance_km: number | null;
   same_country: boolean;
@@ -55,14 +55,14 @@ const icons = {
 };
 const cache = new Map<string, Promise<Route>>();
 
-function duration(minutes: number) {
+export function duration(minutes: number) {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`;
 }
 
-/** Flights, trains, buses or a taxi from where the traveller lives to the trip. */
-export function GettingThere({ plan }: { plan: Plan }) {
+/** The ways from the traveller's city to the trip, fetched once and shared by every view. */
+export function useGettingThere(plan: Plan) {
   const { post } = useAuth();
   const { setPlan } = usePlanner();
   const send = useRef(post);
@@ -71,7 +71,6 @@ export function GettingThere({ plan }: { plan: Plan }) {
   const [route, setRoute] = useState<Route | null>(null);
   const [error, setError] = useState('');
   const [choices, setChoices] = useState<string[]>([]);
-  const [typed, setTyped] = useState('');
   const key = JSON.stringify([
     origin,
     plan.details.destination.latitude,
@@ -120,11 +119,17 @@ export function GettingThere({ plan }: { plan: Plan }) {
       planning: { ...plan.planning, preferences: { ...plan.planning.preferences, origin: value } },
     });
   }
+  return { origin, route, error, choices, setOrigin };
+}
+
+/** Flights, trains, buses or a taxi from where the traveller lives to the trip. */
+export function GettingThere({ plan }: { plan: Plan }) {
+  const { origin, route, error, choices, setOrigin } = useGettingThere(plan);
+  const [typed, setTyped] = useState('');
   function submit(event: FormEvent) {
     event.preventDefault();
     if (typed.trim().length >= 2) setOrigin(typed.trim().slice(0, 150));
   }
-
   if (!plan.planning) return null;
   const city = plan.details.destination.city_name;
   return (
@@ -391,7 +396,7 @@ function BookedTimes({ plan, route }: { plan: Plan; route: Route }) {
   );
 }
 
-function checkedOn(day: string) {
+export function checkedOn(day: string) {
   const date = new Date(`${day}T00:00:00Z`);
   return Number.isNaN(date.getTime())
     ? ''
@@ -427,7 +432,7 @@ function FareList({ fares }: { fares: Fares }) {
       </ol>
       <p className="fare-note">
         {fares.round_trip ? 'Round trip' : 'One way'}, per person, on {fares.source} (checked{' '}
-        {checkedOn(fares.checked)}). Prices can change until you book.
+        {checkedOn(fares.checked)}).
       </p>
     </div>
   );

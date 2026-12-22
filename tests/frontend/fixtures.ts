@@ -12,6 +12,23 @@ export const test = base.extend({
     await page.route('**/api/weather?*', (route) =>
       route.fulfill({ status: 503, json: { error: { message: 'Weather is unavailable.' } } }),
     );
+    // City and sight photos come from Wikimedia; tests stay offline and see the plain banner.
+    await page.route(
+      /^https:\/\/(en\.wikivoyage|en\.wikipedia|commons\.wikimedia)\.org\//,
+      (route) => route.fulfill({ status: 503, body: '' }),
+    );
+    // Guide photos are Wikimedia thumbnails; tests get a bundled photo instead.
+    await page.route(
+      /^https:\/\/(upload\.wikimedia\.org\/|commons\.wikimedia\.org\/wiki\/Special:FilePath\/)/,
+      (route) => route.fulfill({ path: 'frontend/public/images/destinations/beirut-small.webp' }),
+    );
+    // The hotel list comes from Google Hotels; tests that need it fulfil their own.
+    await page.route('**/api/hotels/browse', (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: { message: 'Hotel prices could not be checked just now.' } },
+      }),
+    );
     // Hotel picks come from OpenStreetMap; tests that need them fulfil their own.
     await page.route('**/api/hotels/pick', (route) =>
       route.fulfill({

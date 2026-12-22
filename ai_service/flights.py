@@ -13,8 +13,9 @@ from .providers import ProviderError, response_json
 
 
 class FlightSearch(StrictModel):
-    origin: str = Field(pattern=r"^[A-Z]{3}$")
-    destination: str = Field(pattern=r"^[A-Z]{3}$")
+    # One airport code, or up to three of one city ("CIA,FCO"), searched together.
+    origin: str = Field(pattern=r"^[A-Z]{3}(?:,[A-Z]{3}){0,2}$")
+    destination: str = Field(pattern=r"^[A-Z]{3}(?:,[A-Z]{3}){0,2}$")
     departure_date: date
     return_date: date | None
     adults: int = Field(strict=True, ge=1, le=6)
@@ -26,12 +27,13 @@ class FlightSearch(StrictModel):
         if self.currency not in CURRENCIES:
             raise ValueError("Use a supported currency code.")
         if (
-            self.origin == self.destination
+            set(self.origin.split(",")) & set(self.destination.split(","))
             or self.departure_date < datetime.now(timezone.utc).date()
         ):
             raise ValueError("Choose different airports and a future departure date.")
-        if self.return_date and self.return_date <= self.departure_date:
-            raise ValueError("Return must be after departure; choose one-way for same-day travel.")
+        # A day trip flies out and back on the same day.
+        if self.return_date and self.return_date < self.departure_date:
+            raise ValueError("The return flight must be on or after the departure day.")
         if (self.departure_date - datetime.now(timezone.utc).date()).days > 330:
             raise ValueError("Flight search currently supports departures within 330 days.")
         return self
@@ -173,7 +175,7 @@ def google_search(body, client=None):
     if body.non_stop:
         params["stops"] = "1"
     data = live_prices._search(params, client)
-    if not data:
+    if data is None:
         raise ProviderError(
             "Current fares could not be checked just now. Use Google Flights below to see them."
         )
@@ -212,6 +214,10 @@ def google_search(body, client=None):
 def search(body, client=None):
     if not ready() and source() == "Google Flights":
         return google_search(body, client)
+    # The provider takes one airport each way: the first, the main one.
+    body = body.model_copy(
+        update={"origin": body.origin.split(",")[0], "destination": body.destination.split(",")[0]}
+    )
     if not ready():
         raise ProviderError(
             "In-app flight prices are not connected. Use Search current flights to compare fares with the provider."

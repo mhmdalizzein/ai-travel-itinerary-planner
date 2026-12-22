@@ -17,3 +17,11 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .ruff_cache/
+
+# Local working notes and editor-assistant settings (kept on this computer only)
+.notes/
+AGENTS.md
+CLAUDE.md
+.claude/
+.impeccable/
+.taste-skill/

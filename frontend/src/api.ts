@@ -4,6 +4,10 @@ export type User = {
   email: string;
   /** False until the address is confirmed by the emailed link. */
   email_verified?: boolean;
+  /** Changes whenever the profile picture does; null while the default picture shows. */
+  avatar_version?: number | null;
+  /** The account can sign in with Google. */
+  google?: boolean;
 };
 /** Source lookups and edits can take a while; everything else should answer quickly. */
 function timeoutFor(path: string) {

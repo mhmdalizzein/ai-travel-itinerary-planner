@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { request } from '../api';
-import { Arrow } from '../components/Arrow';
 import { ItineraryPreview } from '../planner/ItineraryPreview';
 import { PrintItinerary } from '../planner/PrintItinerary';
 import { TripTools } from '../planner/TripTools';
@@ -36,7 +35,7 @@ export function SharedTrip() {
         <h1>This trip isn’t available</h1>
         <p>{error}</p>
         <Link className="button" to="/plan">
-          Plan your own trip <Arrow />
+          Plan your own trip
         </Link>
       </section>
     );
@@ -63,7 +62,7 @@ export function SharedTrip() {
       <aside className="shared-cta">
         <p>Want a plan like this for your own trip?</p>
         <Link className="button" to="/plan">
-          Start planning <Arrow />
+          Start planning
         </Link>
       </aside>
     </div>

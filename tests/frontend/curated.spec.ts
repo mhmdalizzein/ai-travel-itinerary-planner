@@ -145,8 +145,8 @@ for (const width of [375, 1440])
     test.setTimeout(90000);
     await page.setViewportSize({ width, height: 950 });
     await page.goto('/');
-    await expect(page.locator('.home-preview img')).toBeVisible();
-    for (const image of await page.locator('.home-preview img').all()) {
+    await expect(page.locator('.home-discover img').first()).toBeVisible();
+    for (const image of await page.locator('.home-discover img').all()) {
       await image.scrollIntoViewIfNeeded();
       await expect(image).toHaveJSProperty('complete', true);
       expect(await image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(

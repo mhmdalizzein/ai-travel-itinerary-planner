@@ -64,6 +64,7 @@ test('sign-out hides history and signing back in restores account trips', async 
   await page.goto('/my-trips');
   await expect(page.locator('.saved-trip')).toHaveCount(1);
   await navigation(page).getByRole('link', { name: 'Account', exact: true }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Your whole trip, planned in one place' }),

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Glyph } from '../components/Icon';
 import { useNavigate } from 'react-router-dom';
 import type { Plan } from '../planner/model';
+import { HotelBrowser } from '../planner/HotelBrowser';
 import { useHotelPicks, type Pick, hotelPriceText } from '../planner/hotel-picks';
 import { usePlanner } from '../planner/context';
 import { cityPlan, tripCities } from '../planner/cities';
@@ -60,10 +61,7 @@ export function Hotels() {
           <CityStay key={c.index} plan={plan} city={c.index} guests={guests} multi={multi} />
         ))}
         {!plan.planning?.preferences.stay ? (
-          <p className="flight-note">
-            Booked already? Write “I’m staying at …” in the chat on the itinerary, and each day will
-            start and end there.
-          </p>
+          <p className="flight-note">Booked already? Tell the trip chat where you’re staying.</p>
         ) : null}
       </section>
     </PlanLayout>
@@ -116,15 +114,26 @@ function CityStay({
       ) : null}
 
       {count ? (
-        <BudgetPicks
+        <HotelBrowser
           plan={plan}
-          part={part}
           city={city}
+          name={name}
           firstDay={firstDay}
           multi={multi}
-          guests={guests}
           stayLabel={stay?.label}
           Heading={Heading}
+          fallback={
+            <BudgetPicks
+              plan={plan}
+              part={part}
+              city={city}
+              firstDay={firstDay}
+              multi={multi}
+              guests={guests}
+              stayLabel={stay?.label}
+              Heading={Heading}
+            />
+          }
         />
       ) : null}
 
@@ -132,8 +141,7 @@ function CityStay({
         <div className="stay-area">
           <Heading>Best area{multi ? ` in ${name}` : ' for this plan'}</Heading>
           <p>
-            Your mapped stops centre around <strong>{area.nearest}</strong>. Staying nearby keeps
-            every day’s walks short.
+            Around <strong>{area.nearest}</strong>
           </p>
           {links.nearby ? (
             <a
@@ -154,10 +162,6 @@ function CityStay({
         </Heading>
         {count ? (
           <>
-            <p>
-              Opens each site with {name}, {multi ? 'your nights there' : 'your dates'} and guests
-              filled in. Prices there are live; booking and payment happen on the site you choose.
-            </p>
             <div className="compare-links">
               <a className="button" href={links.booking} target="_blank" rel="noopener noreferrer">
                 Booking.com ↗
@@ -344,13 +348,9 @@ function BudgetPicks({
               ))}
             </ol>
           ) : (
-            <p className="flight-note">
-              No listed hotels close to your stops. Try the sites below.
-            </p>
+            <p className="flight-note">No hotels listed near your stops.</p>
           )}
-          <p className="flight-note">
-            Hotel details from OpenStreetMap. Prices and availability are on the booking site.
-          </p>
+          <p className="flight-note">From OpenStreetMap.</p>
         </>
       ) : null}
     </section>

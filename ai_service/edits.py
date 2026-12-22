@@ -49,11 +49,18 @@ class Day(StrictModel):
     activities: list[Activity] = Field(max_length=100)
 
 
+class ChatTurn(StrictModel):
+    role: Literal["you", "planner"]
+    text: str = Field(min_length=1, max_length=600)
+
+
 class EditRequest(StrictModel):
     _discovery_places: list | None = PrivateAttr(default=None)
     plan: dict
     day_number: int = Field(strict=True, ge=1, le=30)
     message: str = Field(min_length=1, max_length=500)
+    # The last few chat turns, so a follow-up ("I'll just bring my tea") is understood.
+    history: list["ChatTurn"] = Field(default_factory=list, max_length=6)
 
     @field_validator("plan")
     @classmethod

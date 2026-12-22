@@ -23,7 +23,14 @@ function start_ai_job(PDO $pdo, array $body): array
         $day=$body['day_number'] ?? null;
         $message=$body['message'] ?? null;
         if (!is_int($day) || $day<1 || $day>count($plan['days']) || !is_string($message) || !trim($message) || mb_strlen($message)>500) throw new HttpError(422,'Choose a trip day and write a change of up to 500 characters.');
-        $payload=['plan'=>$plan,'day_number'=>$day,'message'=>trim($message)];
+        // The last chat turns, so a follow-up is read as a reply. Plain text only, never stored.
+        $history=[];
+        foreach (array_slice(is_array($body['history'] ?? null) ? $body['history'] : [], -6) as $turn) {
+            $role=is_array($turn) ? ($turn['role'] ?? null) : null;
+            $text=is_array($turn) && is_string($turn['text'] ?? null) ? trim(preg_replace('/\s+/u',' ',$turn['text'])) : '';
+            if (in_array($role,['you','planner'],true) && $text!=='') $history[]=['role'=>$role,'text'=>mb_substr($text,0,600)];
+        }
+        $payload=['plan'=>$plan,'day_number'=>$day,'message'=>trim($message),'history'=>$history];
     }
     $fingerprint=hash('sha256',json_encode([$kind,$payload],JSON_THROW_ON_ERROR));
     foreach (($_SESSION['ai_jobs'] ?? []) as $id=>$job) if ($job['request_id']===$requestId && $job['owner']===$owner) {

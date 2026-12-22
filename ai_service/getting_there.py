@@ -10,8 +10,8 @@ from urllib.parse import quote, urlencode
 
 from pydantic import Field
 
-from .airports import airports_near
-from .geography import resolve_city
+from .airports import airports_near, country_airports
+from .geography import country_only, resolve_city
 from .hotels import TO_EUR
 from .models import StrictModel
 from .planner import distance_km
@@ -134,9 +134,31 @@ def ground_link(origin, destination):
     }
 
 
+def origin_place(text, client=None):
+    """Where the traveller leaves from. A country alone ("syria") is not a question: the search
+    leaves from that country's main airports and finds the cheapest of them."""
+    country = country_only(text)
+    if not country:
+        return resolve_city(text, client)
+    code, name = country
+    ports = country_airports(code)
+    if not ports:
+        raise ValueError(f"Which city in {name}? Type the city or town you are travelling from.")
+    return {
+        "city_name": name,
+        "country_code": code,
+        "country_name": name,
+        "latitude": ports[0]["latitude"],
+        "longitude": ports[0]["longitude"],
+        "airports": ports,
+    }
+
+
 def airports_for(origin, destination):
     """(airports to leave from, airports to land at), nearest first, or None."""
-    froms = airports_near(origin["latitude"], origin["longitude"], radius_km=150, limit=3)
+    froms = origin.get("airports") or airports_near(
+        origin["latitude"], origin["longitude"], radius_km=150, limit=3
+    )
     tos = airports_near(destination["latitude"], destination["longitude"], radius_km=150, limit=3)
     # Fly from your own country's airport when there is one (Beirut, not Damascus).
     froms = [x for x in froms if x["country_code"] == origin["country_code"]] or froms
@@ -152,7 +174,7 @@ def trip_journey(plan, origin_text, client=None):
     dest = details.get("destination") or {}
     if dest.get("latitude") is None or dest.get("longitude") is None:
         raise ValueError("This trip's destination has no map position yet.")
-    origin = resolve_city(origin_text, client)
+    origin = origin_place(origin_text, client)
     destination = {
         "city_name": dest.get("city_name", ""),
         "country_code": dest.get("country_code", ""),
@@ -227,7 +249,11 @@ def _ways(origin, destination, details, currency, one_way=False):
     km = road_km(origin, destination)
     same_country = origin["country_code"] == destination["country_code"]
     options = []
-    road = frozenset((origin["country_code"], destination["country_code"])) not in NO_ROAD
+    road = (
+        frozenset((origin["country_code"], destination["country_code"])) not in NO_ROAD
+        and not origin.get("airports")
+        and not destination.get("airports")
+    )
     if road and km <= 450:
         options.append(taxi(origin, destination, km, currency))
     if road and 25 <= km <= 1500:
@@ -244,7 +270,7 @@ def getting_there(body: GettingThere, client=None):
     dest = details.get("destination") or {}
     if dest.get("latitude") is None or dest.get("longitude") is None:
         raise ValueError("This trip's destination has no map position yet.")
-    origin = resolve_city(body.origin, client)
+    origin = origin_place(body.origin, client)
     destination = {
         "city_name": dest.get("city_name", ""),
         "country_code": dest.get("country_code", ""),
@@ -289,7 +315,9 @@ def getting_there(body: GettingThere, client=None):
             "message": "You're already there: no trip to the start needed.",
         }
     return {
-        "origin": f"{origin['city_name']}, {origin.get('country_name') or origin['country_code']}",
+        "origin": origin["city_name"]
+        if origin.get("airports")
+        else f"{origin['city_name']}, {origin.get('country_name') or origin['country_code']}",
         "distance_km": round(km),
         "same_country": same_country,
         "options": options,

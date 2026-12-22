@@ -6,8 +6,8 @@ import { AuthProvider } from './auth';
 import { TripDraftScope } from './trip-draft';
 import { PlannerScope } from './planner/context';
 import { UnsavedForms } from './components/UnsavedForms';
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/inter';
+import '@fontsource/dm-serif-display';
 import './app.css';
 
 const router = createBrowserRouter([

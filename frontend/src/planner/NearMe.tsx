@@ -86,9 +86,7 @@ export function NearMe({ date, minute }: { date: string; minute: number }) {
   return (
     <section className="near-me" aria-labelledby="near-me-title">
       <h3 id="near-me-title">Near you</h3>
-      <p className="near-me-intro">
-        Find the closest one to where you are now. Your location is used for this search only.
-      </p>
+      <p className="near-me-intro">Your location is used for this search only.</p>
       <div className="near-me-kinds" role="group" aria-label="What are you looking for?">
         {KINDS.map(([kind, name]) => (
           <button
@@ -143,9 +141,7 @@ export function NearMe({ date, minute }: { date: string; minute: number }) {
               </li>
             ))}
           </ul>
-          <p className="today-note">
-            From OpenStreetMap. Distances are straight-line estimates; check hours before you go.
-          </p>
+          <p className="today-note">From OpenStreetMap. Straight-line distances.</p>
         </>
       ) : null}
     </section>

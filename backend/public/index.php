@@ -27,16 +27,18 @@ try {
     require dirname(__DIR__) . '/src/password_reset.php';
     require dirname(__DIR__) . '/src/email_verify.php';
     require dirname(__DIR__) . '/src/ai_jobs.php';
+    require dirname(__DIR__) . '/src/profile.php';
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $routes = [
-        '/api/destinations/resolve' => 'POST', '/api/stays/resolve' => 'POST', '/api/weather' => 'GET', '/api/packing' => 'POST', '/api/hotels/pick' => 'POST', '/api/nearby' => 'POST', '/api/getting-there' => 'POST', '/api/journey' => 'POST', '/api/airports' => 'GET', '/api/airports/near' => 'GET', '/api/shared' => 'GET', '/api/trips/share' => 'POST', '/api/ratings' => 'GET', '/api/ratings/set' => 'POST', '/api/trips/unshare' => 'POST',
+        '/api/destinations/resolve' => 'POST', '/api/stays/resolve' => 'POST', '/api/weather' => 'GET', '/api/packing' => 'POST', '/api/hotels/pick' => 'POST', '/api/hotels/browse' => 'POST', '/api/nearby' => 'POST', '/api/getting-there' => 'POST', '/api/journey' => 'POST', '/api/airports' => 'GET', '/api/airports/near' => 'GET', '/api/shared' => 'GET', '/api/trips/share' => 'POST', '/api/ratings' => 'GET', '/api/ratings/set' => 'POST', '/api/trips/unshare' => 'POST',
         '/api/planning/jobs' => 'POST', '/api/planning/job' => 'GET', '/api/planning/cancel' => 'POST',
         '/api/flights/status' => 'GET', '/api/flights/search' => 'POST',
         '/api/planning/edit-status' => 'GET', '/api/planning/edit' => 'POST',
         '/api/planning/discover' => 'POST', '/api/planning/status' => 'GET', '/api/planning/preview' => 'POST',
         '/api/health' => 'GET', '/api/session' => 'GET', '/api/places' => 'GET',
         '/api/auth/register' => 'POST', '/api/auth/login' => 'POST', '/api/auth/google' => 'POST',
-        '/api/auth/logout' => 'POST', '/api/auth/forgot' => 'POST', '/api/auth/reset' => 'POST', '/api/auth/verify-email' => 'POST', '/api/auth/resend-verification' => 'POST', '/api/account' => 'GET', '/api/workspace' => 'GET',
+        '/api/auth/logout' => 'POST', '/api/auth/forgot' => 'POST', '/api/auth/reset' => 'POST', '/api/auth/verify-email' => 'POST', '/api/auth/resend-verification' => 'POST', '/api/account' => 'GET',
+        '/api/account/avatar' => 'GET', '/api/account/avatar/save' => 'POST', '/api/account/avatar/remove' => 'POST', '/api/account/name' => 'POST', '/api/account/password' => 'POST', '/api/account/delete' => 'POST', '/api/workspace' => 'GET',
         '/api/catalog' => 'GET', '/api/trip-details/validate' => 'POST',
         '/api/trips' => 'GET', '/api/trips/save' => 'POST', '/api/trips/remove' => 'POST',
     ];
@@ -64,7 +66,7 @@ try {
         logout();
         respond(['message' => 'You have signed out.']);
     }
-    if (in_array($path, ['/api/account', '/api/workspace', '/api/trips', '/api/trips/save', '/api/trips/remove', '/api/trips/share', '/api/trips/unshare'], true) && !isset($_SESSION['user_id'])) {
+    if (in_array($path, ['/api/account', '/api/account/avatar', '/api/account/avatar/save', '/api/account/avatar/remove', '/api/account/name', '/api/account/password', '/api/account/delete', '/api/workspace', '/api/trips', '/api/trips/save', '/api/trips/remove', '/api/trips/share', '/api/trips/unshare'], true) && !isset($_SESSION['user_id'])) {
         throw new HttpError(401, 'Please sign in to continue.');
     }
     $pdo = database();
@@ -99,6 +101,8 @@ try {
             respond(nearby_places(json_body(2000, 8)));
         case '/api/hotels/pick':
             respond(trip_hotel_picks($pdo, json_body(2000000, 32)));
+        case '/api/hotels/browse':
+            respond(trip_hotel_browse($pdo, json_body(2000000, 32)));
         case '/api/packing':
             respond(trip_packing_list($pdo, json_body(2000000, 32)));
         case '/api/weather':
@@ -145,6 +149,18 @@ try {
             respond(['user' => current_user($pdo), 'csrf_token' => $_SESSION['csrf_token']], $path === '/api/auth/register' ? 201 : 200);
         case '/api/account':
             respond(['user' => require_user($pdo)]);
+        case '/api/account/avatar':
+            send_avatar($pdo);
+        case '/api/account/avatar/save':
+            respond(save_avatar($pdo, json_body(600000)));
+        case '/api/account/avatar/remove':
+            respond(remove_avatar($pdo));
+        case '/api/account/name':
+            respond(rename_user($pdo, json_body()));
+        case '/api/account/password':
+            respond(change_password($pdo, json_body()));
+        case '/api/account/delete':
+            respond(delete_account($pdo, json_body()));
         case '/api/places':
             $destination = filter_var($_GET['destination_id'] ?? null, FILTER_VALIDATE_INT);
             $places = json_decode(file_get_contents(dirname(__DIR__, 2) . '/database/curated-places.json'), true, 32, JSON_THROW_ON_ERROR);

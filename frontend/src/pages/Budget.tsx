@@ -146,10 +146,7 @@ export function Budget() {
               })}
             </tbody>
           </table>
-          <p className="flight-note">
-            The day you change city includes the journey; its fare is to confirm, so it isn’t
-            counted.
-          </p>
+          <p className="flight-note">Fares between cities aren’t counted.</p>
         </section>
       ) : null}
       <div className="budget-grid">
@@ -287,10 +284,7 @@ export function Budget() {
           </p>
         ) : null}
       </details>
-      <p className="budget-source-note">
-        {isSample(plan) ? 'Example prices are illustrative.' : 'All amounts are estimates.'} Check
-        current prices before you travel.
-      </p>
+      <p className="budget-source-note">{isSample(plan) ? 'Example prices.' : 'Estimates.'}</p>
     </PlanLayout>
   );
 }

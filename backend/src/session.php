@@ -72,7 +72,7 @@ function current_user(PDO $pdo): ?array
     if (!isset($_SESSION['user_id'])) {
         return null;
     }
-    $query = $pdo->prepare('SELECT user_id, full_name, email, email_verified_at, password_hash FROM users WHERE user_id = ?');
+    $query = $pdo->prepare('SELECT user_id, full_name, email, email_verified_at, password_hash, google_sub FROM users WHERE user_id = ?');
     $query->execute([$_SESSION['user_id']]);
     $user = $query->fetch();
     if (!$user || !hash_equals(credential_mark($user['password_hash']), (string)($_SESSION['credential'] ?? ''))) {
@@ -84,6 +84,9 @@ function current_user(PDO $pdo): ?array
     $user['user_id'] = (int) $user['user_id'];
     $user['email_verified'] = $user['email_verified_at'] !== null;
     unset($user['email_verified_at']);
+    $user['google'] = $user['google_sub'] !== null;
+    unset($user['google_sub']);
+    $user['avatar_version'] = function_exists('avatar_version') ? avatar_version($user['user_id']) : null;
     return $user;
 }
 function require_user(PDO $pdo): array

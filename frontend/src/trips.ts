@@ -122,8 +122,11 @@ const countries: Record<string, string> = {
   JP: 'Japan',
   US: 'United States',
 };
+export function countryLabel(city: Destination): string {
+  return city.country_name ?? countries[city.country_code] ?? city.country_code;
+}
 export function cityLabel(city: Destination): string {
-  return `${city.city_name}, ${city.country_name ?? countries[city.country_code] ?? city.country_code}`;
+  return `${city.city_name}, ${countryLabel(city)}`;
 }
 export function dateLabel(value: string): string {
   return new Intl.DateTimeFormat('en-GB', {

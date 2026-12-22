@@ -112,10 +112,10 @@ export default function MapCanvas({
     }
     if (line.length > 1)
       L.polyline(line, {
-        color: '#1d4596',
-        weight: 3,
-        opacity: 0.8,
-        dashArray: '1 7',
+        // Soft black, solid: the route through the stops in the order of the timeline.
+        color: '#2b2826',
+        weight: 4,
+        opacity: 0.85,
         lineCap: 'round',
         interactive: false,
       }).addTo(instance);

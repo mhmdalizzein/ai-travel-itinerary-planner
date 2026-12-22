@@ -17,9 +17,7 @@
     "setup:ai": "node scripts/setup-ai.mjs",
     "test:ai": "node scripts/test-ai.mjs",
     "check:ai": "node scripts/check-ai.mjs",
-    "setup:openai": "node scripts/setup-openai.mjs",
     "test:config": "node --test tests/runtime/*.test.mjs",
-    "verify:openai": "node scripts/verify-openai.mjs",
     "setup:gemini": "node scripts/setup-gemini.mjs",
     "verify:gemini": "node scripts/verify-gemini.mjs",
     "export:ratings": "php backend/bin/export-ratings.php"

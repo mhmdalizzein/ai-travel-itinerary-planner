@@ -3,16 +3,25 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePlanner } from './context';
 import { today } from './live';
 import { tripCities } from './cities';
-import { isSample, allActivities, estimate, money, cents } from './model';
+import { isSample, allActivities, estimate, cents } from './model';
 import { dateLabel, dayCount } from '../trips';
 import { EmptyPlan } from './EmptyPlan';
+import { TripCost } from './TripCost';
 import { useAuth } from '../auth';
 import { destinationMedia, destinationPhoto } from '../data/destinations';
+import { useCityPhoto } from '../media/wiki';
 
 export function PlanLayout({ children, section }: { children: ReactNode; section: string }) {
   const { plan, save, hasChanges, saving, workKept, saveError, removedOpen } = usePlanner();
   const { user } = useAuth();
   const [error, setError] = useState('');
+  // Any city in the world gets a real photo on its banner, credited to where it comes from.
+  const place = plan?.details.destination;
+  const photo = useCityPhoto(
+    place && !destinationMedia[place.destination_id] ? place.city_name : undefined,
+    place?.latitude ?? null,
+    place?.longitude ?? null,
+  );
   // On narrow screens the tab row scrolls: bring the open section's tab into view.
   const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -56,13 +65,20 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
               width="960"
               height="653"
             />
-          ) : (
-            <div className="destination-type-cover">
-              <span>{country}</span>
-              <strong>{destination.city_name}</strong>
-            </div>
-          )}
+          ) : photo ? (
+            <img
+              src={photo.src}
+              alt={`${destination.city_name}, ${country}`}
+              referrerPolicy="no-referrer"
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          ) : null}
         </div>
+        {photo && !destinationMedia[destination.destination_id] ? (
+          <a className="photo-credit" href={photo.page} target="_blank" rel="noreferrer">
+            Photo: {photo.credit}
+          </a>
+        ) : null}
         <div className="planner-heading">
           <div>
             <div className="trip-meta-line">
@@ -78,24 +94,9 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
             <h1>{plan.title}</h1>
             <p className="trip-dates">
               {dateLabel(plan.details.start_date)} – {dateLabel(plan.details.end_date)} · {days}{' '}
-              {days === 1 ? 'day' : 'days'} ·{' '}
-              <Link to="/budget">
-                <span data-testid="itinerary-total">
-                  {total.unknown && !total.known
-                    ? 'Prices to confirm'
-                    : money(total.known, plan.details.currency_code)}
-                </span>{' '}
-                {total.unknown && !total.known ? '' : total.unknown ? 'known costs' : 'estimated'}
-              </Link>
+              {days === 1 ? 'day' : 'days'}
             </p>
-            {over > 0 ? (
-              <p className="over-budget" role="note">
-                About {money(over, plan.details.currency_code)} over your{' '}
-                {money(budget, plan.details.currency_code)} budget, from estimates for sights, meals
-                and local travel (hotel and flights not included). Ask for a change such as “Make
-                day 1 cheaper with free places”.
-              </p>
-            ) : null}
+            <TripCost plan={plan} over={over} />
           </div>
           <div className="save-control">
             {user && removedOpen ? (
@@ -126,6 +127,8 @@ export function PlanLayout({ children, section }: { children: ReactNode; section
             )}
           </div>
         </div>
+        {/* The itinerary puts its day pills here, on the photo. */}
+        {section === 'overview' ? <div className="banner-days" id="banner-days" /> : null}
       </div>
       {error || saveError ? (
         <div className="form-error" role="alert">

@@ -3,10 +3,12 @@ import { type ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { accountLink } from './account-entry';
 import { Header, LogoMark, RouteFocus, SessionGate } from './components/Layout';
+import { HeaderEdge, Reveal } from './components/Reveal';
 import { useAuth } from './auth';
 import { Home } from './pages/Home';
 import { AuthPage } from './pages/AuthPage';
 import { Account } from './pages/Account';
+import { AccountSettings } from './pages/AccountSettings';
 import { GuidedPlanner } from './pages/GuidedPlanner';
 import { StartTrip } from './pages/StartTrip';
 import { PlannerEntry } from './pages/PlannerEntry';
@@ -54,6 +56,8 @@ export default function App() {
         Skip to content
       </a>
       <RouteFocus />
+      <Reveal />
+      <HeaderEdge />
       <Header />
       <VerifyBanner />
       <main id="main-content" tabIndex={-1}>
@@ -126,6 +130,14 @@ export default function App() {
               element={
                 <AccountGate next="account">
                   <Account />
+                </AccountGate>
+              }
+            />
+            <Route
+              path="/account/settings"
+              element={
+                <AccountGate next="account">
+                  <AccountSettings />
                 </AccountGate>
               }
             />

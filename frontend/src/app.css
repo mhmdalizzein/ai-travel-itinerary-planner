@@ -5,51 +5,64 @@
    ========================================================================== */
 
 :root {
-  /* Azulejo: white plaster, tile-blue ink and a sun-yellow highlight.
-     Blue is every primary action and the day's route; yellow marks what is selected,
-     so a stop on the schedule and its pin on the map light up together. */
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-muted: #f1f4f9;
-  --ink: #0f1d33;
-  --ink-soft: #2b3a52;
-  --muted: #586579;
-  --line: #e1e6ef;
-  --line-strong: #c6cfdd;
-  /* Tile blue: actions and the route */
-  --brand: #1d4596;
-  --brand-hover: #163677;
-  --brand-soft: #e9effb;
-  --brand-line: #c2d0ef;
-  /* Sun: the selected stop and its pin, highlights */
-  --accent: #f4b31a;
-  --accent-strong: #8a5b00;
-  --accent-soft: #fff4d6;
-  --sun: #f4b31a;
-  --sun-soft: #fff6dc;
-  --night: #0f1d33;
-  --sand: #f1f4f9;
-  --sand-line: #e1e6ef;
+  /* Explorer's notebook: warm paper, ink text, one soft black for every action. */
+  --bg: #faf2ec; /* parchment cream canvas */
+  --surface: #ffffff; /* paper white cards, inputs */
+  --surface-muted: #f4ebe3; /* hover, quiet bands */
+  --ink: #1b1917; /* warm ink: text and headlines */
+  --ink-soft: #2e2a27;
+  --muted: #6b645e; /* helper text and metadata (AA on cream and white) */
+  --line: #e5e5e5; /* mist: card edges and dividers */
+  --line-strong: #d9d2ca;
+  --line-hover: #a8a09a;
+  --lavender: #b8b0a9; /* warm grey hairlines, tag outlines, link underlines */
+  /* Structure (active tabs, pins, numbers) is ink; links are ink with a lavender underline. */
+  --brand: #2b2826;
+  --brand-hover: #1b1917;
+  --brand-soft: #f1e9e2;
+  --brand-line: #d9d2ca;
+  /* One soft black for every action, highlight and underline. */
+  --cta: #2b2826;
+  --cta-hover: #1b1917;
+  --accent: #2b2826;
+  --accent-strong: #2b2826;
+  --accent-soft: #f1e9e2;
+  --sun: #2b2826;
+  --sun-soft: #f1e9e2;
+  --tag-transit-bg: transparent;
+  --tag-transit: #1b1917;
+  --tag-stay-bg: transparent;
+  --tag-stay: #1b1917;
+  --tag-food-bg: transparent;
+  --tag-food: #1b1917;
+  --tag-activity-bg: transparent;
+  --tag-activity: #1b1917;
+  --sea: #2f6b4f;
+  --night: #1b1917;
+  --sand: #f4ebe3;
+  --sand-line: #e5e5e5;
   --danger: #b3261e;
   --danger-soft: #fdecea;
-  --success: #1f7a4d;
-  --success-soft: #e4f3ea;
+  --success: #2f6b4f;
+  --success-soft: #e6f1ea;
 
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --round: 8px;
-  --shadow-sm: 0 1px 2px rgb(15 29 51 / 7%);
-  --shadow: 0 1px 2px rgb(15 29 51 / 6%), 0 6px 18px rgb(15 29 51 / 7%);
-  --shadow-lg: 0 18px 44px rgb(15 29 51 / 18%);
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 12px;
+  --radius-button: 16px;
+  --round: 999px;
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 10%);
+  --shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 1px 4px rgb(0 0 0 / 10%);
+  --shadow-lg: 0 0 0 1px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 12%);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   --page: 1240px;
   --gutter: clamp(1rem, 4vw, 2rem);
-  --font-display: 'Bricolage Grotesque Variable', 'Instrument Sans Variable', system-ui, sans-serif;
+  /* One sans: heavy for headings, regular to read. */
+  --font-display: 'DM Serif Display', Georgia, serif;
   --font-text:
-    'Instrument Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
-    sans-serif;
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   font-family: var(--font-text);
   font-size: 16px;
@@ -207,9 +220,9 @@ svg {
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.6rem 1.15rem;
-  border: 1px solid var(--brand);
+  border: 1px solid var(--cta);
   border-radius: var(--round);
-  background: var(--brand);
+  background: var(--cta);
   color: #fff;
   font-weight: 600;
   font-size: 1rem;
@@ -225,14 +238,14 @@ svg {
     box-shadow 0.2s var(--ease);
 }
 .button:hover {
-  box-shadow: 0 4px 14px rgb(29 69 150 / 22%);
-  background: var(--brand-hover);
-  border-color: var(--brand-hover);
+  box-shadow: 0 4px 14px rgb(249 115 22 / 25%);
+  background: var(--cta-hover);
+  border-color: var(--cta-hover);
 }
 .button:disabled,
 .button[aria-disabled='true'] {
-  background: #8a94a6;
-  border-color: #8a94a6;
+  background: #a6a6ab;
+  border-color: #a6a6ab;
   color: #fff;
   box-shadow: none;
 }
@@ -367,7 +380,7 @@ textarea:hover {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #6f7b80;
+  color: #6a6e73;
 }
 input:focus,
 select:focus,
@@ -689,117 +702,46 @@ input[type='checkbox'] {
 }
 
 /* ---------- Home ---------- */
+/* White and centred: one heavy headline, one orange button, then a real planned day. */
 .home-hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  padding-top: clamp(0.5rem, 3vw, 2rem);
+  justify-items: center;
+  gap: 1.25rem;
+  padding-top: clamp(1.5rem, 5vw, 4rem);
+  text-align: center;
 }
 .hero-copy {
   display: grid;
+  justify-items: center;
   gap: 1.25rem;
-  animation: rise 0.6s var(--ease) both;
 }
 .home-hero h1 {
-  max-width: 13ch;
-  font-size: clamp(2.4rem, 1.5rem + 3vw, 3.9rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  max-width: 15ch;
+  font-size: clamp(2.6rem, 1.4rem + 4vw, 4.75rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 .hero-copy > p {
-  max-width: 34rem;
-  color: var(--ink-soft);
-  font-size: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+  max-width: 42rem;
+  color: var(--muted);
+  font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem);
 }
 .hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
 }
 .button.home-start {
-  min-height: 3.4rem;
-  padding-inline: 1.9rem;
-  font-size: 1.1rem;
+  min-height: 3.5rem;
+  padding-inline: 2.25rem;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
-.hero-photos {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.45fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 0.75rem;
-  height: clamp(340px, 42vw, 520px);
-}
-.hero-frame {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface-muted);
-  animation: rise 0.7s var(--ease) both;
-}
-.hero-frame.frame-0 {
-  grid-row: 1 / 3;
-}
-.hero-frame.frame-1 {
-  animation-delay: 0.08s;
-}
-.hero-frame.frame-2 {
-  animation-delay: 0.16s;
-}
-.hero-slide {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transform: scale(1.04);
-}
-.hero-slide.prev {
-  z-index: 1;
-  opacity: 1;
-  transform: scale(1);
-}
-.hero-slide.shown {
-  z-index: 2;
-  opacity: 1;
-  transform: scale(1);
-  animation:
-    slide-fade 1.4s cubic-bezier(0.45, 0, 0.25, 1),
-    slide-settle 6s cubic-bezier(0.2, 0.6, 0.3, 1);
-}
-@keyframes slide-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes slide-settle {
-  from {
-    transform: scale(1.04);
-  }
-}
-@media (max-width: 860px) {
-  .home-hero {
-    grid-template-columns: 1fr;
-  }
-  .hero-photos {
-    height: clamp(280px, 70vw, 420px);
-  }
-}
-@media (max-width: 520px) {
-  .hero-photos {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr;
-    height: clamp(360px, 118vw, 500px);
-  }
-  .hero-frame.frame-1,
-  .hero-frame.frame-2 {
-    display: none;
-  }
-  .hero-frame.frame-0 {
-    grid-row: auto;
-  }
+.hero-actions .text-link {
+  color: var(--ink);
+  font-weight: 650;
 }
 
 .home-section-head {
@@ -818,23 +760,6 @@ input[type='checkbox'] {
   color: var(--muted);
 }
 
-.home-demo {
-  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.6fr);
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 3rem);
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  border-radius: var(--radius-lg);
-  background: var(--night);
-  color: #e8eef0;
-}
-.home-demo h2,
-.home-demo h3 {
-  color: #fff;
-}
-.home-demo h2 {
-  font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.2rem);
-  letter-spacing: -0.035em;
-}
 .demo-steps {
   display: grid;
   gap: 1.1rem;
@@ -865,7 +790,7 @@ input[type='checkbox'] {
   font-size: 1.05rem;
 }
 .demo-steps p {
-  color: #b9c6cb;
+  color: #c4c4c8;
   font-size: 1rem;
 }
 .home-preview {
@@ -888,7 +813,7 @@ input[type='checkbox'] {
   padding: 0.35rem 0.75rem;
   border: 0;
   border-radius: var(--radius-sm);
-  background: rgb(15 29 51 / 78%);
+  background: rgb(0 0 0 / 78%);
   color: #fff;
   font-size: 0.85rem;
   font-weight: 700;
@@ -898,11 +823,6 @@ input[type='checkbox'] {
 .demo-toggle:hover,
 .demo-toggle:focus-visible {
   opacity: 1;
-}
-@media (max-width: 860px) {
-  .home-demo {
-    grid-template-columns: 1fr;
-  }
 }
 
 .discover-grid {
@@ -1695,7 +1615,7 @@ progress::-moz-progress-bar {
   gap: 0.1rem;
   padding: 0.55rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink, inherit);
   font-weight: 700;
@@ -2331,7 +2251,7 @@ progress::-moz-progress-bar {
   background: var(--brand);
   color: #fff;
   font: 700 14px/1 var(--font-text);
-  box-shadow: 0 3px 10px rgb(15 29 51 / 35%);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 35%);
   transition:
     transform 0.2s var(--ease),
     background 0.2s;
@@ -2619,7 +2539,7 @@ progress::-moz-progress-bar {
   color: #fff;
 }
 .budget-overview span {
-  color: #b9c6cb;
+  color: #c4c4c8;
 }
 .budget-overview strong {
   display: block;
@@ -2629,7 +2549,7 @@ progress::-moz-progress-bar {
   font-variant-numeric: tabular-nums;
 }
 .budget-overview p {
-  color: #b9c6cb;
+  color: #c4c4c8;
 }
 .budget-overview.over-budget .budget-balance strong {
   color: #ff9b85;
@@ -2737,7 +2657,7 @@ progress::-moz-progress-bar {
 }
 .category-dot.local_travel,
 .category-chart .local_travel {
-  background: var(--sun);
+  background: var(--sea);
 }
 .category-chart {
   display: flex;
@@ -3199,11 +3119,11 @@ progress::-moz-progress-bar {
   padding: clamp(1.25rem, 5vw, 2.25rem);
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  border-top: 4px solid var(--brand);
+  border-top: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
   box-shadow:
-    0 1px 2px rgb(15 29 51 / 8%),
-    0 14px 36px rgb(15 29 51 / 10%);
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 14px 36px rgb(0 0 0 / 10%);
 }
 .auth-card form,
 .auth-card fieldset {
@@ -4541,7 +4461,7 @@ progress::-moz-progress-bar {
   align-items: center;
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 .trip-leg-icon {
@@ -4693,293 +4613,2293 @@ progress::-moz-progress-bar {
 }
 
 /* ======================================================================
-   Azulejo trip workspace
-   The trip opens on its city: a photo banner with the title on it. Below,
-   the day reads as a route on the left, and the map and the change box
-   stay beside it on the right. Tile blue is the route; sun yellow marks the
-   stop you picked, on the schedule and on the map at once.
+   Trip workspace (owner's spec, 20 December)
+   Alabaster canvas, white cards, ocean blue for structure (tabs, pins,
+   route, links), sunset coral for the main action and the pin of the card
+   under your pointer. Desktop: 55% timeline, 45% sticky full-height map.
    ====================================================================== */
 
-/* Trip banner: the destination photo carries the title. */
+/* Top bar: logo left, the trip and its dates in the centre, the action right. */
+.site-header {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+.site-header[data-trip] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.header-trip {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  line-height: 1.25;
+  text-align: center;
+}
+.header-trip strong {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-trip span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.site-header[data-trip] .header-account-link {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.button {
+  font-weight: 700;
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (max-width: 900px) {
+  .header-trip {
+    display: none;
+  }
+  .site-header[data-trip] {
+    display: flex;
+  }
+}
+
+/* Trip banner: the destination photo under a slate gradient, details and day pills in white. */
 .trip-summary-header {
   position: relative;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'banner';
-  min-height: clamp(14rem, 24vw, 19rem);
-  border-radius: 20px;
+  display: grid;
+  align-content: end;
+  gap: 1.25rem;
+  min-height: clamp(15rem, 24vw, 19rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
   overflow: hidden;
-  isolation: isolate;
+  border: 0;
+  border-radius: 12px;
   background: var(--night);
-  align-items: end;
+  color: #fff;
 }
-.trip-summary-header > .trip-cover,
-.trip-summary-header > .planner-heading {
-  grid-area: banner;
-}
-.trip-summary-header > .trip-cover {
+.trip-summary-header .trip-cover {
   position: absolute;
   inset: 0;
-  aspect-ratio: auto;
-  height: 100%;
+  z-index: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
   border-radius: 0;
-  box-shadow: none;
-  background: var(--brand);
 }
-.trip-summary-header > .trip-cover::after {
+.trip-summary-header .trip-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+.trip-summary-header .trip-cover::after {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgb(15 29 51 / 0%) 25%, rgb(15 29 51 / 82%) 100%),
-    linear-gradient(90deg, rgb(15 29 51 / 45%) 0%, rgb(15 29 51 / 0%) 60%);
+  background: linear-gradient(
+    180deg,
+    rgb(27 25 23 / 25%) 0%,
+    rgb(27 25 23 / 55%) 45%,
+    rgb(27 25 23 / 80%) 100%
+  );
 }
-.trip-cover .destination-type-cover {
-  display: none;
-}
-.trip-summary-header > .planner-heading {
+.trip-summary-header > :not(.trip-cover) {
   position: relative;
   z-index: 1;
-  align-items: flex-end;
-  padding: clamp(1.25rem, 3vw, 2.25rem);
-  color: #fff;
 }
-.trip-summary-header .planner-heading h1 {
+.trip-summary-header .planner-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.trip-summary-header h1 {
+  margin: 0.15rem 0 0.35rem;
   color: #fff;
-  font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem);
-  text-wrap: balance;
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+  letter-spacing: -0.03em;
 }
 .trip-summary-header .destination-label,
 .trip-summary-header .trip-dates,
-.trip-summary-header .save-control p {
-  color: rgb(255 255 255 / 86%);
+.trip-summary-header .trip-dates a {
+  color: rgb(255 255 255 / 88%);
 }
 .trip-summary-header .trip-dates a {
-  color: #fff;
-}
-.trip-summary-header .sample-tag {
-  background: var(--sun);
-  border-color: var(--sun);
-  color: var(--night);
+  font-weight: 700;
+  text-decoration-color: rgb(255 255 255 / 45%);
 }
 .trip-summary-header .over-budget {
   max-width: 44rem;
-  margin-top: 0.4rem;
-  padding: 0.5rem 0.8rem;
-  border: 0;
-  border-left: 3px solid var(--sun);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: rgb(15 29 51 / 55%);
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 14%);
   color: #fff;
-  font-size: 0.95rem;
-  backdrop-filter: blur(6px);
 }
-.trip-summary-header .save-control a,
-.trip-summary-header .save-control .text-button {
+.trip-summary-header .sample-tag {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--round);
+  background: rgb(255 255 255 / 20%);
   color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 .trip-summary-header .save-signin {
-  padding: 0.55rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.1rem;
   border-radius: var(--round);
   background: #fff;
-  color: var(--brand) !important;
+  color: var(--ink);
   font-weight: 700;
   text-decoration: none;
 }
-.trip-summary-header .save-signin:hover {
-  background: var(--brand-soft);
+.trip-summary-header .save-indicator {
+  color: #fff;
+}
+.trip-summary-header .destination-type-cover {
+  display: none;
 }
 
-/* Sections under the banner */
-.plan-tabs a.active {
+/* Day pills: All days, then each day. Ocean blue marks the one shown. */
+.banner-day-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.banner-day-pills .day-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+.banner-day-pills button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--surface);
   color: var(--ink);
-  border-bottom: 3px solid var(--sun);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+.banner-day-pills button span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.banner-day-pills button:hover {
+  border-color: var(--line-hover);
+}
+.banner-day-pills button:active {
+  transform: scale(0.97);
+}
+.banner-day-pills button[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.banner-day-pills button[aria-pressed='true'] span {
+  color: rgb(255 255 255 / 85%);
+}
+.banner-day-pills button:focus-visible {
+  outline: 3px solid var(--brand-line);
+  outline-offset: 2px;
+}
+/* On the photo the resting pills are glass so the city still shows through. */
+.trip-summary-header .banner-day-pills button:not([aria-pressed='true']) {
+  border-color: rgb(255 255 255 / 35%);
+  background: rgb(27 25 23 / 35%);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.trip-summary-header .banner-day-pills button:not([aria-pressed='true']) span {
+  color: rgb(255 255 255 / 75%);
+}
+.trip-summary-header .banner-day-pills button:not([aria-pressed='true']):hover {
+  border-color: #fff;
+  background: rgb(27 25 23 / 55%);
+}
+.itinerary-preview > .banner-day-pills {
+  margin-bottom: 1rem;
 }
 
-/* Days: a strip of dated tiles. The open day is solid tile blue. */
-.preview-day-tabs {
-  gap: 0.4rem;
-}
-.preview-day-tabs button {
-  min-width: 7.25rem;
-  padding: 0.6rem 1rem 0.65rem;
-  border-radius: 12px;
-  border-color: var(--line);
-}
-.preview-day-tabs button strong {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-}
-.preview-day-tabs button[aria-pressed='true'] {
-  box-shadow: inset 0 -3px 0 var(--sun);
-}
-
-/* The workspace: day on the left; map and change box together on the right. */
+/* Workspace: 55% timeline, 45% map that stays in view. */
 .preview-workspace[data-side='true'] {
-  grid-template-columns: minmax(0, 1.2fr) minmax(22rem, 1fr);
-}
-.preview-side {
   display: grid;
-  gap: 1rem;
-  align-content: start;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.preview-workspace[data-side='true'] .preview-side {
   position: sticky;
-  top: 5.25rem;
-  max-height: calc(100vh - 6.25rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  border-radius: var(--radius-lg);
+  top: 5rem;
+  height: calc(100vh - 6rem);
+  min-height: 26rem;
 }
 .preview-side .preview-map {
-  position: static;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.preview-side .preview-map[hidden] {
+  display: none;
 }
 .preview-side .day-map {
-  border-color: var(--line);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.preview-side .map-panel-title {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.preview-side .map-canvas-wrap {
+  flex: 1;
+  min-height: 0;
 }
 .preview-side .map-canvas-wrap,
 .preview-side .map-canvas {
-  height: clamp(15rem, 38vh, 21rem);
-  min-height: 0;
+  height: 100%;
+  border-radius: 0;
 }
-.preview-side .google-route-actions {
-  padding: 0 1.1rem 0.75rem;
-}
-.preview-side .trip-chat {
-  gap: 0.75rem;
-  padding: 1.1rem;
-  background: var(--surface-muted);
-  border-color: transparent;
-}
-.preview-side .trip-chat h2 {
-  font-size: 1.2rem;
+.preview-side .google-route-actions,
+.preview-side .map-footnote {
+  padding: 0.6rem 1rem;
 }
 @media (max-width: 1100px) {
   .preview-workspace[data-side='true'] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .preview-side {
+  /* Small screens: the map is a view you open above the timeline. */
+  .preview-workspace[data-side='true'] .preview-side {
     position: static;
-    max-height: none;
-    overflow: visible;
+    order: -1;
+    height: auto;
+    min-height: 0;
+  }
+  .preview-side .map-canvas-wrap,
+  .preview-side .map-canvas {
+    height: clamp(16rem, 55vh, 26rem);
   }
 }
 
-/* The schedule: plain white, the route line in tile blue. */
+/* The day heading above the timeline */
 .preview-schedule {
-  border-color: var(--line);
-}
-.preview-day-heading h3 {
-  font-size: 1.45rem;
-}
-.preview-table td:not(.preview-price)::before {
-  border-left: 2px dashed var(--brand-line);
-}
-.preview-table tr:hover {
-  background: var(--surface-muted);
-}
-/* The stop you picked: sun yellow here and on its pin. */
-.preview-table tr.selected {
-  background: var(--sun-soft);
-  box-shadow: inset 4px 0 0 var(--sun);
-}
-.preview-table tr.selected .preview-stop-name .location-number {
-  background: var(--sun);
-  color: var(--night);
-  box-shadow: 0 0 0 4px var(--sun-soft);
-}
-.preview-table tr.selected .preview-transfer {
-  background: #fff;
-}
-.location-number {
-  background: var(--brand);
-}
-.preview-stop-name strong {
-  font-family: var(--font-display);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.preview-table .stop-links {
-  gap: 0.9rem;
-  font-size: 0.92rem;
-}
-.preview-price {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Pins: numbered sights in tile blue, meals and breaks as small dots. */
-.trip-marker.frame {
-  transform: scale(0.55);
-  background: var(--ink-soft);
-}
-.trip-marker.selected {
-  background: var(--sun);
-  color: var(--night);
-  border-color: #fff;
-  transform: scale(1.25);
-}
-.trip-marker.frame.selected {
-  transform: scale(0.8);
-}
-.trip-marker.stay-marker {
-  background: var(--night);
-}
-@media (prefers-reduced-motion: reduce) {
-  .trip-marker,
-  .preview-table tr {
-    transition: none;
-  }
-}
-
-/* Trip setup: one question card in front, the answers so far as a quiet side note. */
-.question-card {
-  border-color: var(--line);
-  box-shadow:
-    0 1px 2px rgb(15 29 51 / 5%),
-    0 10px 30px rgb(15 29 51 / 6%);
-}
-.wizard-outline .trip-outline {
-  background: var(--surface-muted);
-  border-color: transparent;
+  display: grid;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
   box-shadow: none;
 }
-.wizard-progress button[aria-current='step']::before {
-  background: linear-gradient(90deg, var(--brand) 70%, var(--sun) 70%);
+.preview-day-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0;
+  border: 0;
 }
-.step-count {
-  color: var(--brand);
-  font-weight: 700;
+.preview-day-heading h3 {
+  font-size: 1.35rem;
 }
-input[type='text'],
-input[type='email'],
-input[type='password'],
-input[type='date'],
-input[type='time'],
-input[type='number'],
-input:not([type]),
-select,
-textarea {
-  border-color: var(--line-strong);
-}
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  border-color: var(--brand);
-  outline: 3px solid rgb(29 69 150 / 22%);
-  outline-offset: 0;
+.preview-day-heading p {
+  color: var(--muted);
 }
 
-/* A schedule number is a button: it lights up the same pin on the map. */
+/* Collapsible day groups in All days */
+.day-group {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.day-group > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.4rem 0 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+.day-group > summary::-webkit-details-marker {
+  display: none;
+}
+.day-group > summary::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-0.15rem) rotate(45deg);
+  transition: transform 0.2s var(--ease-out);
+}
+.day-group:not([open]) > summary::before {
+  transform: rotate(-45deg);
+}
+.day-group > summary strong {
+  font-size: 1.15rem;
+}
+.day-group > summary span {
+  color: var(--muted);
+}
+
+/* Timeline: each stop is a white card on a slate line with a numbered blue marker. */
+.preview-table {
+  padding: 0;
+}
+.preview-table tbody {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 2.6rem;
+}
+.preview-table tbody::before {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  bottom: 1.25rem;
+  left: 0.95rem;
+  width: 2px;
+  background: var(--line-strong);
+}
+.preview-table tr {
+  position: relative;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.preview-table tr:hover,
+.preview-table tr.selected {
+  border-color: var(--line-hover);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.preview-table tr:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.preview-table th,
+.preview-table td {
+  padding: 0;
+}
+.preview-table th time {
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 1.05rem;
+}
+.preview-table td:not(.preview-price) {
+  position: static;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding-left: 0;
+}
+.preview-table td:not(.preview-price)::before {
+  display: none;
+}
+/* The marker sits on the line, outside the card. */
+.preview-stop-name {
+  min-height: 0;
+}
+.preview-stop-name .location-number {
+  position: absolute;
+  top: 1rem;
+  left: calc(-2.6rem + 0.95rem + 1px - 0.9rem);
+  width: 1.8rem;
+  height: 1.8rem;
+  transform: none;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.preview-stop-name .location-number.frame {
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 0 0 4px var(--bg);
+}
+.preview-table tr:hover .preview-stop-name .location-number,
+.preview-table tr.selected .preview-stop-name .location-number:not(.frame) {
+  background: var(--cta);
+  transform: none;
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.preview-table tr:hover .preview-stop-name .location-number.frame {
+  background: var(--surface);
+}
 button.location-number {
   border: 0;
   padding: 0;
-  color: #fff;
   font: inherit;
+  font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-}
-button.location-number:hover {
-  background: var(--brand-hover);
 }
 button.location-number:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
+}
+.preview-stop-name strong {
+  font-size: 1.05rem;
+}
+.preview-transfer {
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.preview-table tr:hover .preview-transfer,
+.preview-table tr.selected .preview-transfer {
+  background: none;
+}
+.stop-meta,
+.stop-hours {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.stop-links a,
+.preview-transfer a {
+  color: var(--brand);
+}
+.preview-table td.preview-price {
+  color: var(--ink);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Category tags: soft tint, dark text. */
+.category-tag {
+  justify-self: start;
+  padding: 0.12rem 0.6rem;
+  border-radius: var(--round);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.category-tag.transit {
+  background: var(--tag-transit-bg);
+  color: var(--tag-transit);
+}
+.category-tag.stay {
+  background: var(--tag-stay-bg);
+  color: var(--tag-stay);
+}
+.category-tag.food {
+  background: var(--tag-food-bg);
+  color: var(--tag-food);
+}
+.category-tag.activity {
+  background: var(--tag-activity-bg);
+  color: var(--tag-activity);
+}
+
+/* Map pins: ocean blue, numbered like the timeline; the card under the pointer turns its pin coral. */
+.trip-marker {
+  background: var(--brand);
+  font-family: var(--font-text);
+}
+.trip-marker.frame {
+  transform: scale(0.55);
+  background: var(--muted);
+  color: transparent;
+}
+.trip-marker.selected {
+  background: var(--cta);
+  color: #fff;
+  transform: scale(1.2);
+}
+.stay-marker {
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .trip-marker,
+  .preview-table tr,
+  .banner-day-pills button {
+    transition: none;
+  }
+}
+
+/* The change box sits under the days, in the timeline column. */
+.preview-schedule .trip-chat {
+  margin-top: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+@media (max-width: 640px) {
+  .preview-table tr {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .preview-table th {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+}
+.trip-summary-header {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+}
+.trip-summary-header > * {
+  grid-area: auto;
+}
+.trip-summary-header .planner-heading {
+  width: 100%;
+  grid-template-columns: none;
+}
+.trip-summary-header .planner-heading > div:first-child {
+  flex: 1 1 28rem;
+  max-width: none;
+}
+.trip-summary-header .trip-cover {
+  grid-area: auto;
+}
+/* The number circle hangs on the timeline line, left of the card. */
+.preview-table .preview-stop-name {
+  position: static;
+}
+.trip-summary-header .trip-cover {
+  aspect-ratio: auto;
+}
+
+/* ======================================================================
+   Explorer's notebook (owner's design system, 20 December)
+   Warm cream paper, white cards that lift off it, a high-contrast serif for
+   headlines over a tuned Inter, ink for structure, a slate-lavender hairline
+   for links and outlines, and one soft black for every action.
+   ====================================================================== */
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv06', 'cv11';
+}
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.08;
+}
+h1 {
+  font-size: clamp(2.5rem, 1.6rem + 3vw, 3.5rem);
+}
+h2 {
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+}
+h3,
+h4 {
+  font-family: var(--font-text);
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+h3 {
+  font-size: 1.1875rem;
+}
+strong,
+b {
+  font-weight: 600;
+}
+
+/* Links: ink text, lavender underline that turns ink on hover. */
+.text-link,
+main a:not(.button):not([class*='card']):not(.nav-link):not(.brand):not([aria-current]) {
+  color: var(--ink);
+  text-decoration-color: var(--lavender);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.15s ease;
+}
+.text-link:hover,
+main a:not(.button):not([class*='card']):not(.nav-link):not(.brand):not([aria-current]):hover {
+  text-decoration-color: var(--ink);
+}
+:focus-visible {
+  outline: 2px solid var(--cta);
+  outline-offset: 2px;
+}
+
+/* Buttons: 16px radius, Inter 550. Every button is the same soft black. */
+.button {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-button);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 550;
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+.button:hover {
+  border-color: #000;
+  background: #000;
+  box-shadow: none;
+}
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.button.secondary {
+  border-color: var(--lavender);
+  background: transparent;
+  color: var(--ink);
+}
+.button.secondary:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.home-start,
+.wizard-actions .button:not(.secondary),
+.guided-actions .button:not(.secondary) {
+  border-color: var(--cta);
+  background: var(--cta);
+}
+.home-start:hover,
+.wizard-actions .button:not(.secondary):hover,
+.guided-actions .button:not(.secondary):hover {
+  border-color: var(--cta-hover);
+  background: var(--cta-hover);
+}
+.site-header .button.secondary,
+.site-header[data-trip] .header-account-link {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Navigation floats on the paper. */
+.site-header {
+  border-bottom-color: transparent;
+  background: rgb(250 242 236 / 92%);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s ease;
+}
+.site-header[data-scrolled] {
+  border-bottom-color: var(--line);
+}
+.nav-link {
+  color: var(--ink);
+  font-weight: 450;
+}
+.nav-link.active {
+  font-weight: 550;
+}
+
+/* Cards: white on cream, a mist edge and a whisper of shadow. */
+.discover-card,
+.guide-card,
+.auth-card,
+.trip-chat,
+.preview-side .preview-map,
+.preview-table tr,
+.wizard-card,
+.trip-check,
+.flight-option,
+.hotel-option {
+  border-color: var(--line);
+  border-radius: 12px;
+}
+input,
+textarea,
+select {
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: #222;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #8a837d;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--cta);
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--cta);
+}
+
+/* Home: a magazine opening, centred. */
+.home-hero h1 {
+  max-width: 14ch;
+  margin-inline: auto;
+  font-size: clamp(3rem, 1.8rem + 4.6vw, 5rem);
+}
+.home-hero .hero-copy p {
+  font-size: 1.1875rem;
+  line-height: 1.56;
+}
+
+/* Trip banner: warm ink gradient. */
+.trip-summary-header .trip-cover::after {
+  background: linear-gradient(
+    180deg,
+    rgb(27 25 23 / 20%) 0%,
+    rgb(27 25 23 / 50%) 45%,
+    rgb(27 25 23 / 78%) 100%
+  );
+}
+.trip-summary-header h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+}
+.banner-day-pills button {
+  border-radius: var(--radius-button);
+}
+.banner-day-pills button[aria-pressed='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: var(--ink);
+}
+.banner-day-pills button[aria-pressed='true'] span {
+  color: var(--muted);
+}
+.itinerary-preview > .banner-day-pills button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.itinerary-preview > .banner-day-pills button[aria-pressed='true'] span {
+  color: rgb(255 255 255 / 80%);
+}
+
+/* Timeline: black numbers on a warm grey hairline; the stop under the pointer gets a ring. */
+.preview-table tbody::before {
+  width: 1px;
+  background: var(--lavender);
+}
+.preview-stop-name .location-number {
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.preview-table tr:hover .preview-stop-name .location-number,
+.preview-table tr.selected .preview-stop-name .location-number:not(.frame) {
+  background: var(--cta);
+}
+.preview-table tr:hover,
+.preview-table tr.selected {
+  border-color: var(--lavender);
+  box-shadow: var(--shadow);
+}
+.category-tag {
+  border: 1px solid var(--lavender);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+.trip-marker {
+  background: var(--ink);
+}
+.trip-marker.selected {
+  background: var(--cta);
+}
+.plan-tabs a.active,
+.plan-tabs a[aria-current='page'] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Micro motion: sections and cards rise 12px into place as they scroll into view (Reveal.tsx). */
+[data-reveal='wait'] {
+  opacity: 0;
+  transform: translateY(12px);
+}
+[data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.45s ease var(--reveal-delay, 0ms),
+    transform 0.55s var(--ease-out) var(--reveal-delay, 0ms);
+}
+/* The Home opening: one short entrance, headline first. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.home-hero h1,
+.home-hero .hero-copy p,
+.home-hero .hero-actions {
+  animation: rise-in 0.6s var(--ease-out) both;
+}
+.home-hero .hero-copy p {
+  animation-delay: 70ms;
+}
+.home-hero .hero-actions {
+  animation-delay: 140ms;
+}
+/* Cards answer the pointer with a 2px lift; only where there is a real pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .discover-card,
+  .guide-card {
+    transition:
+      transform 0.2s var(--ease-out),
+      box-shadow 0.2s ease;
+  }
+  .discover-card:hover,
+  .guide-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+  }
+  .discover-card img,
+  .guide-card img {
+    transition: transform 0.4s var(--ease-out);
+  }
+  .discover-card:hover img,
+  .guide-card:hover img {
+    transform: scale(1.03);
+  }
+}
+.faq summary::after {
+  transition: transform 0.2s var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  .home-hero h1,
+  .home-hero .hero-copy p,
+  .home-hero .hero-actions {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Home: the Istanbul guide as a little working planner. */
+main .trip-summary-header a:not(.button):not(.save-signin) {
+  color: #fff;
+  text-decoration-color: rgb(255 255 255 / 55%);
+}
+main .trip-summary-header a:not(.button):not(.save-signin):hover {
+  text-decoration-color: #fff;
+}
+
+/* One soft black: every button, active mark and number. */
+.button,
+.home-start,
+.wizard-actions .button:not(.secondary),
+.guided-actions .button:not(.secondary) {
+  border-color: var(--cta);
+  background: var(--cta);
+}
+.button:hover,
+.home-start:hover,
+.wizard-actions .button:not(.secondary):hover,
+.guided-actions .button:not(.secondary):hover {
+  border-color: var(--cta-hover);
+  background: var(--cta-hover);
+}
+.button.secondary {
+  border-color: var(--lavender);
+  background: transparent;
+}
+.button.secondary:hover {
+  border-color: var(--cta);
+  background: var(--surface);
+}
+.nav-link.active::after {
+  background: var(--cta);
+}
+.preview-stop-name .location-number,
+.trip-marker {
+  background: var(--cta);
+  fill: var(--cta);
+} /* The stop under the pointer: same black, a warm ring and a touch larger, on the list and the map. */
+.preview-table tr:hover .preview-stop-name .location-number,
+.preview-table tr.selected .preview-stop-name .location-number:not(.frame) {
+  background: var(--cta);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--line-hover);
+}
+.trip-marker.selected {
+  background: var(--cta);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px rgb(43 40 38 / 35%),
+    0 3px 10px rgb(0 0 0 / 35%);
+  transform: scale(1.25);
+}
+:focus-visible {
+  outline-color: var(--cta);
+}
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--cta);
+  box-shadow: inset 0 0 0 1px var(--cta);
+}
+
+/* Home: the walkthrough recording of the real app, framed like a page pinned in the notebook. */
+.hero-demo {
+  position: relative;
+  width: min(100%, 64rem);
+  margin: clamp(1.75rem, 4vw, 3rem) auto 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: rise-in 0.6s var(--ease-out) 220ms both;
+}
+.hero-demo video,
+.hero-demo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1500 / 938;
+  background: var(--surface);
+}
+.demo-toggle {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: rgb(43 40 38 / 82%);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+  opacity: 0.9;
+  transition:
+    opacity 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+.demo-toggle:hover,
+.demo-toggle:focus-visible {
+  opacity: 1;
+}
+.demo-toggle:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-demo {
+    animation: none;
+  }
+}
+
+/* Banner: a warm stand-in while the city photo loads; every line of text stays white. */
+.trip-summary-header {
+  background: linear-gradient(135deg, #4a3f37, #2b2826);
+}
+.trip-summary-header .trip-dates,
+.trip-summary-header .trip-dates *,
+.trip-summary-header [data-testid='itinerary-total'] {
+  color: #fff;
+}
+.trip-summary-header .trip-cover img {
+  animation: cover-in 0.5s ease both;
+}
+@keyframes cover-in {
+  from {
+    opacity: 0;
+  }
+}
+.photo-credit {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.6rem;
+  z-index: 2;
+  color: rgb(255 255 255 / 78%) !important;
+  font-size: 0.75rem;
+  text-decoration: none !important;
+}
+.photo-credit:hover {
+  color: #fff !important;
+}
+
+/* The trip at a glance: three cards, each says what it is, the real figure, and what to do. */
+.trip-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.overview-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 1.1rem 1.2rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.overview-main {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink) !important;
+  text-decoration: none !important;
+}
+.overview-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.overview-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.overview-price {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.overview-price small {
+  font-family: var(--font-text);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.overview-detail {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.overview-extra {
+  margin: 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.overview-extra strong {
+  color: var(--ink);
+}
+.overview-action {
+  align-self: start;
+  margin-top: auto;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-button);
+  background: var(--cta);
+  color: #fff !important;
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-decoration: none !important;
+  transition:
+    background 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+.overview-action:hover {
+  background: var(--cta-hover);
+}
+.overview-action:active {
+  transform: scale(0.97);
+}
+.overview-asks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.overview-asks button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--lavender);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    transform 0.16s var(--ease-out);
+}
+.overview-asks button:hover {
+  border-color: var(--ink);
+}
+.overview-asks button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .overview-card {
+    transition:
+      box-shadow 0.2s ease,
+      transform 0.2s var(--ease-out);
+  }
+  .overview-card:hover {
+    box-shadow: var(--shadow);
+    transform: translateY(-2px);
+  }
+}
+@media (max-width: 980px) {
+  .trip-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The full fares and booked times, folded away under the cards. */
+.getting-there-more {
+  margin: 0.25rem 0 1.5rem;
+}
+.getting-there-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+.getting-there-more > summary::-webkit-details-marker {
+  display: none;
+}
+.getting-there-more > summary::after {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.12rem) rotate(45deg);
+  transition: transform 0.2s var(--ease-out);
+}
+.getting-there-more[open] > summary::after {
+  transform: translateY(0.1rem) rotate(-135deg);
+}
+.getting-there-more[open] .getting-there {
+  margin-top: 0.75rem;
+}
+
+/* A sight's photo sits at the right of its card, above the price. */
+.preview-table td.preview-price {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.35rem;
+}
+.stop-photo {
+  width: 7.5rem;
+  height: 5.25rem;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--surface-muted);
+  animation: cover-in 0.4s ease both;
+}
+@media (max-width: 640px) {
+  .stop-photo {
+    width: 5.5rem;
+    height: 4rem;
+  }
+}
+
+/* Banner overrides that must outrank the general banner and link rules. */
+.trip-summary-header > .photo-credit {
+  position: absolute;
+  inset: auto 0.85rem 0.6rem auto;
+  z-index: 3;
+}
+main .trip-summary-header a:not(.button):not(.save-signin):not(.photo-credit) {
+  color: #fff;
+  text-decoration-color: rgb(255 255 255 / 55%);
+}
+
+/* Two cards now: the flight and the stay. */
+.trip-overview {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .trip-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.overview-card > .overview-label {
+  margin-bottom: -0.35rem;
+}
+.overview-main a {
+  color: var(--ink);
+}
+/* While fares load: a quiet bar where the price will be. */
+.overview-loading {
+  display: block;
+  width: 9rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-muted) 0%,
+    #fbf7f3 50%,
+    var(--surface-muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: fare-wait 1.4s ease-in-out infinite;
+}
+@keyframes fare-wait {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overview-loading {
+    animation: none;
+  }
+}
+.overview-from {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+.overview-from input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Choose your hotel: filters, then cards with the hotel's photo, class, rating and real price. */
+.hotel-browser {
+  margin-top: 1.5rem;
+}
+.hotel-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0 1rem;
+}
+.hotel-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.hotel-filter .chip[aria-pressed='true'] {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: #fff;
+}
+.hotel-max {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+.hotel-max input {
+  width: 6rem;
+}
+.hotel-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hotel-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.hotel-card-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+.hotel-card-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem 1rem;
+}
+.hotel-card-name {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.hotel-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.hotel-card-price {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.hotel-card-price strong {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+.hotel-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin-top: 0.35rem;
+  font-size: 0.875rem;
+}
+.hotel-card.skeleton {
+  min-height: 17rem;
+}
+.hotel-card.skeleton .skeleton-line {
+  margin: 0.8rem 1rem 0;
+}
+
+.flight-search form.hotel-max {
+  display: flex;
+  flex-wrap: wrap;
+  grid-template-columns: none;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+}
+.flight-search form.hotel-max label,
+.flight-search form.hotel-max span {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+/* Trip cost in the banner: one total, then a tile per part with its icon. */
+.trip-summary-header .trip-cost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 0.6rem 0 0.2rem;
+  color: #fff;
+}
+.cost-total {
+  display: grid;
+  line-height: 1.05;
+}
+.cost-total strong {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.2vw, 2.4rem);
+  font-weight: 400;
+}
+.cost-total span {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.cost-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+main .trip-summary-header a.cost-tile {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 12px;
+  background: rgb(27 25 23 / 0.38);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  text-decoration: none;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 160ms ease;
+}
+.cost-tile .glyph {
+  grid-row: span 2;
+  font-size: 1.25rem;
+}
+.cost-tile span {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+.cost-tile strong {
+  font-size: 0.98rem;
+  font-weight: 550;
+}
+main .trip-summary-header a.cost-tile[data-over] {
+  border-color: rgb(255 214 170 / 0.7);
+}
+.cost-tile[data-over] span {
+  color: #ffd9b0;
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  main .trip-summary-header a.cost-tile:hover {
+    background: rgb(27 25 23 / 0.55);
+  }
+}
+main .trip-summary-header a.cost-tile:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  main .trip-summary-header a.cost-tile {
+    transition: none;
+  }
+}
+main .trip-summary-header .trip-cost a.cost-tile.cost-tile,
+main .trip-summary-header .trip-cost a.cost-tile.cost-tile strong,
+main .trip-summary-header .trip-cost a.cost-tile.cost-tile span,
+main .trip-summary-header .trip-cost a.cost-tile.cost-tile .glyph {
+  color: #fff;
+}
+main .trip-summary-header .trip-cost a.cost-tile.cost-tile[data-over] span {
+  color: #ffd9b0;
+}
+@media (max-width: 560px) {
+  .trip-summary-header .cost-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    width: 100%;
+  }
+  main .trip-summary-header a.cost-tile {
+    grid-template-columns: 1fr;
+    padding: 0.45rem 0.6rem;
+  }
+  .cost-tile .glyph {
+    grid-row: auto;
+    font-size: 1.05rem;
+  }
+}
+
+/* Guides: a world to pick from, then routes. */
+.guides-page .guides-head {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: 1rem 2.5rem;
+  max-width: none;
+}
+.world-map {
+  width: 100%;
+  height: auto;
+}
+.world-map path {
+  fill: #e9e0d8;
+  stroke: #faf2ec;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 160ms ease;
+}
+.world-map path[data-empty] {
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .world-map path:not([data-empty]):hover {
+    fill: #b8b0a9;
+  }
+}
+.world-map path[data-selected] {
+  fill: var(--cta);
+}
+.guides-continents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.continent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.5rem;
+  border: 1px solid #b8b0a9;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 160ms ease;
+}
+.continent-chip small {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.continent-chip .continent-icon,
+.continent-all {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 1.7rem;
+}
+.continent-icon path {
+  fill: currentColor;
+}
+.continent-all .glyph {
+  font-size: 1.15rem;
+}
+.continent-chip[aria-pressed='true'] {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: #fff;
+}
+.continent-chip[aria-pressed='true'] small {
+  color: #e9e2dc;
+}
+.continent-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.continent-chip:not(:disabled):active {
+  transform: scale(0.97);
+}
+.guide-card-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #e9e0d8;
+}
+.guide-card-days {
+  position: absolute;
+  inset: auto auto 0.65rem 0.65rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(27 25 23 / 0.72);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+.guide-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  font-size: 0.92rem;
+  font-weight: 550;
+}
+.guide-route small {
+  margin-left: 0.2rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+.guide-route-leg {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #f1e9e2;
+  color: var(--ink);
+  font-size: 0.8rem;
+}
+.guide-journey {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.journey-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journey-steps > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.journey-city {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  align-items: center;
+}
+.journey-city > span:last-child {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.journey-dot {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--cta);
+  color: #fff;
+}
+.journey-leg {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 17rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px dashed #b8b0a9;
+  border-radius: 12px;
+}
+.journey-leg > span:last-child {
+  display: grid;
+  font-size: 0.85rem;
+}
+.journey-leg small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.journey-leg-icon {
+  font-size: 1.2rem;
+}
+.journey-visa {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.journey-visa .glyph {
+  flex: none;
+  margin-top: 0.2rem;
+}
+@media (max-width: 760px) {
+  .guides-page .guides-head {
+    grid-template-columns: 1fr;
+  }
+  .journey-steps,
+  .journey-steps > li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .journey-leg {
+    margin-left: 0.9rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .continent-chip,
+  .world-map path {
+    transition: none;
+  }
+}
+
+/* Guide cards name the countries of the trip (not a list of sights). */
+.guide-card-stops {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  font-weight: 550;
+}
+.guide-card-stops .glyph {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--muted);
+}
+
+/* ---------- Account: welcome page, header picture and settings ---------- */
+.avatar {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+.avatar-default circle:first-child {
+  fill: #e9e0d8;
+}
+.avatar-default circle + circle,
+.avatar-default path {
+  fill: #b8b0a9;
+}
+.header-avatar-link {
+  display: inline-flex;
+  margin-left: 0.75rem;
+  border-radius: 50%;
+  transition: opacity 160ms ease;
+}
+.header-avatar-link .avatar {
+  width: 34px !important;
+  height: 34px !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .header-avatar-link:hover {
+    opacity: 0.8;
+  }
+}
+.header-avatar-link:focus-visible {
+  outline: 2px solid var(--cta);
+  outline-offset: 2px;
+}
+.header-avatar-link:active {
+  transform: scale(0.96);
+}
+
+.account-settings {
+  max-width: 46rem;
+  display: grid;
+  gap: 1.25rem;
+}
+.account-settings h1 {
+  margin: 0;
+}
+.settings-panel {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.settings-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  font-size: 1.75rem;
+}
+.settings-panel h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 550;
+}
+.settings-panel p {
+  margin: 0;
+}
+.settings-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-muted);
+}
+.settings-icon .glyph {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.settings-panel[data-danger] {
+  border-color: #efc9c5;
+}
+.settings-panel[data-danger] .settings-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.settings-picture {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.settings-picture > div {
+  display: grid;
+  gap: 0.6rem;
+}
+.settings-picture .button,
+.account-settings .action-row .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.settings-picture .glyph,
+.account-settings .action-row .glyph {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.settings-form {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.settings-form > .button {
+  justify-self: start;
+}
+.settings-inline {
+  display: flex;
+  gap: 0.6rem;
+}
+.settings-inline input {
+  flex: 1;
+  min-width: 0;
+}
+.settings-field {
+  display: grid;
+  gap: 0.3rem;
+}
+.settings-hint {
+  color: var(--muted);
+}
+.settings-ok {
+  color: var(--success);
+  font-weight: 550;
+}
+.settings-facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+.settings-facts dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.settings-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 550;
+}
+.settings-facts dd span {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.settings-facts dd span[data-ok='true'] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.settings-points {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-soft);
+}
+.dialog-copy input {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 720px) {
+  .settings-picture {
+    align-items: flex-start;
+  }
+  .settings-inline {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-avatar-link,
+  .account-recent button {
+    transition: none;
+  }
+}
+.settings-panel > .button {
+  justify-self: start;
+}
+
+@media (max-width: 760px) {
+  .primary-nav .header-avatar-link {
+    position: absolute;
+    top: 0.5rem;
+    right: var(--gutter);
+  }
+}
+
+/* ---------- Account: simple bento (greeting, next trip, four numbers, trip list) ---------- */
+.account-page {
+  max-width: 64rem;
+  display: grid;
+  gap: 2rem;
+}
+.account-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+}
+.account-hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+}
+.account-hello {
+  margin: 0;
+  color: var(--muted);
+}
+.account-hero-photo {
+  display: inline-flex;
+  border-radius: 50%;
+}
+.account-settings-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.account-settings-link .glyph {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+.account-next {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.35rem;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  background: var(--cta);
+  color: #faf2ec;
+}
+.account-next h2 {
+  margin: 0.75rem 0 0;
+  color: #faf2ec;
+  font-size: 1.75rem;
+}
+.account-next-label,
+.account-next-meta {
+  margin: 0;
+  color: rgba(250, 242, 236, 0.66);
+}
+.account-next-count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0;
+}
+.account-next-count strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.5rem, 7vw, 4.75rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.account-next-count span {
+  color: rgba(250, 242, 236, 0.66);
+}
+.account-progress {
+  width: 100%;
+  height: 4px;
+  margin: 1rem 0 0.25rem;
+  border-radius: 999px;
+  background: rgba(250, 242, 236, 0.18);
+  overflow: hidden;
+}
+.account-progress::after {
+  content: '';
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #faf2ec;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  animation: account-progress 900ms 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes account-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+.account-next .button {
+  margin-top: 1.25rem;
+  background: #faf2ec;
+  color: var(--ink);
+}
+.account-next .button:hover {
+  background: #fff;
+}
+.account-next-empty h2 {
+  margin-top: 0.25rem;
+}
+.account-next-empty .button.secondary {
+  background: transparent;
+  color: #faf2ec;
+  border-color: rgba(250, 242, 236, 0.4);
+}
+.account-page .account-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 0;
+  background: none;
+}
+.account-page .account-stats li {
+  display: grid;
+  align-content: end;
+  gap: 0.2rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.account-page .account-stats li + li {
+  border-left: 1px solid var(--line);
+}
+.account-page .account-stats strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 2.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.account-trips {
+  display: grid;
+  gap: 0.75rem;
+}
+.account-trips-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.account-trips-head h2 {
+  margin: 0;
+}
+.account-trips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.account-trips li + li {
+  border-top: 1px solid var(--line);
+}
+.account-trips button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  width: 100%;
+  padding: 1rem 1.25rem;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+.account-trips button strong {
+  font-weight: 550;
+}
+.account-trips button span {
+  grid-column: 1;
+  color: var(--muted);
+}
+.account-trips button em {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  padding: 0.2rem 0.7rem;
+  font-style: normal;
+  font-size: 0.85rem;
+  font-weight: 550;
+  border: 1px solid var(--lavender);
+  border-radius: 999px;
+}
+.account-trips button em[data-done] {
+  color: var(--muted);
+  border-color: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .account-trips button:hover {
+    background: var(--surface-muted);
+  }
+}
+.account-page > * {
+  animation: account-rise 480ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.account-page > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.account-page > :nth-child(n + 3) {
+  animation-delay: 120ms;
+}
+@keyframes account-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (max-width: 720px) {
+  .account-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .account-settings-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-page > *,
+  .account-progress::after {
+    animation: none;
+  }
+}
+
+/* The traveller's picture sits at the screen's right edge, apart from the page links. */
+@media (min-width: 761px) {
+  .primary-nav .header-avatar-link {
+    position: absolute;
+    top: 50%;
+    right: var(--gutter);
+    margin: 0;
+    transform: translateY(-50%);
+  }
+  .primary-nav:has(.header-avatar-link) {
+    margin-right: max(
+      0px,
+      calc(34px + 1.25rem + var(--gutter) - max(var(--gutter), (100% - var(--page)) / 2))
+    );
+  }
+}
+
+/* A page narrower than the screen sits in the middle, never pinned to the left. */
+main > * {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Settings: compact rows, label left, action right ---------- */
+.account-settings {
+  max-width: 44rem;
+  gap: 1rem;
+}
+.account-settings h1 {
+  margin-bottom: 0.5rem;
+}
+.settings-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px rgba(27, 25, 23, 0.04);
+}
+.settings-card .settings-group {
+  margin: 0;
+  padding: 1rem 1.25rem 0.25rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-height: 4rem;
+  padding: 0.75rem 1.25rem;
+}
+.settings-row + .settings-row {
+  border-top: 1px solid var(--line);
+}
+.settings-row-text {
+  display: grid;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+.settings-row-text strong {
+  font-weight: 550;
+}
+.settings-row-text span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.settings-row-text p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.settings-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+.settings-row[data-danger] strong {
+  color: var(--danger);
+}
+.settings-pill {
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 550;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.settings-pill[data-ok='true'] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+/* An open row: its form takes the full width under the label. */
+.settings-row[data-open] {
+  align-items: flex-start;
+}
+.settings-edit {
+  display: grid;
+  gap: 0.75rem;
+  flex-basis: 100%;
+  animation: settings-open 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.settings-edit input {
+  min-height: 2.6rem;
+}
+.settings-edit .settings-field label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+@keyframes settings-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-edit {
+    animation: none;
+  }
 }

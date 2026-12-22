@@ -1,4 +1,4 @@
-"""Server-only, bounded OpenAI calls. No retries or provider-written executable actions."""
+"""Server-only, bounded AI provider calls. No retries or provider-written executable actions."""
 
 import json
 import os
